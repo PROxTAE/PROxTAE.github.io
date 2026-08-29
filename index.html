@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Portfolio · PROxTAE — Academic Learning Hub (Year 3 / Term 1)</title>
-  <meta name="description" content="Minimalist Academic Learning Hub & Subject Directory - PROxTAE">
+  <title>PROxTAE Study Hub — ศูนย์รวมเอกสาร & สรุปติวสอบ ปี 3 เทอม 1</title>
+  <meta name="description" content="ศูนย์รวมสรุปเนื้อหา ชีทติวสอบ แนวข้อสอบ และระบบวางแผนติวสำหรับนักศึกษา ปี 3 เทอม 1">
 
   <!-- Google Fonts: Modern Clean Geometric Sans & Thai Crisp -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,8 +16,8 @@
 
   <style>
     /* ==========================================================================
-       DESIGN SYSTEM: Ultra-Clean Minimalist Editorial (Japanese / Nordic Style)
-       Inspired directly by the reference Portfolio / Contents layout
+       DESIGN SYSTEM: Ultra-Clean Minimalist Study & Exam Hub
+       Clean Nordic / Minimal Layout for Academic Tutoring & Exam Materials
        ========================================================================== */
     :root {
       --bg-body: #f4f5f8;
@@ -149,7 +149,7 @@
     }
 
     /* ==========================================================================
-       1. HERO HEADER SECTION (Minimalist Art + Large Typography)
+       1. HERO HEADER SECTION (Minimalist Art + Study Hub Banner)
        ========================================================================== */
     .hero-sheet {
       background: var(--bg-card);
@@ -259,6 +259,15 @@
       font-size: 1.4rem;
       color: var(--ink-primary);
     }
+    .hero-kicker-tag {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
     .hero-main-title {
       font-family: var(--font-display);
       font-size: clamp(2.4rem, 4.5vw, 3.6rem);
@@ -267,6 +276,12 @@
       letter-spacing: -0.03em;
       line-height: 1.05;
       text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .hero-lead-desc {
+      font-size: 0.95rem;
+      color: var(--ink-muted);
+      line-height: 1.55;
       margin-bottom: 20px;
     }
     .hero-meta-grid {
@@ -364,7 +379,7 @@
     }
 
     /* ==========================================================================
-       3. CONTENTS SECTION (Matching the exact 2nd panel of reference)
+       3. CONTENTS SECTION (Minimalist 3-Column Subject Hub)
        ========================================================================== */
     .contents-sheet {
       background: var(--bg-card);
@@ -414,7 +429,6 @@
       font-size: 0.95rem;
     }
 
-    /* The 3-Column Timeline Layout (01 Solid Blue, 02 Minimal, 03 Minimal) */
     .timeline-divider {
       width: 100%;
       height: 1px;
@@ -429,7 +443,7 @@
       align-items: stretch;
     }
 
-    /* CARD 01: The Signature Electric Cobalt Blue Solid Block */
+    /* COLUMN 01: Highlighted Solid Blue Block */
     .column-box-blue {
       background: var(--accent-blue);
       color: #ffffff;
@@ -502,7 +516,7 @@
       color: var(--accent-blue);
     }
 
-    /* CARD 02 & 03: Clean Minimal Columns */
+    /* COLUMN 02 & 03: Clean Minimal Blocks */
     .column-box-clean {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -608,7 +622,7 @@
     }
 
     /* ==========================================================================
-       4. VISUAL GALLERY GRID (Matching 3rd panel of reference image)
+       4. VISUAL GALLERY GRID (Quick Links)
        ========================================================================== */
     .visual-gallery-sheet {
       background: var(--bg-card);
@@ -649,7 +663,6 @@
       font-family: var(--font-thai);
     }
 
-    /* Thumbnail Art Frames */
     .gallery-art-frame {
       width: 100%;
       height: 180px;
@@ -664,7 +677,6 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* Visual 1: Blue Orb Gradient */
     .art-canvas-1 {
       background: radial-gradient(circle at 40% 40%, #7aa2ff 0%, #1e4de8 50%, #001e7a 100%);
       display: flex;
@@ -681,7 +693,6 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
     }
 
-    /* Visual 2: Vibrant Modern Rings */
     .art-canvas-2 {
       background: linear-gradient(135deg, #0284c7 0%, #0369a1 40%, #f43f5e 100%);
       position: relative;
@@ -697,7 +708,6 @@
       box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
     }
 
-    /* Visual 3: Tech Flow Abstract */
     .art-canvas-3 {
       background: linear-gradient(135deg, #059669 0%, #0f766e 50%, #6366f1 100%);
       position: relative;
@@ -714,7 +724,7 @@
     }
 
     /* ==========================================================================
-       5. MINIMALIST OUTRO / THANK YOU (Matching 4th panel of reference)
+       5. MINIMALIST OUTRO (Study Motivation & Credits)
        ========================================================================== */
     .outro-sheet {
       background: var(--bg-card);
@@ -742,9 +752,14 @@
       font-size: 2rem;
       font-weight: 800;
       color: var(--ink-primary);
-      letter-spacing: 0.04em;
-      margin-bottom: 32px;
+      letter-spacing: 0.02em;
+      margin-bottom: 12px;
       text-transform: uppercase;
+    }
+    .outro-subtitle-thai {
+      font-size: 1rem;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
     }
     .outro-divider-done {
       display: flex;
@@ -753,7 +768,8 @@
       gap: 14px;
       font-family: var(--font-mono);
       font-size: 0.8rem;
-      color: var(--ink-muted);
+      color: var(--accent-blue);
+      font-weight: 700;
       margin-bottom: 28px;
     }
     .outro-divider-done::before,
@@ -839,7 +855,7 @@
     <div class="top-meta-bar">
       <div class="top-left-tag">
         <span class="dot-accent"></span>
-        <span>YEAR 3 / TERM 1 · ACADEMIC ARCHIVE</span>
+        <span>STUDY PORTAL · YEAR 3 / TERM 1</span>
       </div>
       <button id="themeToggleBtn" class="theme-toggle-btn" title="สลับโหมดสี">
         <i class="fa-solid fa-moon"></i>
@@ -848,7 +864,7 @@
     </div>
 
     <!-- ==========================================================================
-         PANEL 1: HERO PORTFOLIO COVER (Minimal 3D Art + Bold Clean Typography)
+         PANEL 1: HERO STUDY HUB BANNER (Clean 3D Art + Exam Hub Info)
          ========================================================================== -->
     <section class="hero-sheet">
       
@@ -859,34 +875,38 @@
           <div class="art-cone-plate"></div>
           <div class="art-cylinder-pill"></div>
           <div class="art-mini-orb"></div>
-          <span class="art-hand-caption">academic &middot; design &middot; notes</span>
+          <span class="art-hand-caption">academic &middot; study &middot; archive</span>
         </div>
       </div>
 
       <!-- Typography Right Column -->
       <div class="hero-info-side">
-        <div class="hero-qr-badge" title="PROxTAE GitHub Pages">
-          <i class="fa-solid fa-qrcode"></i>
+        <div class="hero-qr-badge" title="PROxTAE Study Hub">
+          <i class="fa-solid fa-graduation-cap"></i>
         </div>
 
-        <h1 class="hero-main-title">PORTFOLIO</h1>
+        <div class="hero-kicker-tag">EXAM MASTER &middot; STUDY ZONE</div>
+        <h1 class="hero-main-title">STUDY HUB</h1>
+        <p class="hero-lead-desc">
+          ศูนย์รวมเอกสารสรุปเลกเชอร์ เฉลยข้อสอบ และระบบวางแผนติว สำหรับนักศึกษาปี 3 เทอม 1
+        </p>
 
         <div class="hero-meta-grid">
           <div>
-            <span class="meta-field-label">AUTHOR / GITHUB</span>
-            <span class="meta-field-val">PROxTAE</span>
+            <span class="meta-field-label">SYSTEM</span>
+            <span class="meta-field-val">PROxTAE Hub</span>
           </div>
           <div>
-            <span class="meta-field-label">LEVEL / TERM</span>
-            <span class="meta-field-val">3rd Year · Sem 1</span>
+            <span class="meta-field-label">SEMESTER</span>
+            <span class="meta-field-val">Year 3 · Term 1</span>
           </div>
           <div>
-            <span class="meta-field-label">COLLECTION</span>
-            <span class="meta-field-val">All Subjects Archive</span>
+            <span class="meta-field-label">PURPOSE</span>
+            <span class="meta-field-val">ติวสอบ & วางแผน</span>
           </div>
           <div>
             <span class="meta-field-label">STATUS</span>
-            <span class="meta-field-val" style="color: var(--accent-blue);">Updated 2026</span>
+            <span class="meta-field-val" style="color: var(--accent-blue);">3 วิชาพร้อมอ่าน</span>
           </div>
         </div>
       </div>
@@ -903,7 +923,7 @@
           type="text" 
           id="searchInput" 
           class="minimal-search-input" 
-          placeholder="ค้นหารายวิชา, บทเรียน, เนื้อหา เช่น OS, TCP/IP, ตารางสอบ..."
+          placeholder="ค้นหาวิชาที่ต้องการติว เช่น OS, TCP/IP, ตารางสอบ..."
           autocomplete="off"
         >
         <span class="search-shortcut-badge">Ctrl K</span>
@@ -918,17 +938,17 @@
     </section>
 
     <!-- ==========================================================================
-         PANEL 3: CONTENTS / 目录 (The Exact Reference Layout)
+         PANEL 3: CONTENTS / สารบัญวิชาติว (3-Column Layout)
          ========================================================================== -->
     <section class="contents-sheet">
       
       <div class="contents-header">
         <div class="contents-title-flex">
           <h2 class="contents-title">Contents</h2>
-          <span class="contents-subtitle-slash">/ สารบัญรายวิชา</span>
+          <span class="contents-subtitle-slash">/ สารบัญวิชาติวสอบ</span>
         </div>
         <div class="contents-avatar-icon">
-          <i class="fa-solid fa-layer-group"></i>
+          <i class="fa-solid fa-book-open"></i>
         </div>
       </div>
 
@@ -938,20 +958,20 @@
       <div class="columns-row" id="columnsRow">
 
         <!-- COLUMN 01: OS (Electric Cobalt Blue Solid Block) -->
-        <article class="column-box-blue" data-category="summary" data-tags="operating system os ch1 ch2 ch3 ch4 kernel process thread cpu scheduling สรุป">
+        <article class="column-box-blue" data-category="summary" data-tags="operating system os ch1 ch2 ch3 ch4 kernel process thread cpu scheduling สรุป โอเอส">
           <button class="btn-copy-chip" onclick="copySubjectLink(event, 'OS-Summary-CH1-CH4.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
           <div class="big-num">01</div>
           <h3 class="item-title">Operating System</h3>
-          <div class="item-sub-en">/ Summary CH1–CH4</div>
+          <div class="item-sub-en">/ สรุปเนื้อหาเข้มข้น CH1–CH4</div>
 
           <ul class="item-list">
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH1: Overview & Hardware</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH2: System Structure</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH3: Process & IPC</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH4: Threads & Multicore</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH1: ภาพรวมระบบ & ฮาร์ดแวร์</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH2: โครงสร้าง Kernel & System Call</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH3: Process State & การสื่อสาร IPC</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH4: Threads, Multicore & Scheduling</li>
           </ul>
 
           <a href="OS-Summary-CH1-CH4.html" class="item-action-link">
@@ -961,20 +981,20 @@
         </article>
 
         <!-- COLUMN 02: TCP/IP Exam Prep (Clean Minimal Block) -->
-        <article class="column-box-clean" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ">
+        <article class="column-box-clean" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ เน็ตเวิร์ก">
           <button class="btn-copy-chip" onclick="copySubjectLink(event, 'เฉลยข้อสอบ-TCPIP-อ่านง่าย.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
           <div class="big-num">02</div>
           <h3 class="item-title">เฉลยข้อสอบ TCP/IP</h3>
-          <div class="item-sub-en">/ Computer Networks</div>
+          <div class="item-sub-en">/ Computer Networks & Protocols</div>
 
           <ul class="item-list">
             <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สูตรคำนวณ Subnetting & CIDR</li>
             <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> IPv4 / IPv6 Address & Usable IP</li>
             <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> TCP/IP Protocol Layers</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> วิธีคิดข้อสอบทีละสเต็ป</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แสดงวิธีคิดข้อสอบทีละสเต็ป</li>
           </ul>
 
           <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="item-action-link">
@@ -991,13 +1011,13 @@
 
           <div class="big-num">03</div>
           <h3 class="item-title">ExamSync Planner</h3>
-          <div class="item-sub-en">/ Study Timeline & Countdown</div>
+          <div class="item-sub-en">/ ระบบจัดตารางสอบ & แผนติว</div>
 
           <ul class="item-list">
             <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> นับถอยหลังวันสอบ (Countdown)</li>
             <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> ตารางติวและ Checklist รายวิชา</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แดชบอร์ดเช็คความพร้อมการสอบ</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> ใช้งานแบบ Interactive</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> เช็คความพร้อมสอบแบบ Interactive</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> ใช้งานง่ายผ่านเว็บเบราว์เซอร์</li>
           </ul>
 
           <a href="Schedule.html" class="item-action-link">
@@ -1011,14 +1031,14 @@
     </section>
 
     <!-- ==========================================================================
-         PANEL 4: VISUAL THUMBNAIL GALLERY (Matching 3rd panel of reference)
+         PANEL 4: VISUAL THUMBNAIL GALLERY (Quick Access)
          ========================================================================== -->
     <section class="visual-gallery-sheet">
       
       <div class="contents-header" style="margin-bottom: 24px;">
         <div class="contents-title-flex">
-          <h2 class="contents-title" style="font-size: 1.6rem;">Visual Index</h2>
-          <span class="contents-subtitle-slash">/ ภาพรวมเอกสาร</span>
+          <h2 class="contents-title" style="font-size: 1.6rem;">Quick Access</h2>
+          <span class="contents-subtitle-slash">/ ทางลัดเข้าสู่เนื้อหา</span>
         </div>
       </div>
 
@@ -1053,29 +1073,30 @@
     </section>
 
     <!-- ==========================================================================
-         PANEL 5: MINIMALIST OUTRO (Matching 4th panel of reference)
+         PANEL 5: MINIMALIST OUTRO (Exam Wishes & Study Portal Meta)
          ========================================================================== -->
     <section class="outro-sheet">
       
       <div class="outro-icon-symbol">
-        <i class="fa-solid fa-graduation-cap"></i>
+        <i class="fa-solid fa-award"></i>
       </div>
 
-      <h2 class="outro-title">THANK YOU</h2>
+      <h2 class="outro-title">GOOD LUCK ON EXAMS</h2>
+      <p class="outro-subtitle-thai">ขอให้เข้าใจเนื้อหา ทำข้อสอบได้คะแนนเต็มทุกคน ✨</p>
 
       <div class="outro-divider-done">
-        <span>/ DONE</span>
+        <span>/ PASS ALL EXAMS</span>
       </div>
 
       <div class="outro-bottom-grid">
         <div>
-          <span>GITHUB HOSTED: </span>
+          <span>HOSTED ON GITHUB PAGES: </span>
           <a href="https://github.com/PROxTAE/PROxTAE.github.io" target="_blank" rel="noopener noreferrer" class="outro-link">
             PROxTAE.github.io
           </a>
         </div>
         <div>
-          <span>ACADEMIC ARCHIVE · YEAR 3 SEMESTER 1</span>
+          <span>STUDY PORTAL · YEAR 3 SEMESTER 1</span>
         </div>
       </div>
 
@@ -1099,7 +1120,7 @@
 
     function setTheme(mode) {
       htmlEl.setAttribute('data-theme', mode);
-      localStorage.setItem('minimal_hub_theme', mode);
+      localStorage.setItem('study_hub_theme', mode);
       if (mode === 'dark') {
         themeLabel.innerText = 'LIGHT';
         themeIcon.className = 'fa-solid fa-sun';
@@ -1109,7 +1130,7 @@
       }
     }
 
-    const savedTheme = localStorage.getItem('minimal_hub_theme') || 'light';
+    const savedTheme = localStorage.getItem('study_hub_theme') || 'light';
     setTheme(savedTheme);
 
     themeBtn.addEventListener('click', () => {
