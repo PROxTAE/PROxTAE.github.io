@@ -3,100 +3,80 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>3rd Learning Portfolio · PROxTAE — ศูนย์รวมวิชา & เอกสารติวสอบ ปี 3 เทอม 1</title>
-  <meta name="description" content="Editorial Academic Portal & Study Hub for 3rd Year Term 1 - PROxTAE">
+  <title>Portfolio · PROxTAE — Academic Learning Hub (Year 3 / Term 1)</title>
+  <meta name="description" content="Minimalist Academic Learning Hub & Subject Directory - PROxTAE">
 
-  <!-- Google Fonts: Editorial Sans, Thai Crisp, Script Handwriting & Monospace -->
+  <!-- Google Fonts: Modern Clean Geometric Sans & Thai Crisp -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
 
   <!-- Font Awesome 6 Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
 
   <style>
     /* ==========================================================================
-       DESIGN SYSTEM: High-End Editorial / Swiss Poster / Neo-Aesthetic
-       Inspired by "3rd Portfolio" Poster with Bold Coral & Royal Blue
+       DESIGN SYSTEM: Ultra-Clean Minimalist Editorial (Japanese / Nordic Style)
+       Inspired directly by the reference Portfolio / Contents layout
        ========================================================================== */
     :root {
-      /* Palette (Light Editorial Theme - Primary) */
-      --bg-canvas: #e8ecf6;
-      --bg-page: #f2f4fa;
+      --bg-body: #f4f5f8;
       --bg-card: #ffffff;
-      --bg-card-hover: #ffffff;
-      --bg-tag: #e2e7f4;
-      --bg-subtle: rgba(23, 37, 84, 0.04);
+      --bg-elevated: #f9fafb;
+      --bg-subtle: #edf0f5;
       
-      /* Vibrant Signature Colors from the Poster */
-      --coral-primary: #ff4d2d;
-      --coral-hover: #e63e1f;
-      --coral-soft: #ffece8;
-      --coral-glow: rgba(255, 77, 45, 0.28);
+      --accent-blue: #0044f2;
+      --accent-blue-hover: #0036c2;
+      --accent-blue-soft: #eef3ff;
+      --accent-blue-glow: rgba(0, 68, 242, 0.18);
       
-      --blue-royal: #1838d2;
-      --blue-electric: #2e54f7;
-      --blue-deep: #0e1d68;
-      --blue-soft: #eef2ff;
-      --blue-glow: rgba(24, 56, 210, 0.25);
+      --ink-primary: #0a0e1a;
+      --ink-secondary: #3b4356;
+      --ink-muted: #717d96;
+      --ink-faint: #a0aec0;
+      
+      --line-subtle: #e2e6ee;
+      --line-crisp: #cbd3e1;
 
-      --ink-black: #0c101d;
-      --ink-body: #232938;
-      --ink-muted: #647087;
-      --ink-faint: #98a3b8;
-      
-      --line-crisp: #0c101d;
-      --line-subtle: #d0d7e6;
-      --line-hairline: rgba(12, 16, 29, 0.12);
-
-      --font-display: 'Plus Jakarta Sans', sans-serif;
-      --font-grotesk: 'Space Grotesk', sans-serif;
+      --font-display: 'Plus Jakarta Sans', -apple-system, sans-serif;
       --font-thai: 'IBM Plex Sans Thai', sans-serif;
-      --font-script: 'Alex Brush', cursive;
       --font-mono: 'JetBrains Mono', monospace;
 
-      --radius-none: 0px;
       --radius-sm: 4px;
-      --radius-md: 10px;
-      --radius-lg: 20px;
+      --radius-md: 8px;
+      --radius-lg: 16px;
       --radius-full: 9999px;
 
-      --shadow-paper: 0 4px 20px rgba(14, 29, 104, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
-      --shadow-elevate: 0 16px 36px rgba(14, 29, 104, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
-      --shadow-coral: 0 8px 24px var(--coral-glow);
-      --transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+      --shadow-card: 0 4px 20px rgba(10, 14, 26, 0.05);
+      --shadow-hover: 0 16px 36px rgba(10, 14, 26, 0.09);
+      --shadow-blue-block: 0 14px 30px rgba(0, 68, 242, 0.28);
+      --transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     [data-theme="dark"] {
-      --bg-canvas: #090b12;
-      --bg-page: #0e111a;
-      --bg-card: #141824;
-      --bg-card-hover: #1a2030;
-      --bg-tag: #1c2234;
-      --bg-subtle: rgba(255, 255, 255, 0.03);
+      --bg-body: #0a0c13;
+      --bg-card: #121622;
+      --bg-elevated: #181d2c;
+      --bg-subtle: #1c2234;
 
-      --coral-primary: #ff5733;
-      --coral-soft: rgba(255, 87, 51, 0.12);
+      --accent-blue: #2962ff;
+      --accent-blue-hover: #4477ff;
+      --accent-blue-soft: rgba(41, 98, 255, 0.15);
 
-      --blue-royal: #3b66ff;
-      --blue-electric: #6088ff;
-      --blue-deep: #08133d;
-      --blue-soft: rgba(59, 102, 255, 0.12);
+      --ink-primary: #f8fafc;
+      --ink-secondary: #cbd5e1;
+      --ink-muted: #8896ab;
+      --ink-faint: #4b5563;
 
-      --ink-black: #f8fafc;
-      --ink-body: #cbd5e1;
-      --ink-muted: #94a3b8;
-      --ink-faint: #475569;
+      --line-subtle: #1e2436;
+      --line-crisp: #2c354d;
 
-      --line-crisp: #f8fafc;
-      --line-subtle: #242c40;
-      --line-hairline: rgba(255, 255, 255, 0.08);
-
-      --shadow-paper: 0 4px 24px rgba(0, 0, 0, 0.4);
-      --shadow-elevate: 0 16px 40px rgba(0, 0, 0, 0.6);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.5);
+      --shadow-hover: 0 16px 36px rgba(0, 0, 0, 0.7);
     }
 
-    /* Reset & Base Setup */
     * {
       margin: 0;
       padding: 0;
@@ -108,1271 +88,1073 @@
     }
 
     body {
-      background-color: var(--bg-canvas);
-      background-image: 
-        radial-gradient(at 15% 15%, rgba(46, 84, 247, 0.08) 0px, transparent 60%),
-        radial-gradient(at 85% 25%, rgba(255, 77, 45, 0.07) 0px, transparent 55%),
-        radial-gradient(at 50% 80%, rgba(46, 84, 247, 0.06) 0px, transparent 60%);
-      color: var(--ink-body);
+      background-color: var(--bg-body);
+      color: var(--ink-secondary);
       font-family: var(--font-thai);
       line-height: 1.6;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      position: relative;
-      overflow-x: hidden;
       transition: background-color 0.3s ease, color 0.3s ease;
+      padding: 24px 0 60px;
     }
 
-    /* Subtle Paper Texture Noise Overlay */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: radial-gradient(rgba(12, 16, 29, 0.025) 1px, transparent 0);
-      background-size: 16px 16px;
-      pointer-events: none;
-      z-index: 0;
-    }
-
-    /* Layout Wrapper */
-    .wrap {
+    .container {
       width: 100%;
-      max-width: 1180px;
+      max-width: 1120px;
       margin: 0 auto;
       padding: 0 24px;
-      position: relative;
-      z-index: 1;
     }
 
-    /* ==========================================================================
-       1. EDITORIAL TOP TICKER & HEADER
-       ========================================================================== */
-    .top-editorial-bar {
-      border-bottom: 2px solid var(--ink-black);
-      padding: 12px 0;
-      font-family: var(--font-mono);
-      font-size: 0.76rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background-color: var(--bg-canvas);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-    }
-    .editorial-bar-inner {
+    /* Top Utility Bar */
+    .top-meta-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      margin-bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
     }
-    .ticker-item {
+    .top-left-tag {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      color: var(--ink-black);
-      font-weight: 700;
     }
-    .ticker-badge {
-      background: var(--ink-black);
-      color: var(--bg-canvas);
-      padding: 2px 8px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.1em;
+    .dot-accent {
+      width: 6px;
+      height: 6px;
+      background: var(--accent-blue);
+      border-radius: 50%;
     }
-    .header-ctrls {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .btn-toggle-theme {
+    .theme-toggle-btn {
       background: transparent;
-      border: 1.5px solid var(--ink-black);
-      color: var(--ink-black);
+      border: 1px solid var(--line-crisp);
+      color: var(--ink-primary);
       padding: 4px 10px;
+      border-radius: var(--radius-sm);
       font-family: var(--font-mono);
       font-size: 0.72rem;
-      font-weight: 700;
       cursor: pointer;
       display: flex;
       align-items: center;
       gap: 6px;
       transition: var(--transition);
     }
-    .btn-toggle-theme:hover {
-      background: var(--ink-black);
-      color: var(--bg-canvas);
-    }
-    .btn-github-link {
-      color: var(--ink-black);
-      font-size: 1.15rem;
-      text-decoration: none;
-      transition: var(--transition);
-      display: flex;
-      align-items: center;
-    }
-    .btn-github-link:hover {
-      color: var(--coral-primary);
-      transform: scale(1.1);
+    .theme-toggle-btn:hover {
+      background: var(--bg-card);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
     }
 
     /* ==========================================================================
-       2. POSTER HERO SHOWCASE (The Signature '3rd Portfolio' Visual Centerpiece)
+       1. HERO HEADER SECTION (Minimalist Art + Large Typography)
        ========================================================================== */
-    .hero-poster {
-      margin-top: 24px;
-      margin-bottom: 40px;
+    .hero-sheet {
       background: var(--bg-card);
-      border: 2px solid var(--ink-black);
-      border-radius: var(--radius-sm);
-      box-shadow: 10px 10px 0px var(--ink-black);
-      padding: 40px 48px 36px;
+      border-radius: var(--radius-lg);
+      padding: 56px 64px 48px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 36px;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      align-items: center;
+      gap: 40px;
       position: relative;
       overflow: hidden;
       transition: var(--transition);
     }
-    [data-theme="dark"] .hero-poster {
-      box-shadow: 8px 8px 0px rgba(255, 255, 255, 0.15);
+    .hero-sheet:hover {
+      box-shadow: var(--shadow-hover);
     }
 
-    /* Fine Grid Lines inside Poster */
-    .poster-header-grid {
+    /* Abstract 3D Geometric Blue Orb Art */
+    .hero-art-stage {
+      position: relative;
+      height: 260px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      border-bottom: 1.5px solid var(--line-hairline);
-      padding-bottom: 12px;
-      margin-bottom: 24px;
+      justify-content: center;
+    }
+    .abstract-art-wrap {
+      position: relative;
+      width: 240px;
+      height: 240px;
+    }
+    .art-orb-blue {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2b61ff 0%, #003cd6 60%, #001f78 100%);
+      top: 10px;
+      left: 10px;
+      box-shadow: 0 16px 40px rgba(0, 60, 214, 0.35);
+      z-index: 1;
+    }
+    .art-cone-plate {
+      position: absolute;
+      width: 190px;
+      height: 100px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f8 100%);
+      top: 45px;
+      left: 35px;
+      transform: rotate(-25deg);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+      z-index: 2;
+    }
+    .art-cylinder-pill {
+      position: absolute;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #5684ff 0%, #0036c2 100%);
+      bottom: 20px;
+      left: -10px;
+      box-shadow: 0 10px 24px rgba(0, 54, 194, 0.3);
+      z-index: 3;
+    }
+    .art-mini-orb {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #a6c0ff 60%, #0044f2 100%);
+      bottom: 40px;
+      left: 95px;
+      box-shadow: 0 6px 16px rgba(0, 68, 242, 0.3);
+      z-index: 4;
+    }
+    .art-hand-caption {
+      position: absolute;
+      bottom: 5px;
+      left: 5px;
       font-family: var(--font-mono);
-      font-size: 0.75rem;
+      font-size: 0.65rem;
       color: var(--ink-muted);
       letter-spacing: 0.05em;
     }
-    .poster-header-tag {
-      font-weight: 800;
-      color: var(--ink-black);
-      text-transform: uppercase;
-    }
 
-    /* Centerpiece Big Typography Composition */
-    .typography-stage {
+    /* Hero Typography Right Column */
+    .hero-info-side {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
       position: relative;
-      min-height: 250px;
+    }
+    .hero-qr-badge {
+      position: absolute;
+      top: -10px;
+      right: 0;
+      width: 48px;
+      height: 48px;
+      background: var(--bg-body);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
-      justify-content: flex-start;
-      margin: 10px 0 20px;
+      justify-content: center;
+      font-size: 1.4rem;
+      color: var(--ink-primary);
     }
-
-    /* The Giant Stylized '3' with Royal Blue Gradient and Soft Top Cut */
-    .giant-three-container {
-      position: absolute;
-      left: 18%;
-      top: -25px;
-      z-index: 1;
-      display: flex;
-      align-items: baseline;
-      pointer-events: none;
-      user-select: none;
-    }
-    .giant-three {
+    .hero-main-title {
       font-family: var(--font-display);
-      font-size: clamp(210px, 24vw, 320px);
-      font-weight: 900;
-      line-height: 0.78;
-      letter-spacing: -0.06em;
-      background: linear-gradient(180deg, rgba(24, 56, 210, 0.05) 0%, rgba(24, 56, 210, 0.85) 45%, #10237e 95%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 15px 25px rgba(24, 56, 210, 0.22));
-      position: relative;
-    }
-    [data-theme="dark"] .giant-three {
-      background: linear-gradient(180deg, rgba(59, 102, 255, 0.1) 0%, rgba(59, 102, 255, 0.95) 50%, #1e3a8a 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .giant-rd {
-      font-family: var(--font-display);
-      font-size: clamp(48px, 6vw, 78px);
+      font-size: clamp(2.4rem, 4.5vw, 3.6rem);
       font-weight: 800;
-      color: var(--blue-royal);
-      margin-left: -10px;
-      margin-top: 10px;
-      opacity: 0.85;
-      text-shadow: 0 4px 12px var(--blue-glow);
+      color: var(--ink-primary);
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      text-transform: uppercase;
+      margin-bottom: 20px;
     }
-
-    /* Water Reflection Ripple Effect at base of '3' */
-    .water-ripple-layer {
-      position: absolute;
-      bottom: -18px;
-      left: 10%;
-      width: 480px;
-      height: 46px;
-      background: repeating-linear-gradient(
-        180deg,
-        rgba(24, 56, 210, 0.45) 0px,
-        transparent 3px,
-        rgba(24, 56, 210, 0.3) 5px,
-        transparent 8px
-      );
-      filter: blur(0.8px);
-      opacity: 0.7;
-      transform: scaleY(0.7) skewX(-15deg);
-      pointer-events: none;
-      mask-image: linear-gradient(to bottom, black, transparent);
-      -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+    .hero-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
     }
-
-    /* Foreground Giant Coral Text: "Portfolio" / "Subjects" */
-    .foreground-headline-wrap {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-    }
-    .headline-coral {
-      font-family: var(--font-display);
-      font-size: clamp(60px, 9.8vw, 132px);
-      font-weight: 900;
-      color: var(--coral-primary);
-      line-height: 0.95;
-      letter-spacing: -0.04em;
-      text-transform: capitalize;
+    .meta-field-label {
+      color: var(--ink-faint);
+      font-size: 0.7rem;
       display: block;
-      text-shadow: 0 6px 20px rgba(255, 77, 45, 0.18);
+      margin-bottom: 2px;
     }
-    .headline-coral .accent-dot {
-      color: var(--ink-black);
-    }
-
-    /* Cursive Script Handwriting Overlay */
-    .script-signature {
-      position: absolute;
-      left: 6px;
-      bottom: -8px;
-      font-family: var(--font-script);
-      font-size: clamp(34px, 4.5vw, 56px);
-      color: #0b1a60;
-      transform: rotate(-7deg);
-      z-index: 3;
-      white-space: nowrap;
-      pointer-events: none;
-      text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.8);
-    }
-    [data-theme="dark"] .script-signature {
-      color: #93c5fd;
-      text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.9);
+    .meta-field-val {
+      color: var(--ink-primary);
+      font-weight: 600;
     }
 
-    /* Top-Right Arrow Badge from the poster */
-    .poster-corner-arrow {
-      position: absolute;
-      top: 32px;
-      right: 48px;
-      width: 32px;
-      height: 32px;
-      border: 2px solid var(--blue-royal);
-      border-left: none;
-      border-bottom: none;
-      color: var(--blue-royal);
-    }
-    .poster-corner-arrow::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 38px;
-      height: 2px;
-      background: var(--blue-royal);
-      transform: rotate(-45deg);
-      transform-origin: top right;
-    }
-
-    /* Poster Bottom Editorial Data Strip */
-    .poster-bottom-strip {
-      border-top: 1.5px solid var(--line-hairline);
-      padding-top: 20px;
-      margin-top: 10px;
+    /* ==========================================================================
+       2. MINIMALIST SEARCH & FILTER CONTROLS
+       ========================================================================== */
+    .portal-search-bar {
+      background: var(--bg-card);
+      border-radius: var(--radius-md);
+      padding: 12px 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 36px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
       gap: 20px;
-      position: relative;
-      z-index: 2;
+      flex-wrap: wrap;
     }
-    .poster-data-left {
+    .search-input-wrap {
       display: flex;
       align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
+      gap: 12px;
+      flex-grow: 1;
+      min-width: 260px;
     }
-    .year-stamp {
+    .search-input-wrap i {
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+    }
+    .minimal-search-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: var(--font-thai);
+      font-size: 0.95rem;
+      color: var(--ink-primary);
+      outline: none;
+    }
+    .minimal-search-input::placeholder {
+      color: var(--ink-faint);
+    }
+    .search-shortcut-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      background: var(--bg-subtle);
+      color: var(--ink-muted);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+
+    .filter-tabs-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-tab-btn {
+      background: transparent;
+      border: none;
+      font-family: var(--font-thai);
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .filter-tab-btn:hover {
+      color: var(--ink-primary);
+      background: var(--bg-subtle);
+    }
+    .filter-tab-btn.active {
+      background: var(--accent-blue);
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       3. CONTENTS SECTION (Matching the exact 2nd panel of reference)
+       ========================================================================== */
+    .contents-sheet {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 48px 56px 56px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 36px;
+      transition: var(--transition);
+    }
+    .contents-sheet:hover {
+      box-shadow: var(--shadow-hover);
+    }
+
+    .contents-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+    .contents-title-flex {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .contents-title {
       font-family: var(--font-display);
-      font-size: 1.15rem;
+      font-size: 2.2rem;
       font-weight: 800;
-      color: var(--ink-black);
-      letter-spacing: -0.01em;
+      color: var(--ink-primary);
+      letter-spacing: -0.02em;
     }
-    .badge-capsule {
-      background: var(--ink-black);
-      color: var(--bg-card);
-      padding: 5px 14px;
-      border-radius: var(--radius-sm);
+    .contents-subtitle-slash {
+      font-family: var(--font-thai);
+      font-size: 1.05rem;
+      color: var(--ink-muted);
+      font-weight: 500;
+    }
+    .contents-avatar-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2b61ff, #001f78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.95rem;
+    }
+
+    /* The 3-Column Timeline Layout (01 Solid Blue, 02 Minimal, 03 Minimal) */
+    .timeline-divider {
+      width: 100%;
+      height: 1px;
+      background: var(--line-subtle);
+      margin-bottom: 32px;
+    }
+
+    .columns-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    /* CARD 01: The Signature Electric Cobalt Blue Solid Block */
+    .column-box-blue {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 32px 28px;
+      box-shadow: var(--shadow-blue-block);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .column-box-blue:hover {
+      transform: translateY(-6px);
+      background: var(--accent-blue-hover);
+      box-shadow: 0 20px 40px rgba(0, 68, 242, 0.38);
+    }
+    .column-box-blue .big-num {
+      font-family: var(--font-display);
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+      color: #ffffff;
+      letter-spacing: -0.04em;
+    }
+    .column-box-blue .item-title {
+      font-family: var(--font-thai);
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #ffffff;
+    }
+    .column-box-blue .item-sub-en {
+      font-family: var(--font-display);
+      font-size: 0.8rem;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+    .column-box-blue .item-list {
+      list-style: none;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      opacity: 0.92;
+      margin-bottom: 28px;
+      flex-grow: 1;
+    }
+    .column-box-blue .item-list li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .column-box-blue .item-action-link {
       font-family: var(--font-mono);
       font-size: 0.78rem;
       font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      letter-spacing: 0.05em;
-    }
-    .capsule-arrow {
-      color: var(--coral-primary);
-      font-size: 1rem;
-    }
-    .poster-subline {
-      font-size: 0.7rem;
-      color: var(--ink-faint);
-      font-family: var(--font-mono);
-      display: block;
-      margin-top: 4px;
-    }
-
-    /* 3 Circular Diagram Badges (Interlocking Wireframe Circles from Poster) */
-    .poster-circles-group {
-      display: flex;
-      align-items: center;
-      gap: -14px;
-    }
-    .wire-circle {
-      width: 62px;
-      height: 62px;
-      border-radius: 50%;
-      border: 1px solid var(--blue-royal);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--blue-royal);
-      background: rgba(238, 242, 255, 0.4);
-      margin-left: -12px;
-      transition: var(--transition);
-      text-align: center;
-      line-height: 1.1;
-      backdrop-filter: blur(4px);
-    }
-    .wire-circle:first-child {
-      margin-left: 0;
-    }
-    .wire-circle:hover {
-      transform: translateY(-4px) scale(1.08);
-      background: var(--blue-royal);
-      color: #ffffff;
-      z-index: 10;
-    }
-
-    /* QR / Contact Pill */
-    .poster-contact-chip {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-    }
-    .qr-mock-box {
-      width: 36px;
-      height: 36px;
-      background: var(--ink-black);
-      color: var(--bg-card);
-      border-radius: var(--radius-sm);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-    }
-    .contact-meta-text {
-      line-height: 1.3;
-    }
-    .contact-meta-text strong {
-      display: block;
-      color: var(--ink-black);
-    }
-
-    /* ==========================================================================
-       3. CONTROLS: EDITORIAL SEARCH & CATEGORY TAGS
-       ========================================================================== */
-    .portal-controls-section {
-      margin-bottom: 36px;
-    }
-    .controls-panel {
-      background: var(--bg-card);
-      border: 2px solid var(--ink-black);
-      border-radius: var(--radius-sm);
-      padding: 20px 24px;
-      box-shadow: 6px 6px 0px var(--ink-black);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    [data-theme="dark"] .controls-panel {
-      box-shadow: 6px 6px 0px rgba(255, 255, 255, 0.12);
-    }
-
-    .search-editorial-wrap {
-      position: relative;
-      width: 100%;
-    }
-    .search-editorial-input {
-      width: 100%;
-      height: 52px;
-      padding: 0 90px 0 52px;
-      background: var(--bg-page);
-      border: 1.5px solid var(--ink-black);
-      border-radius: var(--radius-sm);
-      font-family: var(--font-thai);
-      font-size: 1.02rem;
-      color: var(--ink-black);
-      font-weight: 500;
-      outline: none;
-      transition: var(--transition);
-    }
-    .search-editorial-input:focus {
-      border-color: var(--coral-primary);
-      box-shadow: 0 0 0 3px var(--coral-glow);
-      background: var(--bg-card);
-    }
-    .search-editorial-icon {
-      position: absolute;
-      left: 18px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--ink-muted);
-      font-size: 1.15rem;
-      pointer-events: none;
-    }
-    .search-kbd-chip {
-      position: absolute;
-      right: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: var(--ink-black);
-      color: var(--bg-card);
-      padding: 4px 8px;
-      border-radius: 3px;
-      pointer-events: none;
-    }
-
-    /* Filter Tag Buttons */
-    .filter-tags-strip {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .filter-label {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--ink-muted);
-      text-transform: uppercase;
-      margin-right: 4px;
-    }
-    .btn-filter-pill {
-      background: transparent;
-      border: 1.5px solid var(--line-subtle);
-      color: var(--ink-muted);
-      padding: 6px 16px;
-      border-radius: var(--radius-full);
-      font-family: var(--font-thai);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: var(--transition);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-filter-pill:hover {
-      border-color: var(--ink-black);
-      color: var(--ink-black);
-      transform: translateY(-2px);
-    }
-    .btn-filter-pill.active {
-      background: var(--ink-black);
-      color: var(--bg-card);
-      border-color: var(--ink-black);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-    .filter-badge-count {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      padding: 1px 6px;
-      background: rgba(12, 16, 29, 0.08);
-      border-radius: var(--radius-full);
-    }
-    .btn-filter-pill.active .filter-badge-count {
-      background: var(--coral-primary);
-      color: #ffffff;
-    }
-
-    /* ==========================================================================
-       4. SUBJECT CARDS DIRECTORY (Clean Swiss-Style Spec Sheets)
-       ========================================================================== */
-    .directory-heading-wrap {
-      display: flex;
-      align-items: flex-end;
       justify-content: space-between;
-      margin-bottom: 22px;
-      border-bottom: 2px solid var(--ink-black);
-      padding-bottom: 12px;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: var(--transition);
     }
-    .directory-title {
-      font-family: var(--font-display);
-      font-size: 1.45rem;
-      font-weight: 800;
-      color: var(--ink-black);
-      letter-spacing: -0.02em;
+    .column-box-blue:hover .item-action-link {
+      background: #ffffff;
+      color: var(--accent-blue);
+    }
+
+    /* CARD 02 & 03: Clean Minimal Columns */
+    .column-box-clean {
+      background: var(--bg-card);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-md);
+      padding: 32px 28px;
       display: flex;
-      align-items: center;
-      gap: 12px;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      color: inherit;
+      transition: var(--transition);
     }
-    .title-bullet-coral {
-      width: 12px;
-      height: 12px;
-      background-color: var(--coral-primary);
-      border-radius: 50%;
-      display: inline-block;
+    .column-box-clean:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent-blue);
+      box-shadow: var(--shadow-hover);
     }
-    .directory-count-meta {
-      font-family: var(--font-mono);
+    .column-box-clean .big-num {
+      font-family: var(--font-display);
+      font-size: 3.2rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+      color: var(--ink-primary);
+      letter-spacing: -0.04em;
+    }
+    .column-box-clean .item-title {
+      font-family: var(--font-thai);
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: var(--ink-primary);
+    }
+    .column-box-clean .item-sub-en {
+      font-family: var(--font-display);
       font-size: 0.8rem;
       color: var(--ink-muted);
-      font-weight: 600;
+      margin-bottom: 20px;
     }
-
-    /* Cards Grid */
-    .subject-cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-      gap: 28px;
-      margin-bottom: 60px;
+    .column-box-clean .item-list {
+      list-style: none;
+      font-size: 0.85rem;
+      line-height: 1.7;
+      color: var(--ink-muted);
+      margin-bottom: 28px;
+      flex-grow: 1;
     }
-
-    .subject-spec-card {
-      background: var(--bg-card);
-      border: 2px solid var(--ink-black);
+    .column-box-clean .item-list li {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .column-box-clean .item-action-link {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      color: var(--ink-primary);
+      padding: 8px 14px;
       border-radius: var(--radius-sm);
-      box-shadow: 6px 6px 0px var(--ink-black);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .column-box-clean:hover .item-action-link {
+      background: var(--accent-blue);
+      color: #ffffff;
+    }
+
+    /* Copy Link Button overlay */
+    .btn-copy-chip {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: var(--transition);
+    }
+    .column-box-clean .btn-copy-chip {
+      border-color: var(--line-subtle);
+      color: var(--ink-muted);
+    }
+    .btn-copy-chip:hover {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--accent-blue);
+      transform: scale(1.1);
+    }
+    .column-box-clean .btn-copy-chip:hover {
+      background: var(--accent-blue);
+      color: #ffffff;
+      border-color: var(--accent-blue);
+    }
+
+    /* ==========================================================================
+       4. VISUAL GALLERY GRID (Matching 3rd panel of reference image)
+       ========================================================================== */
+    .visual-gallery-sheet {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: 44px 56px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 36px;
+      transition: var(--transition);
+    }
+    .visual-gallery-sheet:hover {
+      box-shadow: var(--shadow-hover);
+    }
+
+    .gallery-grid-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+
+    .gallery-card-item {
       display: flex;
       flex-direction: column;
-      position: relative;
-      overflow: hidden;
-      transition: var(--transition);
       text-decoration: none;
       color: inherit;
     }
-    [data-theme="dark"] .subject-spec-card {
-      box-shadow: 6px 6px 0px rgba(255, 255, 255, 0.12);
-    }
-    .subject-spec-card:hover {
-      transform: translate(-4px, -4px);
-      box-shadow: 12px 12px 0px var(--ink-black);
-      border-color: var(--blue-royal);
-    }
-    [data-theme="dark"] .subject-spec-card:hover {
-      box-shadow: 12px 12px 0px var(--blue-royal);
-    }
-
-    /* Card Top Meta Strip */
-    .card-top-strip {
-      padding: 16px 20px 12px;
-      border-bottom: 1.5px solid var(--line-hairline);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: var(--bg-subtle);
-    }
-    .card-index-num {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      font-weight: 800;
-      color: var(--coral-primary);
-      letter-spacing: 0.05em;
-    }
-    .card-category-stamp {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 2px;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .stamp-summary {
-      background: var(--blue-soft);
-      color: var(--blue-royal);
-      border: 1px solid var(--blue-royal);
-    }
-    .stamp-exam {
-      background: var(--coral-soft);
-      color: var(--coral-primary);
-      border: 1px solid var(--coral-primary);
-    }
-    .stamp-tool {
-      background: rgba(16, 185, 129, 0.12);
-      color: #059669;
-      border: 1px solid #059669;
-    }
-
-    /* Card Content Body */
-    .card-main-body {
-      padding: 24px 22px 20px;
-      display: flex;
-      flex-direction: column;
-      flex-grow: 1;
-    }
-    .card-subject-code {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      font-weight: 700;
-      color: var(--ink-faint);
-      margin-bottom: 6px;
-      letter-spacing: 0.06em;
-    }
-    .card-subject-title {
-      font-family: var(--font-thai);
-      font-size: 1.3rem;
-      font-weight: 700;
-      color: var(--ink-black);
-      line-height: 1.35;
-      margin-bottom: 4px;
-    }
-    .card-subject-subtitle {
+    .gallery-meta-tag {
       font-family: var(--font-display);
-      font-size: 0.85rem;
-      color: var(--blue-royal);
-      font-weight: 600;
-      margin-bottom: 14px;
-    }
-    .card-subject-description {
-      font-size: 0.9rem;
-      color: var(--ink-body);
-      line-height: 1.6;
-      margin-bottom: 20px;
-    }
-
-    /* Chapter / Feature Tags */
-    .card-tags-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 24px;
-    }
-    .card-tag-pill {
-      font-family: var(--font-mono);
-      font-size: 0.73rem;
-      padding: 4px 9px;
-      background: var(--bg-page);
-      border: 1px solid var(--line-subtle);
-      border-radius: var(--radius-sm);
-      color: var(--ink-body);
-    }
-
-    /* Card Footer Action Bar */
-    .card-bottom-bar {
-      margin-top: auto;
-      padding-top: 16px;
-      border-top: 1.5px solid var(--line-hairline);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .card-type-label {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--ink-muted);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .card-action-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .btn-copy-spec {
-      background: var(--bg-page);
-      border: 1.5px solid var(--ink-black);
-      color: var(--ink-black);
-      width: 36px;
-      height: 36px;
-      border-radius: var(--radius-sm);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 0.9rem;
-      transition: var(--transition);
-    }
-    .btn-copy-spec:hover {
-      background: var(--ink-black);
-      color: var(--bg-card);
-      transform: translateY(-2px);
-    }
-    .btn-launch-spec {
-      background: var(--coral-primary);
-      border: 1.5px solid var(--ink-black);
-      color: #ffffff;
-      padding: 7px 16px;
-      border-radius: var(--radius-sm);
-      font-family: var(--font-thai);
-      font-size: 0.88rem;
-      font-weight: 700;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 2px 2px 0px var(--ink-black);
-      transition: var(--transition);
-    }
-    .btn-launch-spec:hover {
-      background: var(--coral-hover);
-      transform: translate(-2px, -2px);
-      box-shadow: 4px 4px 0px var(--ink-black);
-    }
-
-    /* Empty State for Search */
-    .empty-search-box {
-      display: none;
-      grid-column: 1 / -1;
-      text-align: center;
-      padding: 60px 20px;
-      background: var(--bg-card);
-      border: 2px dashed var(--line-subtle);
-      border-radius: var(--radius-sm);
-    }
-    .empty-search-box i {
-      font-size: 2.5rem;
-      color: var(--ink-muted);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--ink-primary);
       margin-bottom: 12px;
     }
-    .empty-search-box h3 {
-      font-size: 1.25rem;
-      margin-bottom: 6px;
-      color: var(--ink-black);
+    .gallery-meta-tag span {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      margin-left: 6px;
+      font-family: var(--font-thai);
+    }
+
+    /* Thumbnail Art Frames */
+    .gallery-art-frame {
+      width: 100%;
+      height: 180px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      position: relative;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .gallery-card-item:hover .gallery-art-frame {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Visual 1: Blue Orb Gradient */
+    .art-canvas-1 {
+      background: radial-gradient(circle at 40% 40%, #7aa2ff 0%, #1e4de8 50%, #001e7a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .inner-glass-bubble {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Visual 2: Vibrant Modern Rings */
+    .art-canvas-2 {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 40%, #f43f5e 100%);
+      position: relative;
+    }
+    .inner-ring-sun {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: #f97316;
+      bottom: -15px;
+      left: 30px;
+      box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
+    }
+
+    /* Visual 3: Tech Flow Abstract */
+    .art-canvas-3 {
+      background: linear-gradient(135deg, #059669 0%, #0f766e 50%, #6366f1 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .inner-tech-wave {
+      position: absolute;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 255, 255, 0.3);
+      top: -20px;
+      right: -20px;
     }
 
     /* ==========================================================================
-       5. EDITORIAL FOOTER & BOTTOM STAMP
+       5. MINIMALIST OUTRO / THANK YOU (Matching 4th panel of reference)
        ========================================================================== */
-    .editorial-footer {
-      margin-top: auto;
-      border-top: 2px solid var(--ink-black);
+    .outro-sheet {
       background: var(--bg-card);
-      padding: 36px 0 28px;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
+      border-radius: var(--radius-lg);
+      padding: 60px 48px 48px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+      position: relative;
+      transition: var(--transition);
     }
-    .footer-content-flex {
+    .outro-icon-symbol {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #2b61ff, #001f78);
+      margin: 0 auto 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 1.1rem;
+    }
+    .outro-title {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--ink-primary);
+      letter-spacing: 0.04em;
+      margin-bottom: 32px;
+      text-transform: uppercase;
+    }
+    .outro-divider-done {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-bottom: 28px;
+    }
+    .outro-divider-done::before,
+    .outro-divider-done::after {
+      content: "";
+      width: 60px;
+      height: 1px;
+      background: var(--line-subtle);
+    }
+    .outro-bottom-grid {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      padding-top: 24px;
+      border-top: 1px solid var(--line-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--ink-muted);
       flex-wrap: wrap;
-      gap: 20px;
+      gap: 16px;
     }
-    .footer-left-info strong {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      color: var(--ink-black);
-    }
-    .footer-links-row {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-    }
-    .footer-nav-link {
-      color: var(--ink-body);
+    .outro-link {
+      color: var(--accent-blue);
       text-decoration: none;
       font-weight: 600;
-      transition: var(--transition);
     }
-    .footer-nav-link:hover {
-      color: var(--coral-primary);
+    .outro-link:hover {
       text-decoration: underline;
     }
 
-    /* Toast Notification Notification */
-    .toast-alert {
+    /* Toast Notification */
+    .minimal-toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: var(--ink-black);
-      color: var(--bg-card);
-      border: 2px solid var(--coral-primary);
+      background: var(--ink-primary);
+      color: #ffffff;
       padding: 12px 20px;
       border-radius: var(--radius-sm);
-      box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.35);
+      font-family: var(--font-thai);
+      font-size: 0.88rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       z-index: 1000;
       opacity: 0;
       transform: translateY(20px);
       pointer-events: none;
       transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      font-family: var(--font-thai);
-      font-size: 0.92rem;
-      font-weight: 600;
     }
-    .toast-alert.show {
+    .minimal-toast.show {
       opacity: 1;
       transform: translateY(0);
       pointer-events: auto;
     }
 
     /* Responsive Adjustments */
-    @media (max-width: 900px) {
-      .hero-poster {
-        padding: 28px 24px;
+    @media (max-width: 860px) {
+      .hero-sheet {
+        grid-template-columns: 1fr;
+        padding: 40px 32px;
       }
-      .giant-three-container {
-        left: 28%;
+      .contents-sheet, .visual-gallery-sheet {
+        padding: 36px 28px;
       }
-      .typography-stage {
-        min-height: 180px;
-      }
-      .headline-coral {
-        font-size: 64px;
-      }
-      .poster-circles-group {
-        display: none;
-      }
-    }
-    @media (max-width: 640px) {
-      .hero-poster {
-        padding: 24px 18px;
-        box-shadow: 6px 6px 0px var(--ink-black);
-      }
-      .giant-three-container {
-        left: 10%;
-        top: -10px;
-      }
-      .giant-three {
-        font-size: 160px;
-      }
-      .headline-coral {
-        font-size: 44px;
-      }
-      .script-signature {
-        font-size: 32px;
-        bottom: -14px;
-      }
-      .subject-cards-grid {
+      .columns-row, .gallery-grid-row {
         grid-template-columns: 1fr;
       }
-      .poster-bottom-strip {
+      .outro-bottom-grid {
         flex-direction: column;
-        align-items: flex-start;
-      }
-      .footer-content-flex {
-        flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
+        text-align: center;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. Editorial Top Bar / Ticker -->
-  <aside class="top-editorial-bar">
-    <div class="wrap">
-      <div class="editorial-bar-inner">
-        <div class="ticker-item">
-          <span class="ticker-badge">2026*</span>
-          <span>PROXTAE // LEARNING HUB</span>
-          <span style="color: var(--coral-primary);">★</span>
-          <span>YEAR 3 · SEMESTER 1</span>
-        </div>
+  <div class="container">
 
-        <div class="header-ctrls">
-          <button id="themeToggleBtn" class="btn-toggle-theme" title="สลับโหมดสี (Dark / Light)">
-            <i class="fa-solid fa-circle-half-stroke"></i>
-            <span id="themeLabel">THEME</span>
-          </button>
-          <a href="https://github.com/PROxTAE/PROxTAE.github.io" target="_blank" rel="noopener noreferrer" class="btn-github-link" title="GitHub Repository">
-            <i class="fa-brands fa-github"></i>
-          </a>
-        </div>
+    <!-- Top Utility Metadata -->
+    <div class="top-meta-bar">
+      <div class="top-left-tag">
+        <span class="dot-accent"></span>
+        <span>YEAR 3 / TERM 1 · ACADEMIC ARCHIVE</span>
       </div>
+      <button id="themeToggleBtn" class="theme-toggle-btn" title="สลับโหมดสี">
+        <i class="fa-solid fa-moon"></i>
+        <span id="themeLabel">DARK</span>
+      </button>
     </div>
-  </aside>
 
-  <!-- Main Content Wrapper -->
-  <main class="wrap" style="flex-grow: 1;">
-
-    <!-- 2. Poster Hero Showcase (Styled after the 3rd Portfolio reference) -->
-    <section class="hero-poster">
+    <!-- ==========================================================================
+         PANEL 1: HERO PORTFOLIO COVER (Minimal 3D Art + Bold Clean Typography)
+         ========================================================================== -->
+    <section class="hero-sheet">
       
-      <!-- Top Grid Line & Labels -->
-      <div class="poster-header-grid">
-        <div class="poster-header-tag">VISUAL DESIGN & ACADEMIC ARCHIVE</div>
-        <div style="font-family: var(--font-mono); font-weight: 700;">PROXTAE.GITHUB.IO</div>
+      <!-- Abstract 3D Geometric Blue Orb Composition -->
+      <div class="hero-art-stage">
+        <div class="abstract-art-wrap">
+          <div class="art-orb-blue"></div>
+          <div class="art-cone-plate"></div>
+          <div class="art-cylinder-pill"></div>
+          <div class="art-mini-orb"></div>
+          <span class="art-hand-caption">academic &middot; design &middot; notes</span>
+        </div>
       </div>
 
-      <!-- Top-Right Architectural Corner Accent -->
-      <div class="poster-corner-arrow"></div>
-
-      <!-- The Big Centerpiece Composition -->
-      <div class="typography-stage">
-        
-        <!-- Giant Royal Blue '3' + 'rd' in background -->
-        <div class="giant-three-container">
-          <div class="giant-three">3</div>
-          <div class="giant-rd">rd</div>
+      <!-- Typography Right Column -->
+      <div class="hero-info-side">
+        <div class="hero-qr-badge" title="PROxTAE GitHub Pages">
+          <i class="fa-solid fa-qrcode"></i>
         </div>
 
-        <!-- Water Wave Reflection Effect at the base of the '3' -->
-        <div class="water-ripple-layer"></div>
+        <h1 class="hero-main-title">PORTFOLIO</h1>
 
-        <!-- Giant Vibrant Coral-Orange Foreground Text -->
-        <div class="foreground-headline-wrap">
-          <h1 class="headline-coral">Portfolio<span class="accent-dot">.</span></h1>
-        </div>
-
-        <!-- Elegant Handwritten Script Overlay -->
-        <div class="script-signature">Protae Learning Zone</div>
-
-      </div>
-
-      <!-- Poster Bottom Editorial Metadata Strip -->
-      <div class="poster-bottom-strip">
-        
-        <div class="poster-data-left">
-          <span class="year-stamp">2026*</span>
-          <div class="badge-capsule">
-            <span>ศูนย์รวมวิชาและเอกสาร</span>
-            <span class="capsule-arrow">➔</span>
+        <div class="hero-meta-grid">
+          <div>
+            <span class="meta-field-label">AUTHOR / GITHUB</span>
+            <span class="meta-field-val">PROxTAE</span>
           </div>
           <div>
-            <span class="poster-subline">© 2026 PROXTAE ACADEMIC WORKS · Y3/T1</span>
+            <span class="meta-field-label">LEVEL / TERM</span>
+            <span class="meta-field-val">3rd Year · Sem 1</span>
+          </div>
+          <div>
+            <span class="meta-field-label">COLLECTION</span>
+            <span class="meta-field-val">All Subjects Archive</span>
+          </div>
+          <div>
+            <span class="meta-field-label">STATUS</span>
+            <span class="meta-field-val" style="color: var(--accent-blue);">Updated 2026</span>
           </div>
         </div>
+      </div>
 
-        <!-- 3 Interlocking Wireframe Circles: สำรวจ (Explore) | สรุป (Summaries) | ฝึกฝน (Practice) -->
-        <div class="poster-circles-group">
-          <div class="wire-circle">
-            <span>สำรวจ</span>
-            <span style="font-size: 0.58rem; opacity: 0.8;">HUB</span>
-          </div>
-          <div class="wire-circle">
-            <span>สรุป</span>
-            <span style="font-size: 0.58rem; opacity: 0.8;">DOCS</span>
-          </div>
-          <div class="wire-circle">
-            <span>ฝึกฝน</span>
-            <span style="font-size: 0.58rem; opacity: 0.8;">EXAM</span>
-          </div>
-        </div>
+    </section>
 
-        <!-- Mini QR / Contact Spec Chip -->
-        <div class="poster-contact-chip">
-          <div class="contact-meta-text">
-            <span style="color: var(--ink-faint); font-size: 0.65rem;">HOSTED ON</span>
-            <strong>GITHUB PAGES</strong>
-          </div>
-          <div class="qr-mock-box">
-            <i class="fa-solid fa-qrcode"></i>
-          </div>
+    <!-- ==========================================================================
+         PANEL 2: MINIMALIST SEARCH & FILTER CONTROLS
+         ========================================================================== -->
+    <section class="portal-search-bar">
+      <div class="search-input-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input 
+          type="text" 
+          id="searchInput" 
+          class="minimal-search-input" 
+          placeholder="ค้นหารายวิชา, บทเรียน, เนื้อหา เช่น OS, TCP/IP, ตารางสอบ..."
+          autocomplete="off"
+        >
+        <span class="search-shortcut-badge">Ctrl K</span>
+      </div>
+
+      <div class="filter-tabs-group">
+        <button class="filter-tab-btn active" data-filter="all">ทั้งหมด</button>
+        <button class="filter-tab-btn" data-filter="summary">สรุปเนื้อหา</button>
+        <button class="filter-tab-btn" data-filter="exam">เฉลยข้อสอบ</button>
+        <button class="filter-tab-btn" data-filter="tools">ตารางสอบ</button>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         PANEL 3: CONTENTS / 目录 (The Exact Reference Layout)
+         ========================================================================== -->
+    <section class="contents-sheet">
+      
+      <div class="contents-header">
+        <div class="contents-title-flex">
+          <h2 class="contents-title">Contents</h2>
+          <span class="contents-subtitle-slash">/ สารบัญรายวิชา</span>
         </div>
+        <div class="contents-avatar-icon">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
+      </div>
+
+      <div class="timeline-divider"></div>
+
+      <!-- 3 Columns: 01 (Solid Cobalt Blue), 02 (Clean Minimal), 03 (Clean Minimal) -->
+      <div class="columns-row" id="columnsRow">
+
+        <!-- COLUMN 01: OS (Electric Cobalt Blue Solid Block) -->
+        <article class="column-box-blue" data-category="summary" data-tags="operating system os ch1 ch2 ch3 ch4 kernel process thread cpu scheduling สรุป">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'OS-Summary-CH1-CH4.html')" title="คัดลอกลิงก์">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+
+          <div class="big-num">01</div>
+          <h3 class="item-title">Operating System</h3>
+          <div class="item-sub-en">/ Summary CH1–CH4</div>
+
+          <ul class="item-list">
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH1: Overview & Hardware</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH2: System Structure</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH3: Process & IPC</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> CH4: Threads & Multicore</li>
+          </ul>
+
+          <a href="OS-Summary-CH1-CH4.html" class="item-action-link">
+            <span>เปิดอ่านสรุป OS</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </article>
+
+        <!-- COLUMN 02: TCP/IP Exam Prep (Clean Minimal Block) -->
+        <article class="column-box-clean" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'เฉลยข้อสอบ-TCPIP-อ่านง่าย.html')" title="คัดลอกลิงก์">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+
+          <div class="big-num">02</div>
+          <h3 class="item-title">เฉลยข้อสอบ TCP/IP</h3>
+          <div class="item-sub-en">/ Computer Networks</div>
+
+          <ul class="item-list">
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สูตรคำนวณ Subnetting & CIDR</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> IPv4 / IPv6 Address & Usable IP</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> TCP/IP Protocol Layers</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> วิธีคิดข้อสอบทีละสเต็ป</li>
+          </ul>
+
+          <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="item-action-link">
+            <span>เปิดดูเฉลย TCP/IP</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </article>
+
+        <!-- COLUMN 03: ExamSync & Study Planner (Clean Minimal Block) -->
+        <article class="column-box-clean" data-category="tools" data-tags="schedule planner exam sync time calendar วางแผน ตารางสอบ ปฏิทิน">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'Schedule.html')" title="คัดลอกลิงก์">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+
+          <div class="big-num">03</div>
+          <h3 class="item-title">ExamSync Planner</h3>
+          <div class="item-sub-en">/ Study Timeline & Countdown</div>
+
+          <ul class="item-list">
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> นับถอยหลังวันสอบ (Countdown)</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> ตารางติวและ Checklist รายวิชา</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แดชบอร์ดเช็คความพร้อมการสอบ</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> ใช้งานแบบ Interactive</li>
+          </ul>
+
+          <a href="Schedule.html" class="item-action-link">
+            <span>เปิดระบบจัดตารางสอบ</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </article>
 
       </div>
 
     </section>
 
-    <!-- 3. Search & Category Filter Panel -->
-    <section class="portal-controls-section">
-      <div class="controls-panel">
+    <!-- ==========================================================================
+         PANEL 4: VISUAL THUMBNAIL GALLERY (Matching 3rd panel of reference)
+         ========================================================================== -->
+    <section class="visual-gallery-sheet">
+      
+      <div class="contents-header" style="margin-bottom: 24px;">
+        <div class="contents-title-flex">
+          <h2 class="contents-title" style="font-size: 1.6rem;">Visual Index</h2>
+          <span class="contents-subtitle-slash">/ ภาพรวมเอกสาร</span>
+        </div>
+      </div>
+
+      <div class="gallery-grid-row">
         
-        <!-- Live Instant Search -->
-        <div class="search-editorial-wrap">
-          <i class="fa-solid fa-magnifying-glass search-editorial-icon"></i>
-          <input 
-            type="text" 
-            id="searchInput" 
-            class="search-editorial-input" 
-            placeholder="ค้นหารายวิชา, บทเรียน, เนื้อหา เช่น OS, TCP/IP, ตารางสอบ..."
-            autocomplete="off"
-          >
-          <span class="search-kbd-chip">Ctrl + K</span>
-        </div>
+        <!-- Thumbnail 1 -->
+        <a href="OS-Summary-CH1-CH4.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 01 <span>สรุปเนื้อหา OS</span></div>
+          <div class="gallery-art-frame art-canvas-1">
+            <div class="inner-glass-bubble"></div>
+          </div>
+        </a>
 
-        <!-- Filter Pill Chips -->
-        <div class="filter-tags-strip">
-          <span class="filter-label"><i class="fa-solid fa-filter"></i> ตัวกรอง:</span>
-          <button class="btn-filter-pill active" data-filter="all">
-            ทั้งหมด <span class="filter-badge-count" id="countAll">3</span>
-          </button>
-          <button class="btn-filter-pill" data-filter="summary">
-            สรุปเนื้อหา <span class="filter-badge-count" id="countSummary">1</span>
-          </button>
-          <button class="btn-filter-pill" data-filter="exam">
-            เฉลยข้อสอบ <span class="filter-badge-count" id="countExam">1</span>
-          </button>
-          <button class="btn-filter-pill" data-filter="tool">
-            ตารางสอบ & เครื่องมือ <span class="filter-badge-count" id="countTool">1</span>
-          </button>
-        </div>
+        <!-- Thumbnail 2 -->
+        <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 02 <span>เฉลยข้อสอบ Network</span></div>
+          <div class="gallery-art-frame art-canvas-2">
+            <div class="inner-ring-sun"></div>
+          </div>
+        </a>
+
+        <!-- Thumbnail 3 -->
+        <a href="Schedule.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 03 <span>ระบบจัดการเวลาสอบ</span></div>
+          <div class="gallery-art-frame art-canvas-3">
+            <div class="inner-tech-wave"></div>
+          </div>
+        </a>
 
       </div>
+
     </section>
 
-    <!-- 4. Subject Cards Directory (High-End Exhibition / Spec Cards) -->
-    <section>
-      <div class="directory-heading-wrap">
-        <h2 class="directory-title">
-          <span class="title-bullet-coral"></span>
-          รายการรายวิชาและเอกสาร (Subject Index)
-        </h2>
-        <span class="directory-count-meta" id="showingCount">SHOWING 3 OF 3 DOCUMENTS</span>
+    <!-- ==========================================================================
+         PANEL 5: MINIMALIST OUTRO (Matching 4th panel of reference)
+         ========================================================================== -->
+    <section class="outro-sheet">
+      
+      <div class="outro-icon-symbol">
+        <i class="fa-solid fa-graduation-cap"></i>
       </div>
 
-      <div class="subject-cards-grid" id="subjectCardsGrid">
+      <h2 class="outro-title">THANK YOU</h2>
 
-        <!-- CARD 01: Operating Systems CH1-CH4 -->
-        <article class="subject-spec-card" data-category="summary" data-tags="operating system os ch1 ch2 ch3 ch4 kernel process thread cpu scheduling สรุป โอเอส cpe">
-          <div class="card-top-strip">
-            <span class="card-index-num">INDEX / 01</span>
-            <span class="card-category-stamp stamp-summary">สรุปเนื้อหา</span>
-          </div>
+      <div class="outro-divider-done">
+        <span>/ DONE</span>
+      </div>
 
-          <div class="card-main-body">
-            <span class="card-subject-code">CPE-OS // CORE SUBJECT</span>
-            <h3 class="card-subject-title">สรุป Operating System (CH1–CH4)</h3>
-            <p class="card-subject-subtitle">Operating System Concepts · Exam Master Summary</p>
-
-            <p class="card-subject-description">
-              สรุปเนื้อหา 4 บทแรกอย่างละเอียด: โครงสร้าง Kernel, System Calls, Process State, IPC, Multi-threading Models และอัลกอริทึม CPU Scheduling ครบถ้วนพร้อมสอบ
-            </p>
-
-            <div class="card-tags-list">
-              <span class="card-tag-pill">CH1: Overview</span>
-              <span class="card-tag-pill">CH2: Structure</span>
-              <span class="card-tag-pill">CH3: Process & IPC</span>
-              <span class="card-tag-pill">CH4: Threads</span>
-            </div>
-
-            <div class="card-bottom-bar">
-              <div class="card-type-label">
-                <i class="fa-solid fa-file-lines"></i> Interactive HTML
-              </div>
-              <div class="card-action-group">
-                <button class="btn-copy-spec" onclick="copySubjectLink('OS-Summary-CH1-CH4.html')" title="คัดลอกลิงก์">
-                  <i class="fa-regular fa-copy"></i>
-                </button>
-                <a href="OS-Summary-CH1-CH4.html" class="btn-launch-spec">
-                  เปิดอ่าน <i class="fa-solid fa-arrow-right"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 02: เฉลยข้อสอบ TCP/IP -->
-        <article class="subject-spec-card" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ เน็ตเวิร์ก cpe">
-          <div class="card-top-strip">
-            <span class="card-index-num">INDEX / 02</span>
-            <span class="card-category-stamp stamp-exam">เฉลยข้อสอบ</span>
-          </div>
-
-          <div class="card-main-body">
-            <span class="card-subject-code">CPE-NET // COMPUTER NETWORKS</span>
-            <h3 class="card-subject-title">เฉลยข้อสอบ TCP/IP — ฉบับอ่านง่าย</h3>
-            <p class="card-subject-subtitle">Computer Networks & Protocol Suite Exam Prep</p>
-
-            <p class="card-subject-description">
-              รวมเฉลยข้อสอบเครือข่ายคอมพิวเตอร์และโจทย์คำนวณ Subnetting, Network Address, Broadcast, Usable Host IP และการ Route อย่างเป็นขั้นตอน
-            </p>
-
-            <div class="card-tags-list">
-              <span class="card-tag-pill">Subnetting</span>
-              <span class="card-tag-pill">IPv4 & IPv6</span>
-              <span class="card-tag-pill">CIDR Calculation</span>
-              <span class="card-tag-pill">TCP/IP Layers</span>
-            </div>
-
-            <div class="card-bottom-bar">
-              <div class="card-type-label">
-                <i class="fa-solid fa-calculator"></i> Exam Solutions
-              </div>
-              <div class="card-action-group">
-                <button class="btn-copy-spec" onclick="copySubjectLink('เฉลยข้อสอบ-TCPIP-อ่านง่าย.html')" title="คัดลอกลิงก์">
-                  <i class="fa-regular fa-copy"></i>
-                </button>
-                <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="btn-launch-spec">
-                  เปิดอ่าน <i class="fa-solid fa-arrow-right"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- CARD 03: ExamSync & Study Planner -->
-        <article class="subject-spec-card" data-category="tool" data-tags="schedule planner exam sync time calendar วางแผน ตารางสอบ ตารางเรียน ปฏิทิน tracker">
-          <div class="card-top-strip">
-            <span class="card-index-num">INDEX / 03</span>
-            <span class="card-category-stamp stamp-tool">ระบบจัดการ</span>
-          </div>
-
-          <div class="card-main-body">
-            <span class="card-subject-code">TOOL // EXAMSYNC & PLANNER</span>
-            <h3 class="card-subject-title">ExamSync & Study Planner</h3>
-            <p class="card-subject-subtitle">ระบบจัดตารางสอบ & วางแผนติวรายวิชา</p>
-
-            <p class="card-subject-description">
-              เว็บแอปพลิเคชันจัดการตารางสอบ บันทึกเป้าหมายการอ่านหนังสือ นับถอยหลังวันสอบ (Live Countdown) และระบบเช็คความพร้อมการสอบแบบ Interactive
-            </p>
-
-            <div class="card-tags-list">
-              <span class="card-tag-pill">Live Countdown</span>
-              <span class="card-tag-pill">Study Checklist</span>
-              <span class="card-tag-pill">Readiness Chart</span>
-            </div>
-
-            <div class="card-bottom-bar">
-              <div class="card-type-label">
-                <i class="fa-solid fa-stopwatch"></i> Interactive WebApp
-              </div>
-              <div class="card-action-group">
-                <button class="btn-copy-spec" onclick="copySubjectLink('Schedule.html')" title="คัดลอกลิงก์">
-                  <i class="fa-regular fa-copy"></i>
-                </button>
-                <a href="Schedule.html" class="btn-launch-spec">
-                  เปิดใช้งาน <i class="fa-solid fa-arrow-right"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <!-- Empty search box -->
-        <div class="empty-search-box" id="emptySearchBox">
-          <i class="fa-solid fa-folder-open"></i>
-          <h3>ไม่พบข้อมูลเอกสารหรือรายวิชา</h3>
-          <p>กรุณาลองค้นหาด้วยคำอื่น เช่น OS, TCP/IP หรือกดปุ่ม "ทั้งหมด"</p>
+      <div class="outro-bottom-grid">
+        <div>
+          <span>GITHUB HOSTED: </span>
+          <a href="https://github.com/PROxTAE/PROxTAE.github.io" target="_blank" rel="noopener noreferrer" class="outro-link">
+            PROxTAE.github.io
+          </a>
         </div>
-
+        <div>
+          <span>ACADEMIC ARCHIVE · YEAR 3 SEMESTER 1</span>
+        </div>
       </div>
+
     </section>
 
-  </main>
-
-  <!-- Toast Notification Alert -->
-  <div id="toastAlert" class="toast-alert">
-    <i class="fa-solid fa-circle-check" style="color: var(--coral-primary); font-size: 1.1rem;"></i>
-    <span id="toastAlertMsg">คัดลอกลิงก์สำเร็จ</span>
   </div>
 
-  <!-- 5. Editorial Footer -->
-  <footer class="editorial-footer">
-    <div class="wrap">
-      <div class="footer-content-flex">
-        <div class="footer-left-info">
-          <strong>PROXTAE · LEARNING PORTFOLIO</strong>
-          <div style="color: var(--ink-muted); margin-top: 4px;">
-            Academic Knowledge Base · Year 3 Term 1 Archive
-          </div>
-        </div>
+  <!-- Toast Notification -->
+  <div id="minimalToast" class="minimal-toast">
+    <i class="fa-solid fa-check" style="color: #60a5fa;"></i>
+    <span id="minimalToastMsg">คัดลอกลิงก์สำเร็จ</span>
+  </div>
 
-        <nav class="footer-links-row">
-          <a href="OS-Summary-CH1-CH4.html" class="footer-nav-link">OS สรุป CH1–CH4</a>
-          <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="footer-nav-link">เฉลย TCP/IP</a>
-          <a href="Schedule.html" class="footer-nav-link">ตารางสอบ Planner</a>
-          <a href="https://github.com/PROxTAE/PROxTAE.github.io" target="_blank" rel="noopener noreferrer" class="footer-nav-link" style="color: var(--coral-primary);">
-            <i class="fa-brands fa-github"></i> GITHUB REPO ➔
-          </a>
-        </nav>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Interactive Logic -->
+  <!-- Scripts -->
   <script>
-    // Theme Switcher (Editorial Light default, Dark alternative)
+    // Theme Toggle Functionality
     const themeBtn = document.getElementById('themeToggleBtn');
     const themeLabel = document.getElementById('themeLabel');
+    const themeIcon = themeBtn.querySelector('i');
     const htmlEl = document.documentElement;
 
-    function applyThemeMode(mode) {
+    function setTheme(mode) {
       htmlEl.setAttribute('data-theme', mode);
-      localStorage.setItem('proxtae_theme', mode);
-      themeLabel.innerText = mode === 'dark' ? 'DARK' : 'LIGHT';
+      localStorage.setItem('minimal_hub_theme', mode);
+      if (mode === 'dark') {
+        themeLabel.innerText = 'LIGHT';
+        themeIcon.className = 'fa-solid fa-sun';
+      } else {
+        themeLabel.innerText = 'DARK';
+        themeIcon.className = 'fa-solid fa-moon';
+      }
     }
 
-    const savedTheme = localStorage.getItem('proxtae_theme') || 'light';
-    applyThemeMode(savedTheme);
+    const savedTheme = localStorage.getItem('minimal_hub_theme') || 'light';
+    setTheme(savedTheme);
 
     themeBtn.addEventListener('click', () => {
       const current = htmlEl.getAttribute('data-theme');
-      applyThemeMode(current === 'dark' ? 'light' : 'dark');
+      setTheme(current === 'dark' ? 'light' : 'dark');
     });
 
-    // Search and Filtering
+    // Search and Filter
     const searchInput = document.getElementById('searchInput');
-    const filterBtns = document.querySelectorAll('.btn-filter-pill');
-    const subjectCards = document.querySelectorAll('.subject-spec-card');
-    const emptyBox = document.getElementById('emptySearchBox');
-    const showingCount = document.getElementById('showingCount');
+    const filterTabs = document.querySelectorAll('.filter-tab-btn');
+    const articleCards = document.querySelectorAll('.columns-row article');
 
-    let currentActiveFilter = 'all';
+    let currentFilter = 'all';
 
-    function runFilter() {
+    function applyFilter() {
       const query = searchInput.value.toLowerCase().trim();
-      let matchCount = 0;
 
-      subjectCards.forEach(card => {
+      articleCards.forEach(card => {
         const cat = card.getAttribute('data-category');
         const tags = (card.getAttribute('data-tags') || '').toLowerCase();
-        const content = card.innerText.toLowerCase();
+        const text = card.innerText.toLowerCase();
 
-        const matchCat = (currentActiveFilter === 'all' || cat === currentActiveFilter);
-        const matchQuery = !query || tags.includes(query) || content.includes(query);
+        const matchCat = (currentFilter === 'all' || cat === currentFilter);
+        const matchQuery = !query || tags.includes(query) || text.includes(query);
 
         if (matchCat && matchQuery) {
           card.style.display = 'flex';
-          matchCount++;
         } else {
           card.style.display = 'none';
         }
       });
-
-      showingCount.innerText = `SHOWING ${matchCount} OF ${subjectCards.length} DOCUMENTS`;
-      emptyBox.style.display = (matchCount === 0) ? 'block' : 'none';
     }
 
-    searchInput.addEventListener('input', runFilter);
+    searchInput.addEventListener('input', applyFilter);
 
-    filterBtns.forEach(btn => {
+    filterTabs.forEach(btn => {
       btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
+        filterTabs.forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        currentActiveFilter = btn.getAttribute('data-filter');
-        runFilter();
+        currentFilter = btn.getAttribute('data-filter');
+        applyFilter();
       });
     });
 
-    // Keyboard Shortcuts: Ctrl+K or '/'
+    // Keyboard shortcut Ctrl+K or '/'
     window.addEventListener('keydown', (e) => {
       if ((e.ctrlKey && e.key === 'k') || (e.key === '/' && document.activeElement !== searchInput)) {
         e.preventDefault();
@@ -1381,8 +1163,12 @@
       }
     });
 
-    // Copy Link with Toast Notification
-    function copySubjectLink(filename) {
+    // Copy Link with Toast
+    function copySubjectLink(e, filename) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
       const origin = window.location.origin;
       const pathname = window.location.pathname.substring(0, window.location.pathname.lastIndexOf('/') + 1);
       const fullUrl = `${origin}${pathname}${filename}`;
@@ -1400,14 +1186,14 @@
       });
     }
 
-    function showToast(text) {
-      const toast = document.getElementById('toastAlert');
-      const toastMsg = document.getElementById('toastAlertMsg');
-      toastMsg.innerText = text;
+    function showToast(msg) {
+      const toast = document.getElementById('minimalToast');
+      const toastMsg = document.getElementById('minimalToastMsg');
+      toastMsg.innerText = msg;
       toast.classList.add('show');
       setTimeout(() => {
         toast.classList.remove('show');
-      }, 3200);
+      }, 3000);
     }
   </script>
 </body>
