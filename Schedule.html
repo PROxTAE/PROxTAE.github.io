@@ -1,0 +1,4245 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExamSync & Study Planner - ระบบจัดตารางสอบ & วางแผนติวรายวิชา</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+  <style>
+    :root {
+      /* Elegant Dark SaaS Theme (Refined Matte Charcoal & Soft Pastels) */
+      --bg-base: #111218;
+      --bg-panel: #181924;
+      --bg-sheet: #13141e;
+      --bg-card: #202232;
+      --bg-card-hover: #282a3e;
+      --bg-cell: #171824;
+      --bg-cell-hover: #1e2030;
+      
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-grid: rgba(255, 255, 255, 0.06);
+      --border-dashed: rgba(255, 255, 255, 0.1);
+      
+      /* Primary Accents */
+      --primary: #7c5cfc;
+      --primary-hover: #6a46f9;
+      --primary-glow: rgba(124, 92, 252, 0.35);
+      
+      /* Pastel Palette */
+      --pastel-yellow: #fde047;
+      --pastel-blue: #5b9bf8;
+      --pastel-pink: #f472b6;
+      --pastel-green: #34d399;
+      --pastel-purple: #9381ff;
+      --pastel-orange: #fb923c;
+      --pastel-dark: #222536;
+      --pastel-teal: #2dd4bf;
+      --pastel-rose: #f43f5e;
+      --pastel-magenta: #a855f7;
+      --pastel-lime: #84cc16;
+      --pastel-cyan: #38bdf8;
+      
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      
+      --shadow-float: 0 20px 45px rgba(0, 0, 0, 0.45);
+      --shadow-card: 0 8px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+
+    /* CUSTOM SLEEK SCROLLBAR STYLES */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      transition: all 0.2s ease;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    /* Top Brand Navigation Header */
+    .top-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2px 6px;
+      flex-shrink: 0;
+      height: 48px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Sidebar Toggle Button in Top Bar */
+    .sidebar-toggle-btn {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      color: #ffffff;
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .sidebar-toggle-btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .brand-logo-pill {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .brand-title span {
+      color: var(--pastel-purple);
+    }
+
+    .student-badge-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .student-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--pastel-purple), var(--pastel-blue));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #ffffff;
+    }
+
+    .student-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .student-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .student-meta {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    /* Main Container Layout - Full Viewport Stretch */
+    .app-container {
+      flex: 1;
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Left Sidebar: Course Deck & Tools (Collapsible) */
+    .sidebar-panel {
+      width: 360px;
+      min-width: 360px;
+      background: var(--bg-panel);
+      border-radius: var(--radius-xl);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+      height: 100%;
+      overflow-y: auto;
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s, padding 0.3s, margin 0.3s, opacity 0.2s;
+      position: relative;
+    }
+
+    .sidebar-panel.collapsed {
+      width: 0 !important;
+      min-width: 0 !important;
+      max-width: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      overflow: hidden !important;
+    }
+
+    .panel-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #cbd5e1;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+
+    .panel-close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .badge-counter {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    /* Smart Recommendation Banner */
+    .smart-banner {
+      background: linear-gradient(135deg, rgba(124, 92, 252, 0.15), rgba(91, 155, 248, 0.1));
+      border: 1px solid rgba(124, 92, 252, 0.35);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .smart-banner-header {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--pastel-purple);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .smart-banner-body {
+      font-size: 11.5px;
+      color: #e2e8f0;
+      line-height: 1.5;
+    }
+
+    /* Tab switcher for Left Panel */
+    .side-tabs {
+      display: flex;
+      background: var(--bg-sheet);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+      flex-shrink: 0;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .side-tab-btn {
+      flex: 1;
+      padding: 6px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .side-tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px var(--primary-glow);
+    }
+
+    /* Course Cards List */
+    .course-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .course-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 12px 14px;
+      cursor: grab;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .course-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--card-accent, var(--primary));
+      background: var(--bg-card-hover);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .course-card:active {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+
+    .course-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--card-accent, var(--primary));
+      border-radius: 4px 0 0 4px;
+    }
+
+    .course-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .course-code {
+      font-weight: 800;
+      font-size: 12.5px;
+      color: var(--pastel-purple);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .course-credits {
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .course-name-th {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #ffffff;
+    }
+
+    .course-name-en {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .course-exam-details {
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      border-left: 3px solid var(--card-accent, var(--primary));
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10.5px;
+    }
+
+    .exam-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .exam-lbl {
+      color: #94a3b8;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .exam-val {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .quick-plan-btn {
+      margin-top: 8px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-subtle);
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .quick-plan-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Draggable Quick Templates */
+    .quick-templates-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .template-chip {
+      background: var(--bg-card);
+      border: 1.5px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: grab;
+      transition: all 0.2s;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      flex-shrink: 0;
+    }
+
+    .template-chip:hover {
+      border-color: var(--primary);
+      background: rgba(124, 92, 252, 0.1);
+      transform: translateX(3px);
+    }
+
+    .template-chip-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Sidebar Footer Stats */
+    .sidebar-stats {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .progress-track {
+      height: 5px;
+      background: var(--bg-sheet);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--pastel-blue), var(--pastel-purple));
+      border-radius: 999px;
+      transition: width 0.3s;
+    }
+
+    /* RIGHT CALENDAR FRAME (Dark Theme Fullscreen Stretch) */
+    .calendar-wrapper {
+      flex: 1;
+      height: 100%;
+      background: var(--bg-panel);
+      border-radius: var(--radius-xl);
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-float);
+      min-width: 0;
+      overflow: hidden;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Top Calendar Controls */
+    .cal-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .cal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .cal-month-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cal-nav-buttons {
+      display: flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 2px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 13px;
+      color: #ffffff;
+      transition: background 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .quick-jump-strip {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .jump-btn:hover {
+      background: var(--bg-card-hover);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .jump-btn.active {
+      background: rgba(124, 92, 252, 0.2);
+      color: var(--pastel-purple);
+      border-color: var(--primary);
+    }
+
+    .view-switchers {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      gap: 2px;
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px var(--primary-glow);
+    }
+
+    .location-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 7px 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .location-chip span {
+      color: var(--pastel-purple);
+    }
+
+    /* Filter Bar inside Calendar */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-sheet);
+      border: 1px solid var(--border-subtle);
+      padding: 8px 14px;
+      border-radius: 16px;
+      font-size: 11.5px;
+      color: #e2e8f0;
+      font-weight: 700;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .filter-chips {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-tag {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .filter-tag:hover {
+      background: var(--bg-card-hover);
+      color: #ffffff;
+    }
+
+    .filter-tag.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Inner Dark Calendar Sheet (Sleek Grid Workspace) */
+    .cal-inner-sheet {
+      flex: 1;
+      height: 100%;
+      background: var(--bg-sheet);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Days Header (Dynamic for Rolling 7-Days Window or Day Mode) */
+    .days-header {
+      display: grid;
+      grid-template-columns: 60px repeat(7, minmax(100px, 1fr));
+      gap: 10px;
+      text-align: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+    }
+
+    .days-header.day-mode {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: left;
+      padding-bottom: 12px;
+    }
+
+    .day-col-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: 1px solid transparent;
+      position: relative;
+    }
+
+    .day-col-header:hover {
+      background: var(--bg-card);
+      border-color: var(--border-subtle);
+    }
+
+    .day-col-header.selected-day {
+      background: rgba(124, 92, 252, 0.15);
+      border-color: var(--primary);
+    }
+
+    .day-number-text {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+
+    .day-name-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .day-col-header.selected-day .day-number-text {
+      color: var(--pastel-purple);
+    }
+
+    .day-col-header.selected-day .day-name-sub {
+      color: var(--pastel-purple);
+    }
+
+    .header-exam-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ff4757;
+      position: absolute;
+      top: 4px;
+      right: 6px;
+    }
+
+    /* Day Focus Header Top in Day View */
+    .day-focus-header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .day-focus-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-focus-meta-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Mini Day Picker Strip in Day Mode */
+    .mini-day-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px;
+    }
+
+    .mini-day-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 12px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .mini-day-chip:hover {
+      background: var(--bg-card-hover);
+      color: #ffffff;
+    }
+
+    .mini-day-chip.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px var(--primary-glow);
+    }
+
+    .mini-day-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ff4757;
+      display: inline-block;
+    }
+
+    /* Grid Workspace - Vertical Scrolling inside */
+    .cal-grid-area {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 60px repeat(7, minmax(100px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      padding-right: 4px;
+      position: relative;
+      min-height: 0;
+    }
+
+    .cal-grid-area.day-mode {
+      grid-template-columns: 60px 1fr;
+    }
+
+    /* Time Axis Column */
+    .time-axis {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .time-slot-label {
+      height: 78px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-dim);
+      display: flex;
+      align-items: flex-start;
+      padding-top: 4px;
+      justify-content: center;
+    }
+
+    /* Day Columns */
+    .day-slot-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .grid-cell {
+      height: 78px;
+      border: 1px dashed var(--border-dashed);
+      border-radius: 16px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      background: var(--bg-cell);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .grid-cell:hover {
+      background: var(--bg-cell-hover);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .grid-cell.drag-over {
+      background: rgba(124, 92, 252, 0.15);
+      border: 2px solid var(--primary);
+      transform: scale(0.98);
+    }
+
+    .cell-add-hint {
+      opacity: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--pastel-green);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      transition: opacity 0.15s, transform 0.15s;
+    }
+
+    .grid-cell:hover .cell-add-hint {
+      opacity: 0.8;
+      transform: scale(1.1);
+    }
+
+    .cal-grid-area.day-mode .cell-add-hint {
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      padding: 4px 12px;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    /* OFFICIAL EXAM SLOTS ON CALENDAR */
+    .official-exam-card {
+      border-radius: 18px;
+      padding: 9px 12px;
+      background: #251e28;
+      color: #ffffff;
+      border: 1.5px solid #ff4757;
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      top: 2px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(255, 71, 87, 0.25);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .official-exam-card:hover {
+      transform: scale(1.01);
+      box-shadow: 0 10px 25px rgba(255, 71, 87, 0.4);
+    }
+
+    .exam-tag-badge {
+      font-size: 8.5px;
+      font-weight: 800;
+      background: #ff4757;
+      color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .exam-course-code {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #ff9ff3;
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .exam-course-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.35;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+    }
+
+    .exam-room-info {
+      font-size: 9.5px;
+      color: #cbd5e1;
+      font-weight: 600;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* STUDY SESSION PILL (Theme matching Pastel & Vibrant Cards in Reference) */
+    .study-pill {
+      border-radius: 18px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: grab;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      transition: all 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      right: 2px;
+      z-index: 5;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .study-pill:hover {
+      transform: scale(1.01);
+      filter: brightness(1.08);
+      z-index: 10;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .study-pill:active {
+      cursor: grabbing;
+    }
+
+    .pill-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .pill-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      line-height: 1.35;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+      width: 100%;
+    }
+
+    .pill-time-str {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-badges-row {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      font-size: 8.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .chip-dark-theme {
+      background: rgba(0, 0, 0, 0.15);
+      color: #171822;
+    }
+
+    .chip-light-theme {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .pill-desc-snippet {
+      font-size: 9.5px;
+      opacity: 0.9;
+      margin-top: 3px;
+      line-height: 1.3;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      white-space: normal;
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    /* EXAM MATRIX VIEW */
+    .exam-matrix-view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+    }
+
+    .exam-matrix-view.active {
+      display: flex;
+    }
+
+    .exam-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .exam-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+
+    .exam-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .exam-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .exam-badge-days {
+      background: var(--primary);
+      color: #ffffff;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+
+    .exam-schedule-block {
+      background: var(--bg-sheet);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    /* STUDY SUMMARY & TIME DISTRIBUTION DASHBOARD */
+    .summary-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .summary-view.active {
+      display: flex;
+    }
+
+    .summary-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px 20px;
+    }
+
+    .summary-title-wrap h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-title-wrap p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .summary-actions-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .summary-action-btn {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      color: #ffffff;
+      padding: 7px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s;
+    }
+
+    .summary-action-btn:hover {
+      border-color: var(--primary);
+      background: var(--bg-card-hover);
+      color: var(--pastel-purple);
+      transform: translateY(-1px);
+    }
+
+    .summary-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .summary-kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .summary-kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .kpi-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kpi-icon-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .kpi-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .kpi-subtext {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 600;
+    }
+
+    /* Stacked Proportional Bar */
+    .summary-spectrum-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .spectrum-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .stacked-bar-track {
+      height: 20px;
+      background: var(--bg-sheet);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      width: 100%;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .stacked-bar-seg {
+      height: 100%;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .stacked-bar-seg:hover {
+      filter: brightness(1.2);
+    }
+
+    .spectrum-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #e2e8f0;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    /* Detailed Course Breakdown Cards */
+    .summary-courses-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+    }
+
+    .summary-course-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      transition: all 0.2s;
+    }
+
+    .summary-course-card:hover {
+      border-color: var(--card-accent, var(--primary));
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .summary-course-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      background: var(--card-accent, var(--primary));
+      border-radius: 5px 0 0 5px;
+    }
+
+    .summary-course-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-course-metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      background: var(--bg-sheet);
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      text-align: center;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-val {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .metric-lbl {
+      font-size: 9.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .summary-progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .summary-progress-track {
+      height: 6px;
+      background: var(--bg-sheet);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .summary-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .summary-sessions-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .summary-session-row {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .summary-session-row:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--primary);
+      transform: translateX(2px);
+    }
+
+    .summary-insights-box {
+      background: linear-gradient(135deg, rgba(124, 92, 252, 0.12), rgba(45, 212, 191, 0.08));
+      border: 1px solid rgba(124, 92, 252, 0.3);
+      border-radius: 20px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .insights-header {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--pastel-purple);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .insights-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e2e8f0;
+    }
+
+    .insight-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .view-summary-link-btn {
+      background: rgba(124, 92, 252, 0.15);
+      border: 1px solid rgba(124, 92, 252, 0.35);
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 4px;
+      transition: all 0.2s;
+    }
+
+    .view-summary-link-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    /* TIMELINE ROADMAP VIEW */
+    .timeline-view {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      height: 100%;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .timeline-view.active {
+      display: flex;
+    }
+
+    .timeline-header-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 16px 20px;
+    }
+
+    .timeline-title-wrap h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .timeline-title-wrap p {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    .timeline-filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-filter-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .timeline-filter-btn:hover {
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .timeline-filter-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 10px var(--primary-glow);
+    }
+
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      position: relative;
+      padding: 10px 10px 30px 10px;
+    }
+
+    /* Vertical Continuous Spine */
+    .timeline-container::before {
+      content: '';
+      position: absolute;
+      left: 175px;
+      top: 10px;
+      bottom: 20px;
+      width: 2px;
+      background: linear-gradient(180deg, var(--primary) 0%, rgba(124, 92, 252, 0.3) 70%, rgba(255, 71, 87, 0.4) 100%);
+    }
+
+    .timeline-day-group {
+      display: grid;
+      grid-template-columns: 145px 30px 1fr;
+      gap: 16px;
+      align-items: flex-start;
+      position: relative;
+    }
+
+    /* Left Date Badge Column */
+    .timeline-date-side {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      gap: 3px;
+      padding-top: 4px;
+    }
+
+    .timeline-date-daynum {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .timeline-date-month {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pastel-purple);
+    }
+
+    .timeline-date-status-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      width: fit-content;
+    }
+
+    .timeline-date-status-tag.exam-day {
+      background: rgba(255, 71, 87, 0.15);
+      border: 1px solid rgba(255, 71, 87, 0.35);
+      color: #ff9ff3;
+    }
+
+    .timeline-add-day-btn {
+      font-size: 10.5px;
+      color: var(--text-dim);
+      background: transparent;
+      border: 1px dashed var(--border-subtle);
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+
+    .timeline-add-day-btn:hover {
+      color: #ffffff;
+      border-color: var(--primary);
+      background: rgba(124, 92, 252, 0.1);
+    }
+
+    /* Central Spine Node Dot */
+    .timeline-node-dot-wrap {
+      display: flex;
+      justify-content: center;
+      padding-top: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .timeline-node-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--bg-panel);
+      border: 3px solid var(--primary);
+      box-shadow: 0 0 10px var(--primary-glow);
+      transition: transform 0.2s;
+    }
+
+    .timeline-node-dot.exam-dot {
+      border-color: #ff4757;
+      box-shadow: 0 0 12px rgba(255, 71, 87, 0.6);
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Right Events List Column */
+    .timeline-events-side {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Official Exam Node Card */
+    .timeline-exam-card {
+      background: linear-gradient(135deg, rgba(255, 71, 87, 0.12), rgba(124, 92, 252, 0.1));
+      border: 1.5px solid rgba(255, 71, 87, 0.35);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s;
+    }
+
+    .timeline-exam-card:hover {
+      transform: translateX(3px);
+      border-color: #ff6b81;
+      box-shadow: 0 8px 25px rgba(255, 71, 87, 0.25);
+    }
+
+    .timeline-exam-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #ff4757;
+    }
+
+    .timeline-exam-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timeline-exam-chip {
+      background: #ff4757;
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .timeline-exam-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 6px 10px;
+      border-radius: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Study Session Node Card */
+    .timeline-study-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+
+    .timeline-study-card:hover {
+      transform: translateX(3px);
+      border-color: var(--card-accent, var(--primary));
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .timeline-study-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--card-accent, var(--primary));
+      border-radius: 4px 0 0 4px;
+    }
+
+    .timeline-study-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .timeline-study-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .timeline-study-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .timeline-empty-day {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border-subtle);
+      padding: 10px 14px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timeline-milestone-footer {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    /* FLOATING MODAL FORM */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      color: #ffffff;
+      width: 100%;
+      max-width: 460px;
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      animation: popModal 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    @keyframes popModal {
+      from { transform: scale(0.92); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .modal-time-chip {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 14px;
+      border-radius: 10px;
+      color: var(--pastel-purple);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border-subtle);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      transition: all 0.15s;
+      background: var(--bg-sheet);
+      color: #ffffff;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-options-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .color-swatch {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .color-swatch:hover {
+      transform: scale(1.15);
+    }
+
+    .color-swatch.selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--bg-panel) inset;
+      transform: scale(1.1);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-main-neon {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 16px;
+      padding: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+      box-shadow: 0 6px 18px var(--primary-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-main-neon:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px var(--primary-glow);
+    }
+
+    .btn-delete-ghost {
+      color: #ff6b81;
+      background: rgba(255, 107, 129, 0.12);
+      border: 1px solid rgba(255, 107, 129, 0.2);
+      padding: 10px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-delete-ghost:hover {
+      background: rgba(255, 107, 129, 0.2);
+    }
+
+    .btn-cancel-link {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-cancel-link:hover {
+      color: #ffffff;
+    }
+
+    /* Toast Notification */
+    .toast-msg {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: #ffffff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .toast-msg.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="top-header">
+    <div class="brand-group">
+      <button class="sidebar-toggle-btn" id="sidebarToggleBtn" onclick="toggleSidebar()" title="เปิด/ปิด แถบวิชาสอบ">
+        <i class="fa-solid fa-chevron-left" id="sidebarToggleIcon"></i>
+        <span id="sidebarToggleText">ซ่อนแถบข้าง</span>
+      </button>
+      <div class="brand-logo-pill">
+        <i class="fa-solid fa-bolt"></i> EXAM-SYNC CRM
+      </div>
+      <div class="brand-title">ระบบจัดตารางสอบ & <span>วางแผนติวรายวิชา</span></div>
+    </div>
+
+    <div class="student-badge-card">
+      <div class="student-avatar">NM</div>
+      <div class="student-info">
+        <div class="student-name">นายนิธิศ มะโนรา (116730462042-6)</div>
+        <div class="student-meta">วิศวกรรมคอมพิวเตอร์ | ตารางสอบ ภาค 1/2569</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid App Container (Fills Full Screen) -->
+  <div class="app-container">
+
+    <!-- LEFT SIDEBAR: Course Deck & Drag-and-Drop Tools (Collapsible) -->
+    <aside class="sidebar-panel" id="sidebarPanel">
+      
+      <div class="panel-header-row">
+        <div class="panel-title">
+          <i class="fa-solid fa-graduation-cap" style="color:var(--pastel-purple);"></i> รายวิชาและกำหนดการสอบ
+          <span class="badge-counter" id="courseCountBadge">8 วิชา</span>
+        </div>
+        <button class="panel-close-btn" onclick="toggleSidebar()" title="ซ่อนแถบข้าง">
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </div>
+
+      <!-- Smart Recommendation for Exams -->
+      <div class="smart-banner">
+        <div class="smart-banner-header">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> ลำดับความสำคัญตามวันสอบกลางภาค
+        </div>
+        <div class="smart-banner-body" id="smartRecommendText">
+          กำลังวิเคราะห์ตารางสอบกลางภาค...
+        </div>
+      </div>
+
+      <!-- Sidebar Tabs -->
+      <div class="side-tabs">
+        <button class="side-tab-btn active" id="tabCoursesBtn" onclick="switchSideTab('courses')">
+          <i class="fa-solid fa-book-bookmark"></i> วิชาที่สอบทั้งหมด
+        </button>
+        <button class="side-tab-btn" id="tabPresetsBtn" onclick="switchSideTab('presets')">
+          <i class="fa-solid fa-layer-group"></i> แม่แบบติวด่วน
+        </button>
+      </div>
+
+      <!-- Tab 1: Registered Course Catalog -->
+      <div id="courseTabContent" class="course-list">
+        <!-- Generated by JavaScript -->
+      </div>
+
+      <!-- Tab 2: Quick Drag Templates -->
+      <div id="presetsTabContent" class="quick-templates-box" style="display:none;">
+        <div class="template-chip" draggable="true" ondragstart="handlePresetDrag(event, 'ติวเข้มก่อนสอบ', 2, 'High', 'ยากมาก', '#f472b6')">
+          <span class="template-chip-title"><i class="fa-solid fa-fire" style="color:#f472b6;"></i> ติวเข้มก่อนสอบ 2 ชม. (Priority: สูง)</span>
+          <span>2h</span>
+        </div>
+        <div class="template-chip" draggable="true" ondragstart="handlePresetDrag(event, 'สรุปสูตร & ทฤษฎี', 1.5, 'Medium', 'ปานกลาง', '#fde047')">
+          <span class="template-chip-title"><i class="fa-solid fa-bolt" style="color:#fde047;"></i> สรุปสูตร 1.5 ชม. (Priority: กลาง)</span>
+          <span>1.5h</span>
+        </div>
+        <div class="template-chip" draggable="true" ondragstart="handlePresetDrag(event, 'ตะลุยโจทย์ข้อสอบเก่า', 3, 'High', 'ยากมาก', '#5b9bf8')">
+          <span class="template-chip-title"><i class="fa-solid fa-bullseye" style="color:#5b9bf8;"></i> ซ้อมทำข้อสอบเก่า 3 ชม. (Priority: สูง)</span>
+          <span>3h</span>
+        </div>
+        <div class="template-chip" draggable="true" ondragstart="handlePresetDrag(event, 'ทบทวนสไลด์สบายๆ', 1, 'Low', 'ง่าย', '#34d399')">
+          <span class="template-chip-title"><i class="fa-solid fa-seedling" style="color:#34d399;"></i> ทบทวนสไลด์ 1 ชม. (Priority: ต่ำ)</span>
+          <span>1h</span>
+        </div>
+      </div>
+
+      <!-- Sidebar Stats Tracker -->
+      <div class="sidebar-stats">
+        <div class="stat-row">
+          <span>ชั่วโมงติวที่วางแผนไว้</span>
+          <span class="stat-val" id="totalStudyHours">0 ชม.</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="studyProgressBar" style="width: 0%;"></div>
+        </div>
+        <div class="stat-row" style="margin-top: 3px;">
+          <span style="font-size: 10.5px;">เป้าหมายประจำสัปดาห์ (20 ชม.)</span>
+          <span class="stat-val" id="studyGoalPercent">0%</span>
+        </div>
+        <button class="view-summary-link-btn" onclick="switchViewMode('summary')">
+          <i class="fa-solid fa-chart-pie"></i> ดูสรุปสถิติ & สัดส่วนวิชา
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT CALENDAR SHEET (Dark Fullscreen Expanded Mode) -->
+    <main class="calendar-wrapper" id="calendarWrapper">
+
+      <!-- Calendar Top Bar Controls -->
+      <div class="cal-controls">
+        <div class="cal-title-group">
+          <div class="cal-month-title" id="calMonthTitle">
+            29 ส.ค. - 4 ก.ย. 2569
+          </div>
+          
+          <div class="cal-nav-buttons">
+            <button class="nav-btn" onclick="shiftRollingDays(-1)" title="เลื่อนถอยหลัง 1 วัน">
+              <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <button class="nav-btn" onclick="shiftRollingDays(1)" title="เลื่อนไปข้างหน้า 1 วัน">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+
+          <!-- Quick Jump Strip -->
+          <div class="quick-jump-strip">
+            <button class="jump-btn active" id="jump29AugBtn" onclick="jumpToDateRange('2026-08-29')" title="ดู 29 ส.ค. - 4 ก.ย.">
+              🎯 29 ส.ค. - 4 ก.ย.
+            </button>
+            <button class="jump-btn" id="jumpExamWeekBtn" onclick="jumpToDateRange('2026-08-31')" title="ดูสัปดาห์สอบ 31 ส.ค. - 6 ก.ย.">
+              📅 สัปดาห์สอบ (31 ส.ค.)
+            </button>
+            <button class="jump-btn" id="jumpPrepWeekBtn" onclick="jumpToDateRange('2026-08-24')" title="ดูสัปดาห์เตรียมสอบ 24 - 30 ส.ค.">
+              📚 ก่อนสอบ (24 ส.ค.)
+            </button>
+          </div>
+        </div>
+
+        <div class="view-switchers">
+          <div class="pill-group">
+            <button class="pill-btn active" id="viewWeekBtn" onclick="switchViewMode('week')">
+              <i class="fa-solid fa-calendar-week"></i> สัปดาห์ (7 วัน)
+            </button>
+            <button class="pill-btn" id="viewDayBtn" onclick="switchViewMode('day')">
+              <i class="fa-solid fa-calendar-day"></i> รายวัน (โฟกัส)
+            </button>
+            <button class="pill-btn" id="viewExamBtn" onclick="switchViewMode('exam')">
+              <i class="fa-solid fa-table-list"></i> ตารางสอบรวม
+            </button>
+            <button class="pill-btn" id="viewSummaryBtn" onclick="switchViewMode('summary')">
+              <i class="fa-solid fa-chart-pie"></i> สรุปชั่วโมงติว
+            </button>
+            <button class="pill-btn" id="viewTimelineBtn" onclick="switchViewMode('timeline')">
+              <i class="fa-solid fa-timeline"></i> ไทม์ไลน์
+            </button>
+          </div>
+
+          <div class="location-chip" id="weekRangeChip">
+            <i class="fa-solid fa-location-dot" style="color:var(--pastel-purple);"></i> <span id="chipRangeText">29 ส.ค. - 4 ก.ย. 2569</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter Controls Bar -->
+      <div class="filter-bar">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span><i class="fa-solid fa-filter"></i> ตัวกรอง:</span>
+          <div class="filter-chips">
+            <button class="filter-tag active" onclick="filterByPriority('all', this)">ทั้งหมด</button>
+            <button class="filter-tag" onclick="filterByPriority('High', this)">
+              <i class="fa-solid fa-fire" style="color:#f472b6;"></i> ด่วนมาก
+            </button>
+            <button class="filter-tag" onclick="filterByPriority('Medium', this)">
+              <i class="fa-solid fa-bolt" style="color:#fde047;"></i> ปานกลาง
+            </button>
+            <button class="filter-tag" onclick="filterByPriority('Low', this)">
+              <i class="fa-solid fa-seedling" style="color:#34d399;"></i> ปกติ
+            </button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button class="filter-tag" onclick="openNewSessionForCurrentFocus()" style="background:var(--primary); color:#fff; border-color:var(--primary);">
+            <i class="fa-solid fa-plus"></i> นัดเวลาติวใหม่
+          </button>
+          <button class="filter-tag" onclick="resetDefaultTimetable()" title="รีเซ็ตเป็นค่าเริ่มต้น">
+            <i class="fa-solid fa-arrow-rotate-left"></i> รีเซ็ตข้อมูล
+          </button>
+        </div>
+      </div>
+
+      <!-- Inner Dark Sheet for Calendar Grid -->
+      <div class="cal-inner-sheet" id="calendarSheet">
+        
+        <!-- Days Header (Dynamic for Rolling 7-Days Window or Day Mode) -->
+        <div class="days-header" id="daysHeader">
+          <!-- Rendered dynamically by buildCalendarGrid() -->
+        </div>
+
+        <!-- Scrollable Hourly Time Grid -->
+        <div class="cal-grid-area" id="calGridArea">
+          <!-- Time Labels Column -->
+          <div class="time-axis" id="timeAxis"></div>
+          <!-- Day Columns rendered by JS -->
+        </div>
+
+      </div>
+
+      <!-- Inner Sheet for Exam Countdown Matrix -->
+      <div class="cal-inner-sheet exam-matrix-view" id="examMatrixSheet">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h2 style="font-size:18px; font-weight:800; color:#ffffff;">
+            <i class="fa-solid fa-bullseye" style="color:var(--pastel-purple); margin-right:6px;"></i> กำหนดการสอบกลางภาค & ปลายภาค 1/2569
+          </h2>
+          <span style="font-size:11.5px; color:var(--text-muted); font-weight:700;">ข้อมูลจากสำนักทะเบียน</span>
+        </div>
+        <div class="exam-card-grid" id="examCardGrid">
+          <!-- Exam cards generated by JS -->
+        </div>
+      </div>
+
+      <!-- Inner Sheet for Study Hours Summary & Analytics -->
+      <div class="cal-inner-sheet summary-view" id="summarySheet">
+        <!-- Summary content dynamically generated by renderSummaryDashboard() -->
+      </div>
+
+      <!-- Inner Sheet for Chronological Roadmap Timeline -->
+      <div class="cal-inner-sheet timeline-view" id="timelineSheet">
+        <!-- Rendered dynamically by renderTimelineView() -->
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- FLOATING MODAL (Reference Card popup) -->
+  <div class="modal-overlay" id="sessionModal">
+    <div class="modal-card">
+      <div class="modal-header-section">
+        <div class="modal-title" id="modalHeaderTitle">จัดตารางติวสำหรับสอบ</div>
+        <div class="modal-time-chip" id="modalTimeChip">
+          <i class="fa-regular fa-calendar-days"></i> วันจันทร์ | <i class="fa-regular fa-clock"></i> 09:00 - 11:00 น.
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>หัวข้อ / วิชาที่จะติวสอบ</label>
+        <input type="text" id="formTitle" class="form-input" placeholder="เช่น 04622304 Image & Audio (ติวสูตรสอบกลางภาค)">
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>วันที่ติว</label>
+          <input type="date" id="formDate" class="form-input">
+        </div>
+        <div class="form-group">
+          <label>เวลาเริ่มติว</label>
+          <select id="formTime" class="form-select"></select>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>ระยะเวลาติว (ชั่วโมง)</label>
+          <select id="formDuration" class="form-select">
+            <option value="1">1 ชั่วโมง</option>
+            <option value="1.5">1.5 ชั่วโมง</option>
+            <option value="2">2 ชั่วโมง</option>
+            <option value="2.5">2.5 ชั่วโมง</option>
+            <option value="3">3 ชั่วโมง</option>
+            <option value="4">4 ชั่วโมง</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>ระดับความสำคัญ (Priority)</label>
+          <select id="formPriority" class="form-select">
+            <option value="High">🔥 ด่วนมาก / ใกล้สอบ</option>
+            <option value="Medium">⚡ ปานกลาง</option>
+            <option value="Low">🌱 ปกติ / ทบทวนทั่วไป</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label>ระดับความยากของเนื้อหา</label>
+          <select id="formDifficulty" class="form-select">
+            <option value="ยากมาก">Hard (ยากมาก / มหาโหด)</option>
+            <option value="ปานกลาง">Medium (ปานกลาง)</option>
+            <option value="ง่าย">Easy (เข้าใจง่าย)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>เลือกสีแท็ก (Card Color - 12 เฉดสี)</label>
+          <div class="color-options-row" id="colorPicker">
+            <div class="color-swatch selected" style="background:#5b9bf8" data-color="#5b9bf8" title="Sky Blue"></div>
+            <div class="color-swatch" style="background:#38bdf8" data-color="#38bdf8" title="Cyan / Ice Blue"></div>
+            <div class="color-swatch" style="background:#2dd4bf" data-color="#2dd4bf" title="Cyber Teal"></div>
+            <div class="color-swatch" style="background:#34d399" data-color="#34d399" title="Mint Green"></div>
+            <div class="color-swatch" style="background:#84cc16" data-color="#84cc16" title="Lime Neon"></div>
+            <div class="color-swatch" style="background:#fde047" data-color="#fde047" title="Butter Yellow"></div>
+            <div class="color-swatch" style="background:#fb923c" data-color="#fb923c" title="Peach Orange"></div>
+            <div class="color-swatch" style="background:#f472b6" data-color="#f472b6" title="Pastel Pink"></div>
+            <div class="color-swatch" style="background:#f43f5e" data-color="#f43f5e" title="Coral Rose"></div>
+            <div class="color-swatch" style="background:#9381ff" data-color="#9381ff" title="Lilac Purple"></div>
+            <div class="color-swatch" style="background:#a855f7" data-color="#a855f7" title="Deep Lavender"></div>
+            <div class="color-swatch" style="background:#222536; border:1px solid #475569;" data-color="#222536" title="Dark Slate"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>รายละเอียด / Checklist / โน้ตติวสอบ</label>
+        <textarea id="formDesc" class="form-textarea" rows="2" placeholder="เช่น ซ้อมทำข้อสอบเก่าปี 68, ทบทวนสูตรคำนวณ, เน้นจำคำสั่งสำคัญ"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-main-neon" onclick="saveSession()">
+          <i class="fa-solid fa-check"></i> ยืนยันการจัดตารางติว
+        </button>
+        <button class="btn-delete-ghost" id="btnDeleteModal" onclick="deleteCurrentSession()" style="display:none;">
+          <i class="fa-solid fa-trash-can"></i> ลบช่วงเวลานี้ออกจากตาราง
+        </button>
+        <button class="btn-cancel-link" onclick="closeModal()">
+          <i class="fa-solid fa-xmark"></i> ยกเลิก / ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-msg" id="toastMsg">
+    <i class="fa-solid fa-circle-check" style="color:var(--pastel-green);"></i> บันทึกสำเร็จ
+  </div>
+
+  <!-- Application Logic & Continuous Rolling Calendar Script -->
+  <script>
+    // 1. Registered Courses & Official Exam Dates (August - September 2026 / 2569)
+    const registeredCourses = [
+      {
+        code: "04620301",
+        nameTh: "การเตรียมโครงงานวิศวกรรมคอมพิวเตอร์",
+        nameEn: "Computer Engineering Pre-Project",
+        credits: 1,
+        sec: "Sec 1",
+        color: "#9381ff",
+        hasExam: false,
+        examDateStr: null,
+        midtermStr: "ไม่มีสอบข้อเขียน",
+        midtermRoom: "-",
+        finalStr: "-"
+      },
+      {
+        code: "04622303",
+        nameTh: "การโปรแกรมอุปกรณ์เคลื่อนที่สำหรับอุตสาหกรรมดิจิทัล",
+        nameEn: "Mobile Device Programming for Digital Industry",
+        credits: 3,
+        sec: "Sec 1",
+        color: "#5b9bf8",
+        hasExam: true,
+        examDateStr: "2026-09-01", // Tuesday 1 Sep 2569
+        examStartHour: 9,
+        examDuration: 3,
+        midtermStr: "อังคาร 1 ก.ย. 2569 (09:00 - 12:00)",
+        midtermRoom: "EN_1407",
+        finalStr: "27 ต.ค. 2569 (09:00 - 12:00)"
+      },
+      {
+        code: "04622304",
+        nameTh: "การประมวลผลภาพและเสียง",
+        nameEn: "Image and Audio Processing",
+        credits: 3,
+        sec: "Sec 1",
+        color: "#fb923c",
+        hasExam: true,
+        examDateStr: "2026-09-02", // Wednesday 2 Sep 2569
+        examStartHour: 13,
+        examDuration: 3,
+        midtermStr: "พุธ 2 ก.ย. 2569 (13:00 - 16:00)",
+        midtermRoom: "EN_1404",
+        finalStr: "28 ต.ค. 2569 (13:00 - 16:00)"
+      },
+      {
+        code: "04622401",
+        nameTh: "ปฏิบัติการวิศวกรรมซอฟต์แวร์เชิงวัตถุ",
+        nameEn: "Object Oriented Software Engineering Laboratory",
+        credits: 1,
+        sec: "Sec 1",
+        color: "#34d399",
+        hasExam: false,
+        examDateStr: null,
+        midtermStr: "ไม่มีสอบข้อเขียน (เก็บคะแนนแล็บ)",
+        midtermRoom: "-",
+        finalStr: "-"
+      },
+      {
+        code: "04622402",
+        nameTh: "ระบบปฏิบัติการ",
+        nameEn: "Operating Systems",
+        credits: 3,
+        sec: "Sec 1",
+        color: "#f472b6",
+        hasExam: true,
+        examDateStr: "2026-09-03", // Thursday 3 Sep 2569
+        examStartHour: 9,
+        examDuration: 3,
+        midtermStr: "พฤหัสฯ 3 ก.ย. 2569 (09:00 - 12:00)",
+        midtermRoom: "EN_1306",
+        finalStr: "29 ต.ค. 2569 (09:00 - 12:00)"
+      },
+      {
+        code: "04622404",
+        nameTh: "หัวข้อขั้นสูงเกี่ยวกับคอมพิวเตอร์ซอฟต์แวร์",
+        nameEn: "Advanced Topics in Computer Software",
+        credits: 1,
+        sec: "Sec 1",
+        color: "#fde047",
+        hasExam: true,
+        examDateStr: "2026-09-04", // Friday 4 Sep 2569 Morning
+        examStartHour: 9,
+        examDuration: 3,
+        midtermStr: "ศุกร์ 4 ก.ย. 2569 (09:00 - 12:00)",
+        midtermRoom: "EN_1402",
+        finalStr: "30 ต.ค. 2569 (09:00 - 12:00)"
+      },
+      {
+        code: "04623301",
+        nameTh: "ระบบเครือข่ายแบบทีซีพี/ไอพี",
+        nameEn: "TCP/IP Networks",
+        credits: 3,
+        sec: "Sec 1",
+        color: "#5b9bf8",
+        hasExam: true,
+        examDateStr: "2026-09-04", // Friday 4 Sep 2569 Afternoon
+        examStartHour: 13,
+        examDuration: 3,
+        midtermStr: "ศุกร์ 4 ก.ย. 2569 (13:00 - 16:00)",
+        midtermRoom: "EN_1402 & EN_1401",
+        finalStr: "30 ต.ค. 2569 (13:00 - 16:00)"
+      },
+      {
+        code: "09111001",
+        nameTh: "การคิดและการให้เหตุผล",
+        nameEn: "Thinking and Reasoning",
+        credits: 3,
+        sec: "Sec 2",
+        color: "#9381ff",
+        hasExam: true,
+        examDateStr: "2026-08-31", // Monday 31 Aug 2569
+        examStartHour: 9,
+        examDuration: 3,
+        midtermStr: "จันทร์ 31 ส.ค. 2569 (09:00 - 12:00)",
+        midtermRoom: "วศ4-01",
+        finalStr: "26 ต.ค. 2569 (09:00 - 12:00)"
+      }
+    ];
+
+    // Thai Date Localization Helpers
+    const thaiDayNames = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสฯ", "ศุกร์", "เสาร์"];
+    const thaiFullDayNames = ["วันอาทิตย์", "วันจันทร์", "วันอังคาร", "วันพุธ", "วันพฤหัสบดี", "วันศุกร์", "วันเสาร์"];
+    const thaiMonthShort = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+    const thaiMonthFull = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+    
+    const startHour = 8;
+    const endHour = 22;
+
+    // CONTINUOUS ROLLING DATE STATE
+    // Default start date is Saturday, 29 August 2026 (shows 29 Aug - 4 Sep)
+    let rollingStartDate = new Date(2026, 7, 29); // 2026-08-29
+    let focusedDate = new Date(2026, 7, 31);      // Currently selected focus date (Monday 31 Aug 2026)
+    let currentViewMode = "week"; // 'week', 'day', 'exam'
+    let activePriorityFilter = "all";
+    let selectedColor = "#5b9bf8";
+    let editingSessionId = null;
+    let isSidebarCollapsed = false;
+
+    // Date Utilities
+    function toISODate(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function addDays(d, days) {
+      const result = new Date(d);
+      result.setDate(result.getDate() + days);
+      return result;
+    }
+
+    function formatShortDateThai(d) {
+      return `${d.getDate()} ${thaiMonthShort[d.getMonth()]}`;
+    }
+
+    function formatFullThaiDate(d) {
+      const buddhistYear = d.getFullYear() + 543;
+      return `${thaiFullDayNames[d.getDay()]}ที่ ${d.getDate()} ${thaiMonthFull[d.getMonth()]} ${buddhistYear}`;
+    }
+
+    // Default Seed Sessions mapped to Exact ISO Dates
+    const defaultStudySessions = [
+      {
+        id: "study-1",
+        dateStr: "2026-08-29",
+        startHour: 10,
+        duration: 3,
+        title: "ติว 09111001 คิดและการให้เหตุผล (ซ้อมทำข้อสอบตรรกศาสตร์)",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#5b9bf8",
+        desc: "ติวเตรียมสอบก่อนวันสอบจริง 31 ส.ค. เน้น Critical Thinking"
+      },
+      {
+        id: "study-2",
+        dateStr: "2026-08-30",
+        startHour: 13,
+        duration: 3,
+        title: "ติว 04622303 Mobile Device Programming (ทบทวน Jetpack)",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#fde047",
+        desc: "เน้นจำ Android Lifecycle, ViewModel และ Room Database"
+      },
+      {
+        id: "study-3",
+        dateStr: "2026-08-31",
+        startHour: 14,
+        duration: 3,
+        title: "ติว 04622303 สรุปโค้งสุดท้ายก่อนสอบพรุ่งนี้เช้า!",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#fde047",
+        desc: "สอบอังคาร 09:00 น. ห้อง EN_1407! ทบทวนโค้ดสำคัญ"
+      },
+      {
+        id: "study-4",
+        dateStr: "2026-09-01",
+        startHour: 14,
+        duration: 3,
+        title: "ติว 04622304 Image and Audio Processing (สรุปสูตร Fourier)",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#fb923c",
+        desc: "สอบพุธ 13:00 น. ห้อง EN_1404! ทวนสูตร FFT และ Spatial Filter"
+      },
+      {
+        id: "study-5",
+        dateStr: "2026-09-02",
+        startHour: 18,
+        duration: 2.5,
+        title: "ติว 04622402 Operating Systems (ทบทวน Semaphores)",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#f472b6",
+        desc: "สอบพฤหัสฯ 09:00 น. ห้อง EN_1306! ทบทวน Deadlock Banker Algo"
+      },
+      {
+        id: "study-6",
+        dateStr: "2026-09-03",
+        startHour: 14,
+        duration: 3,
+        title: "ติว 04622404 & 04623301 ติวเข้ม 2 วิชาสุดท้ายของวันศุกร์",
+        priority: "High",
+        difficulty: "ยากมาก",
+        color: "#9381ff",
+        desc: "ศุกร์มีสอบ 2 วิชา (เช้า Adv Software, บ่าย TCP/IP)"
+      }
+    ];
+
+    let studySessions = JSON.parse(localStorage.getItem('examsync_sessions_iso_db')) || defaultStudySessions;
+
+    // Sidebar Toggle
+    function toggleSidebar() {
+      isSidebarCollapsed = !isSidebarCollapsed;
+      const sidebar = document.getElementById("sidebarPanel");
+      const toggleIcon = document.getElementById("sidebarToggleIcon");
+      const toggleText = document.getElementById("sidebarToggleText");
+
+      if (isSidebarCollapsed) {
+        sidebar.classList.add("collapsed");
+        toggleIcon.className = "fa-solid fa-chevron-right";
+        toggleText.innerText = "แสดงแถบข้าง (วิชาสอบ)";
+        showToast("ซ่อนแถบข้างแล้ว (แสดงตารางแบบเต็มจอ 100%)");
+      } else {
+        sidebar.classList.remove("collapsed");
+        toggleIcon.className = "fa-solid fa-chevron-left";
+        toggleText.innerText = "ซ่อนแถบข้าง";
+        showToast("เปิดแถบข้างรายวิชาสอบแล้ว");
+      }
+    }
+
+    // Render Left Sidebar Catalog
+    function renderCourseCatalog() {
+      const container = document.getElementById("courseTabContent");
+      container.innerHTML = "";
+      document.getElementById("courseCountBadge").innerText = `${registeredCourses.length} วิชา`;
+
+      registeredCourses.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "course-card";
+        card.style.setProperty('--card-accent', c.color);
+        card.draggable = true;
+
+        card.innerHTML = `
+          <div class="course-card-top">
+            <span class="course-code" style="color:${c.color};"><i class="fa-solid fa-file-pen"></i> ${c.code}</span>
+            <span class="course-credits">${c.credits} นก. (${c.sec})</span>
+          </div>
+          <div class="course-name-th">${c.nameTh}</div>
+          <div class="course-name-en">${c.nameEn}</div>
+          <div class="course-exam-details">
+            <div class="exam-detail-row">
+              <span class="exam-lbl"><i class="fa-solid fa-thumbtack"></i> กลางภาค:</span>
+              <span class="exam-val">${c.midtermStr}</span>
+            </div>
+            ${c.hasExam ? `
+            <div class="exam-detail-row">
+              <span class="exam-lbl"><i class="fa-solid fa-location-dot"></i> ห้องสอบ:</span>
+              <span class="exam-val" style="color:${c.color}; font-weight:800;">${c.midtermRoom}</span>
+            </div>` : ''}
+            <div class="exam-detail-row">
+              <span class="exam-lbl"><i class="fa-solid fa-flag-checkered"></i> ปลายภาค:</span>
+              <span class="exam-val">${c.finalStr}</span>
+            </div>
+          </div>
+          <button class="quick-plan-btn" onclick="openNewSessionForCourse('${c.code}')">
+            <i class="fa-solid fa-plus"></i> วางแผนติววิชานี้
+          </button>
+        `;
+
+        card.addEventListener("dragstart", (e) => {
+          e.dataTransfer.setData("application/json", JSON.stringify({
+            type: "course",
+            code: c.code,
+            title: `ติว ${c.code} ${c.nameTh}`,
+            color: c.color,
+            desc: `สอบกลางภาค: ${c.midtermStr} | ห้อง: ${c.midtermRoom}`
+          }));
+        });
+
+        container.appendChild(card);
+      });
+
+      updateSmartRecommendation();
+    }
+
+    function updateSmartRecommendation() {
+      const smartText = document.getElementById("smartRecommendText");
+      smartText.innerHTML = `
+        1️⃣ <b>09111001 คิดและการให้เหตุผล</b> สอบ <b>31 ส.ค. 09:00 น. ห้อง วศ4-01</b><br>
+        2️⃣ <b>04622303 Mobile</b> สอบ <b>1 ก.ย. 09:00 น. ห้อง EN_1407</b><br>
+        3️⃣ <b>04622304 Image/Audio</b> สอบ <b>2 ก.ย. 13:00 น. ห้อง EN_1404</b><br>
+        4️⃣ <b>04622402 OS</b> สอบ <b>3 ก.ย. 09:00 น. ห้อง EN_1306</b><br>
+        5️⃣ <b>04622404 Soft & 04623301 Net</b> สอบ <b>4 ก.ย. (เช้า-บ่าย)</b>
+      `;
+    }
+
+    function switchSideTab(tabName) {
+      document.getElementById("tabCoursesBtn").classList.toggle("active", tabName === 'courses');
+      document.getElementById("tabPresetsBtn").classList.toggle("active", tabName === 'presets');
+      document.getElementById("courseTabContent").style.display = tabName === 'courses' ? 'flex' : 'none';
+      document.getElementById("presetsTabContent").style.display = tabName === 'presets' ? 'flex' : 'none';
+    }
+
+    function handlePresetDrag(e, title, duration, priority, difficulty, color) {
+      e.dataTransfer.setData("application/json", JSON.stringify({
+        type: "preset",
+        title: title,
+        duration: duration,
+        priority: priority,
+        difficulty: difficulty,
+        color: color,
+        desc: "ช่วงเวลาฝึกทำข้อสอบและติวสรุป"
+      }));
+    }
+
+    // CONTINUOUS DAY-BY-DAY SHIFTING
+    function shiftRollingDays(days) {
+      if (currentViewMode === 'day') {
+        focusedDate = addDays(focusedDate, days);
+      } else {
+        rollingStartDate = addDays(rollingStartDate, days);
+      }
+      buildCalendarGrid();
+      renderAllEvents();
+      updateJumpButtons();
+    }
+
+    function jumpToDateRange(isoDateStr) {
+      rollingStartDate = new Date(isoDateStr);
+      focusedDate = new Date(isoDateStr);
+      buildCalendarGrid();
+      renderAllEvents();
+      updateJumpButtons();
+      showToast(`เลื่อนมุมมองไปที่ ${formatShortDateThai(rollingStartDate)} เรียบร้อย`);
+    }
+
+    function updateJumpButtons() {
+      const iso = toISODate(rollingStartDate);
+      document.getElementById("jump29AugBtn").classList.toggle("active", iso === '2026-08-29');
+      document.getElementById("jumpExamWeekBtn").classList.toggle("active", iso === '2026-08-31');
+      document.getElementById("jumpPrepWeekBtn").classList.toggle("active", iso === '2026-08-24');
+    }
+
+    function selectSpecificDate(isoDateStr) {
+      focusedDate = new Date(isoDateStr);
+      buildCalendarGrid();
+      renderAllEvents();
+    }
+
+    function focusDayViewForDate(isoDateStr) {
+      focusedDate = new Date(isoDateStr);
+      switchViewMode('day');
+    }
+
+    // BUILD CALENDAR GRID (Rolling 7-Days Window or 1-Day Focus)
+    function buildCalendarGrid() {
+      const gridArea = document.getElementById("calGridArea");
+      const daysHeader = document.getElementById("daysHeader");
+
+      if (currentViewMode === 'day') {
+        // DAY FOCUS VIEW
+        const dateStr = toISODate(focusedDate);
+        const thaiDateHeader = formatFullThaiDate(focusedDate);
+
+        document.getElementById("calMonthTitle").innerText = thaiDateHeader;
+        document.getElementById("chipRangeText").innerText = formatShortDateThai(focusedDate);
+
+        gridArea.className = "cal-grid-area day-mode";
+        daysHeader.className = "days-header day-mode";
+
+        // Check for exam on this date
+        const examOnThisDay = registeredCourses.filter(c => c.hasExam && c.examDateStr === dateStr);
+
+        // Build Mini Day Selector Strip around the current window (7 consecutive days)
+        let miniStripHtml = '<div class="mini-day-strip">';
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(rollingStartDate, i);
+          const dIso = toISODate(d);
+          const hasExam = registeredCourses.some(c => c.hasExam && c.examDateStr === dIso);
+          const isFocused = dIso === dateStr;
+
+          miniStripHtml += `
+            <div class="mini-day-chip ${isFocused ? 'active' : ''}" onclick="selectSpecificDate('${dIso}')">
+              <span>${thaiDayNames[d.getDay()]} ${d.getDate()} ${thaiMonthShort[d.getMonth()]}</span>
+              ${hasExam ? '<span class="mini-day-dot"></span>' : ''}
+            </div>
+          `;
+        }
+        miniStripHtml += '</div>';
+
+        daysHeader.innerHTML = `
+          <div class="day-focus-header-bar">
+            <div class="day-focus-title">
+              <span style="color:var(--pastel-purple); font-size:22px; font-weight:800;">${thaiFullDayNames[focusedDate.getDay()]}</span>
+              <span style="color:#ffffff;">ที่ ${focusedDate.getDate()} ${thaiMonthFull[focusedDate.getMonth()]} ${focusedDate.getFullYear() + 543}</span>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              ${examOnThisDay.length > 0 ? 
+                `<span class="day-focus-meta-badge" style="border-color:#ff4757; color:#ff9ff3;">
+                  <i class="fa-solid fa-fire-flame-curved" style="color:#ff4757;"></i> วันสอบกลางภาค (${examOnThisDay.length} วิชา)
+                 </span>` : 
+                `<span class="day-focus-meta-badge">
+                  <i class="fa-solid fa-book-open" style="color:var(--pastel-green);"></i> วันทบทวน & ติวสอบ
+                 </span>`}
+            </div>
+          </div>
+          ${miniStripHtml}
+        `;
+
+      } else {
+        // ROLLING 7-DAYS WINDOW VIEW (e.g. 29 ส.ค. - 4 ก.ย.)
+        const endDate = addDays(rollingStartDate, 6);
+        const buddhistYear = rollingStartDate.getFullYear() + 543;
+        const rangeText = `${formatShortDateThai(rollingStartDate)} - ${formatShortDateThai(endDate)} ${buddhistYear}`;
+
+        document.getElementById("calMonthTitle").innerText = rangeText;
+        document.getElementById("chipRangeText").innerText = rangeText;
+
+        gridArea.className = "cal-grid-area";
+        daysHeader.className = "days-header";
+        daysHeader.innerHTML = '<div></div>'; // Spacer for time column
+
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(rollingStartDate, i);
+          const dIso = toISODate(d);
+          const isSelected = toISODate(focusedDate) === dIso;
+          const hasExam = registeredCourses.some(c => c.hasExam && c.examDateStr === dIso);
+
+          daysHeader.innerHTML += `
+            <div class="day-col-header ${isSelected ? 'selected-day' : ''}" onclick="selectSpecificDate('${dIso}')" ondblclick="focusDayViewForDate('${dIso}')" title="คลิกเลือกวัน / ดับเบิ้ลคลิกเพื่อดูเฉพาะวันนี้">
+              <span class="day-number-text">${d.getDate()}</span>
+              <span class="day-name-sub">/${thaiDayNames[d.getDay()]}</span>
+              ${hasExam ? '<span class="header-exam-dot" title="มีสอบวันนี้"></span>' : ''}
+            </div>
+          `;
+        }
+      }
+
+      // Render Time Axis
+      const timeAxis = document.getElementById("timeAxis");
+      timeAxis.innerHTML = "";
+      const formTimeSelect = document.getElementById("formTime");
+      formTimeSelect.innerHTML = "";
+
+      for (let h = startHour; h < endHour; h++) {
+        const timeStr = `${String(h).padStart(2, '0')}:00`;
+        const timeLabel = document.createElement("div");
+        timeLabel.className = "time-slot-label";
+        timeLabel.innerText = timeStr;
+        timeAxis.appendChild(timeLabel);
+
+        const opt = document.createElement("option");
+        opt.value = h;
+        opt.innerText = `${timeStr} น.`;
+        formTimeSelect.appendChild(opt);
+      }
+
+      // Clear existing columns
+      gridArea.querySelectorAll(".day-slot-column").forEach(c => c.remove());
+
+      // Determine dates to render in columns
+      const datesToRender = (currentViewMode === 'day') 
+        ? [toISODate(focusedDate)] 
+        : Array.from({length: 7}, (_, i) => toISODate(addDays(rollingStartDate, i)));
+
+      datesToRender.forEach(dateStr => {
+        const dayCol = document.createElement("div");
+        dayCol.className = "day-slot-column";
+        dayCol.dataset.date = dateStr;
+
+        for (let h = startHour; h < endHour; h++) {
+          const cell = document.createElement("div");
+          cell.className = "grid-cell";
+          cell.dataset.date = dateStr;
+          cell.dataset.hour = h;
+          cell.innerHTML = (currentViewMode === 'day') 
+            ? `<span class="cell-add-hint"><i class="fa-solid fa-plus"></i> เพิ่มเวลาติว ${String(h).padStart(2,'0')}:00 น.</span>` 
+            : `<span class="cell-add-hint"><i class="fa-solid fa-plus"></i></span>`;
+
+          cell.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            cell.classList.add("drag-over");
+          });
+
+          cell.addEventListener("dragleave", () => {
+            cell.classList.remove("drag-over");
+          });
+
+          cell.addEventListener("drop", (e) => {
+            e.preventDefault();
+            cell.classList.remove("drag-over");
+            const raw = e.dataTransfer.getData("application/json");
+            if (raw) {
+              const data = JSON.parse(raw);
+              if (data.type === 'existing-session') {
+                moveSession(data.sessionId, dateStr, h);
+              } else {
+                openNewSessionModal(dateStr, h, data);
+              }
+            }
+          });
+
+          cell.addEventListener("click", (e) => {
+            if (e.target === cell || e.target.classList.contains('cell-add-hint') || e.target.closest('.cell-add-hint')) {
+              openNewSessionModal(dateStr, h);
+            }
+          });
+
+          dayCol.appendChild(cell);
+        }
+
+        gridArea.appendChild(dayCol);
+      });
+    }
+
+    function isColorLight(hex) {
+      if (!hex || hex === 'transparent') return false;
+      let c = hex.replace('#', '');
+      if (c.length === 3) c = c.split('').map(x => x + x).join('');
+      const r = parseInt(c.substring(0, 2), 16) || 0;
+      const g = parseInt(c.substring(2, 4), 16) || 0;
+      const b = parseInt(c.substring(4, 6), 16) || 0;
+      const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+      return yiq >= 150;
+    }
+
+    // RENDER EVENTS ONTO CALENDAR
+    function renderAllEvents() {
+      document.querySelectorAll(".study-pill, .official-exam-card").forEach(el => el.remove());
+
+      // A. Render Official Exam Slots
+      registeredCourses.forEach(c => {
+        if (c.hasExam && c.examDateStr) {
+          const targetCell = document.querySelector(`.grid-cell[data-date="${c.examDateStr}"][data-hour="${c.examStartHour}"]`);
+          if (targetCell) {
+            const examCard = document.createElement("div");
+            examCard.className = "official-exam-card";
+
+            const blockHeight = (c.examDuration * 78) + ((c.examDuration - 1) * 10) - 4;
+            examCard.style.height = `${blockHeight}px`;
+
+            examCard.innerHTML = `
+              <div>
+                <span class="exam-tag-badge"><i class="fa-solid fa-fire-flame-curved"></i> สอบกลางภาค</span>
+                <div class="exam-course-code"><i class="fa-solid fa-graduation-cap"></i> ${c.code}</div>
+                <div class="exam-course-title">${c.nameTh}</div>
+              </div>
+              <div>
+                <div style="font-size:10px; font-weight:800; color:#ffffff;"><i class="fa-regular fa-clock"></i> 09:00 - 12:00 (${c.examDuration} ชม.)</div>
+                <div class="exam-room-info"><i class="fa-solid fa-location-dot"></i> ห้องสอบ: <b style="color:#ff9ff3;">${c.midtermRoom}</b></div>
+              </div>
+            `;
+
+            examCard.addEventListener("click", (e) => {
+              e.stopPropagation();
+              showToast(`สอบกลางภาค: ${c.code} ${c.nameTh} (ห้อง ${c.midtermRoom})`);
+            });
+
+            targetCell.appendChild(examCard);
+          }
+        }
+      });
+
+      // B. Render Study Sessions
+      let totalMinutes = 0;
+      const filteredSessions = studySessions.filter(s => {
+        if (activePriorityFilter === "all") return true;
+        return s.priority === activePriorityFilter;
+      });
+
+      filteredSessions.forEach(session => {
+        const targetCell = document.querySelector(`.grid-cell[data-date="${session.dateStr}"][data-hour="${Math.floor(session.startHour)}"]`);
+        if (targetCell) {
+          totalMinutes += (session.duration * 60);
+
+          const pill = document.createElement("div");
+          pill.className = "study-pill";
+          pill.draggable = true;
+
+          pill.style.backgroundColor = session.color;
+          const isLight = isColorLight(session.color);
+          pill.style.color = isLight ? '#12141c' : '#ffffff';
+          if (session.color === '#222536') {
+            pill.style.border = '1.5px solid rgba(255,255,255,0.15)';
+          }
+
+          const blockHeight = (session.duration * 78) + ((Math.ceil(session.duration) - 1) * 10) - 4;
+          pill.style.height = `${blockHeight}px`;
+
+          const endHourFloat = Number(session.startHour) + Number(session.duration);
+          const startFormatted = formatTimeFloat(session.startHour);
+          const endFormatted = formatTimeFloat(endHourFloat);
+
+          pill.innerHTML = `
+            <div class="pill-top-row">
+              <div class="pill-title">${session.title}</div>
+            </div>
+            <div>
+              <div class="pill-time-str"><i class="fa-regular fa-clock"></i> ${startFormatted} - ${endFormatted} (${session.duration} ชม.)</div>
+              <div class="pill-badges-row">
+                <span class="tag-chip ${isLight ? 'chip-dark-theme' : 'chip-light-theme'}">${getPriorityIcon(session.priority)} ${session.priority}</span>
+                <span class="tag-chip ${isLight ? 'chip-dark-theme' : 'chip-light-theme'}">${getDifficultyIcon(session.difficulty)} ${session.difficulty}</span>
+              </div>
+              ${session.desc ? `<div class="pill-desc-snippet"><i class="fa-regular fa-note-sticky"></i> ${session.desc}</div>` : ''}
+            </div>
+          `;
+
+          pill.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("application/json", JSON.stringify({
+              type: "existing-session",
+              sessionId: session.id
+            }));
+          });
+
+          pill.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openEditSessionModal(session.id);
+          });
+
+          targetCell.appendChild(pill);
+        }
+      });
+
+      const totalHours = (totalMinutes / 60).toFixed(1);
+      document.getElementById("totalStudyHours").innerText = `${totalHours} ชม.`;
+      const percent = Math.min(100, Math.round((totalHours / 20) * 100));
+      document.getElementById("studyProgressBar").style.width = `${percent}%`;
+      document.getElementById("studyGoalPercent").innerText = `${percent}%`;
+
+      localStorage.setItem('examsync_sessions_iso_db', JSON.stringify(studySessions));
+
+      if (currentViewMode === 'summary') {
+        renderSummaryDashboard();
+      } else if (currentViewMode === 'timeline') {
+        renderTimelineView();
+      }
+    }
+
+    function formatTimeFloat(h) {
+      const hours = Math.floor(h);
+      const mins = Math.round((h - hours) * 60);
+      return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+    }
+
+    function getPriorityIcon(p) {
+      if (p === 'High') return '<i class="fa-solid fa-fire" style="color:#ff6b81;"></i>';
+      if (p === 'Medium') return '<i class="fa-solid fa-bolt" style="color:#eab308;"></i>';
+      return '<i class="fa-solid fa-seedling" style="color:#2ed573;"></i>';
+    }
+
+    function getDifficultyIcon(d) {
+      if (d === 'ยากมาก' || d === 'Hard') return '<i class="fa-solid fa-skull"></i>';
+      if (d === 'ปานกลาง' || d === 'Medium') return '<i class="fa-solid fa-scale-balanced"></i>';
+      return '<i class="fa-solid fa-circle-check"></i>';
+    }
+
+    function moveSession(id, newDateStr, newHour) {
+      const s = studySessions.find(item => item.id === id);
+      if (s) {
+        s.dateStr = newDateStr;
+        s.startHour = newHour;
+        renderAllEvents();
+        const dObj = new Date(newDateStr);
+        showToast(`ย้ายตารางติวไปวันที่ ${formatShortDateThai(dObj)} เวลา ${newHour}:00 น.`);
+      }
+    }
+
+    function renderExamMatrix() {
+      const grid = document.getElementById("examCardGrid");
+      grid.innerHTML = "";
+
+      registeredCourses.forEach(c => {
+        const card = document.createElement("div");
+        card.className = "exam-card";
+
+        card.innerHTML = `
+          <div class="exam-card-header">
+            <span style="font-size:12px; font-weight:800; color:${c.color};"><i class="fa-solid fa-file-pen"></i> ${c.code}</span>
+            <span class="exam-badge-days" style="${!c.hasExam ? 'background:var(--bg-sheet); color:var(--text-muted); border:1px solid var(--border-subtle);' : ''}">
+              ${c.hasExam ? '<i class="fa-solid fa-pen-nib"></i> มีสอบข้อเขียน' : '<i class="fa-solid fa-code"></i> ไม่มีสอบข้อเขียน'}
+            </span>
+          </div>
+          <div>
+            <div style="font-size:13.5px; font-weight:800; color:#ffffff;">${c.nameTh}</div>
+            <div style="font-size:10.5px; color:var(--text-muted);">${c.nameEn}</div>
+          </div>
+          <div class="exam-schedule-block">
+            <div><i class="fa-solid fa-thumbtack" style="color:#ff6b81; margin-right:4px;"></i> <b>สอบกลางภาค:</b> ${c.midtermStr}</div>
+            ${c.hasExam ? `<div><i class="fa-solid fa-location-dot" style="color:var(--pastel-blue); margin-right:4px;"></i> <b>ห้องสอบ:</b> <b style="color:var(--pastel-blue);">${c.midtermRoom}</b></div>` : ''}
+            <div><i class="fa-solid fa-flag-checkered" style="color:var(--pastel-green); margin-right:4px;"></i> <b>สอบปลายภาค:</b> ${c.finalStr}</div>
+          </div>
+          <button class="quick-plan-btn" style="background:var(--primary); color:#fff; border-color:var(--primary);" onclick="openNewSessionForCourse('${c.code}')">
+            <i class="fa-solid fa-bolt"></i> จัดตารางติวด่วนสำหรับวิชานี้
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    const modal = document.getElementById("sessionModal");
+
+    function openNewSessionForCurrentFocus() {
+      const dateStr = (currentViewMode === 'day') ? toISODate(focusedDate) : toISODate(rollingStartDate);
+      openNewSessionModal(dateStr, 9);
+    }
+
+    function openNewSessionModal(dateStr, hour, prefill = null) {
+      editingSessionId = null;
+      document.getElementById("modalHeaderTitle").innerText = "จัดตารางติวสำหรับสอบ";
+      document.getElementById("btnDeleteModal").style.display = "none";
+
+      document.getElementById("formDate").value = dateStr || toISODate(focusedDate);
+      document.getElementById("formTime").value = hour;
+      document.getElementById("formDuration").value = prefill?.duration || "2";
+      document.getElementById("formPriority").value = prefill?.priority || "High";
+      document.getElementById("formDifficulty").value = prefill?.difficulty || "ยากมาก";
+      document.getElementById("formTitle").value = prefill?.title || "ทบทวนบทเรียนเพื่อเตรียมสอบ";
+      document.getElementById("formDesc").value = prefill?.desc || "";
+
+      selectColor(prefill?.color || "#5b9bf8");
+      updateModalTimeDisplay();
+      modal.classList.add("active");
+    }
+
+    function openNewSessionForCourse(courseCode) {
+      const c = registeredCourses.find(item => item.code === courseCode);
+      if (!c) return;
+      const targetDate = c.examDateStr || toISODate(focusedDate);
+      openNewSessionModal(targetDate, 10, {
+        title: `ติว ${c.code} ${c.nameTh}`,
+        color: c.color,
+        desc: `สอบกลางภาค: ${c.midtermStr} | ห้อง: ${c.midtermRoom}`
+      });
+    }
+
+    function openEditSessionModal(id) {
+      const s = studySessions.find(item => item.id === id);
+      if (!s) return;
+
+      editingSessionId = id;
+      document.getElementById("modalHeaderTitle").innerText = "แก้ไขช่วงเวลาติวสอบ";
+      document.getElementById("btnDeleteModal").style.display = "block";
+
+      document.getElementById("formTitle").value = s.title;
+      document.getElementById("formDate").value = s.dateStr;
+      document.getElementById("formTime").value = Math.floor(s.startHour);
+      document.getElementById("formDuration").value = s.duration;
+      document.getElementById("formPriority").value = s.priority;
+      document.getElementById("formDifficulty").value = s.difficulty;
+      document.getElementById("formDesc").value = s.desc || "";
+
+      selectColor(s.color);
+      updateModalTimeDisplay();
+      modal.classList.add("active");
+    }
+
+    function closeModal() {
+      modal.classList.remove("active");
+    }
+
+    function updateModalTimeDisplay() {
+      const dateVal = document.getElementById("formDate").value;
+      const startH = Number(document.getElementById("formTime").value);
+      const dur = Number(document.getElementById("formDuration").value);
+      const endH = startH + dur;
+
+      let dateLabel = "วันที่เลือก";
+      if (dateVal) {
+        const d = new Date(dateVal);
+        dateLabel = `${thaiDayNames[d.getDay()]}ที่ ${d.getDate()} ${thaiMonthShort[d.getMonth()]}`;
+      }
+
+      document.getElementById("modalTimeChip").innerHTML = 
+        `<i class="fa-regular fa-calendar-days"></i> ${dateLabel} | <i class="fa-regular fa-clock"></i> ${formatTimeFloat(startH)} - ${formatTimeFloat(endH)} น. (${dur} ชั่วโมง)`;
+    }
+
+    document.getElementById("formDate").addEventListener("change", updateModalTimeDisplay);
+    document.getElementById("formTime").addEventListener("change", updateModalTimeDisplay);
+    document.getElementById("formDuration").addEventListener("change", updateModalTimeDisplay);
+
+    document.querySelectorAll(".color-swatch").forEach(swatch => {
+      swatch.addEventListener("click", () => {
+        selectColor(swatch.dataset.color);
+      });
+    });
+
+    function selectColor(hex) {
+      selectedColor = hex;
+      document.querySelectorAll(".color-swatch").forEach(s => {
+        if (s.dataset.color.toLowerCase() === hex.toLowerCase()) {
+          s.classList.add("selected");
+        } else {
+          s.classList.remove("selected");
+        }
+      });
+    }
+
+    function saveSession() {
+      const title = document.getElementById("formTitle").value.trim() || "ช่วงเวลาติวสอบ";
+      const dateStr = document.getElementById("formDate").value;
+      const startHourVal = parseFloat(document.getElementById("formTime").value);
+      const duration = parseFloat(document.getElementById("formDuration").value);
+      const priority = document.getElementById("formPriority").value;
+      const difficulty = document.getElementById("formDifficulty").value;
+      const desc = document.getElementById("formDesc").value.trim();
+
+      if (!dateStr) {
+        alert("กรุณาเลือกวันที่ต้องการติว");
+        return;
+      }
+
+      if (editingSessionId) {
+        const idx = studySessions.findIndex(s => s.id === editingSessionId);
+        if (idx !== -1) {
+          studySessions[idx] = {
+            ...studySessions[idx],
+            title,
+            dateStr,
+            startHour: startHourVal,
+            duration,
+            priority,
+            difficulty,
+            color: selectedColor,
+            desc
+          };
+          showToast("อัปเดตช่วงเวลาติวเรียบร้อยแล้ว");
+        }
+      } else {
+        const newSession = {
+          id: "session-" + Date.now(),
+          title,
+          dateStr,
+          startHour: startHourVal,
+          duration,
+          priority,
+          difficulty,
+          color: selectedColor,
+          desc
+        };
+        studySessions.push(newSession);
+        showToast("เพิ่มช่วงเวลาติวใหม่ลงตารางแล้ว");
+      }
+
+      closeModal();
+      renderAllEvents();
+    }
+
+    function deleteCurrentSession() {
+      if (editingSessionId) {
+        studySessions = studySessions.filter(s => s.id !== editingSessionId);
+        closeModal();
+        renderAllEvents();
+        showToast("ลบช่วงเวลาติวออกแล้ว");
+      }
+    }
+
+    function resetDefaultTimetable() {
+      if (confirm("ต้องการรีเซ็ตตารางติวกลับเป็นค่าเริ่มต้นหรือไม่?")) {
+        studySessions = [...defaultStudySessions];
+        localStorage.removeItem('examsync_sessions_iso_db');
+        renderAllEvents();
+        showToast("รีเซ็ตตารางติวกลับเป็นค่าเริ่มต้นแล้ว");
+      }
+    }
+
+    function getCourseForSession(session) {
+      if (!session) return null;
+      const fullText = ((session.title || '') + ' ' + (session.desc || '')).toLowerCase();
+
+      // 1. Direct code matching
+      for (const c of registeredCourses) {
+        if (fullText.includes(c.code.toLowerCase())) {
+          return c;
+        }
+      }
+
+      // 2. Direct name matching
+      for (const c of registeredCourses) {
+        if (fullText.includes(c.nameTh.toLowerCase()) || fullText.includes(c.nameEn.toLowerCase())) {
+          return c;
+        }
+      }
+
+      // 3. Keyword matching for common abbreviations
+      const keywordMap = [
+        { code: "04620301", keys: ["pre-project", "โครงงาน"] },
+        { code: "04622303", keys: ["mobile", "อุปกรณ์เคลื่อนที่", "jetpack", "android"] },
+        { code: "04622304", keys: ["image", "audio", "ภาพและเสียง", "fourier", "fft"] },
+        { code: "04622401", keys: ["software engineering lab", "วิศวกรรมซอฟต์แวร์", "oose"] },
+        { code: "04622402", keys: ["operating system", "ระบบปฏิบัติการ", "semaphores", "deadlock", "os"] },
+        { code: "04622404", keys: ["advanced topics", "คอมพิวเตอร์ซอฟต์แวร์", "adv soft"] },
+        { code: "04623301", keys: ["tcp/ip", "เครือข่าย", "network", "net"] },
+        { code: "09111001", keys: ["thinking", "การคิด", "เหตุผล", "ตรรกศาสตร์", "critical"] }
+      ];
+
+      for (const km of keywordMap) {
+        if (km.keys.some(k => fullText.includes(k))) {
+          return registeredCourses.find(c => c.code === km.code);
+        }
+      }
+
+      return null;
+    }
+
+    function renderSummaryDashboard() {
+      const summarySheet = document.getElementById("summarySheet");
+      if (!summarySheet) return;
+
+      // Calculate aggregation
+      let totalStudyMinutes = 0;
+      studySessions.forEach(s => {
+        totalStudyMinutes += (s.duration * 60);
+      });
+      const totalHours = (totalStudyMinutes / 60);
+      const totalHoursStr = totalHours.toFixed(1);
+      const totalSessionsCount = studySessions.length;
+      const avgHoursPerSession = totalSessionsCount > 0 ? (totalHours / totalSessionsCount).toFixed(1) : "0.0";
+
+      // Map sessions to courses
+      const courseStats = registeredCourses.map(c => {
+        const matchedSessions = studySessions.filter(s => {
+          const matched = getCourseForSession(s);
+          return matched && matched.code === c.code;
+        });
+        const hours = matchedSessions.reduce((acc, curr) => acc + curr.duration, 0);
+        const percent = totalHours > 0 ? Math.round((hours / totalHours) * 100) : 0;
+        return {
+          ...c,
+          hours: Number(hours.toFixed(1)),
+          sessions: matchedSessions,
+          sessionCount: matchedSessions.length,
+          percent: percent
+        };
+      });
+
+      // Other unassigned sessions
+      const unassignedSessions = studySessions.filter(s => !getCourseForSession(s));
+      const unassignedHours = unassignedSessions.reduce((acc, curr) => acc + curr.duration, 0);
+      const unassignedPercent = totalHours > 0 ? Math.round((unassignedHours / totalHours) * 100) : 0;
+
+      // Active courses count
+      const activeCourses = courseStats.filter(c => c.hours > 0);
+      const activeCount = activeCourses.length;
+
+      // Top focus course
+      let topCourse = null;
+      let maxCourseHours = -1;
+      courseStats.forEach(c => {
+        if (c.hours > maxCourseHours && c.hours > 0) {
+          maxCourseHours = c.hours;
+          topCourse = c;
+        }
+      });
+
+      // Goal progress
+      const goalTarget = 20;
+      const goalPercent = Math.min(100, Math.round((totalHours / goalTarget) * 100));
+
+      // Build HTML for Spectrum Stacked Bar
+      let spectrumSegmentsHtml = "";
+      let spectrumLegendHtml = "";
+      courseStats.forEach(c => {
+        if (c.hours > 0) {
+          spectrumSegmentsHtml += `
+            <div class="stacked-bar-seg" style="width: ${c.percent}%; background: ${c.color};" 
+                 title="${c.code} ${c.nameTh}: ${c.hours} ชม. (${c.percent}%)"
+                 onclick="openNewSessionForCourse('${c.code}')"></div>
+          `;
+          spectrumLegendHtml += `
+            <div class="legend-item" onclick="openNewSessionForCourse('${c.code}')" style="cursor:pointer;" title="คลิกเพื่อจัดเวลาติว ${c.code}">
+              <span class="legend-dot" style="background: ${c.color};"></span>
+              <span><b>${c.code}</b> (${c.hours} ชม. - ${c.percent}%)</span>
+            </div>
+          `;
+        }
+      });
+
+      if (unassignedHours > 0) {
+        spectrumSegmentsHtml += `
+          <div class="stacked-bar-seg" style="width: ${unassignedPercent}%; background: #64748b;" 
+               title="อื่นๆ / ทบทวนทั่วไป: ${unassignedHours} ชม. (${unassignedPercent}%)"></div>
+        `;
+        spectrumLegendHtml += `
+          <div class="legend-item">
+            <span class="legend-dot" style="background: #64748b;"></span>
+            <span><b>อื่นๆ</b> (${unassignedHours} ชม. - ${unassignedPercent}%)</span>
+          </div>
+        `;
+      }
+
+      if (totalHours === 0) {
+        spectrumSegmentsHtml = `<div class="stacked-bar-seg" style="width: 100%; background: #334155;" title="ยังไม่มีการจัดตารางติว"></div>`;
+        spectrumLegendHtml = `<span style="font-size:11.5px; color:var(--text-muted);">ยังไม่มีการจัดเวลาติวในระบบ</span>`;
+      }
+
+      // Build Course Cards Grid
+      let courseCardsHtml = "";
+      courseStats.forEach(c => {
+        const progressWidth = Math.min(100, Math.round((c.hours / 6) * 100)); // normalized against 6 hrs ideal target
+
+        let sessionsListHtml = "";
+        if (c.sessions.length > 0) {
+          sessionsListHtml = `<div class="summary-sessions-container">`;
+          c.sessions.forEach(s => {
+            const dObj = new Date(s.dateStr);
+            const dateThai = `${thaiDayNames[dObj.getDay()]} ${dObj.getDate()} ${thaiMonthShort[dObj.getMonth()]}`;
+            const timeRange = `${formatTimeFloat(s.startHour)} - ${formatTimeFloat(s.startHour + s.duration)}`;
+            sessionsListHtml += `
+              <div class="summary-session-row" onclick="openEditSessionModal('${s.id}')" title="คลิกเพื่อแก้ไขช่วงเวลานี้">
+                <div>
+                  <span style="font-weight:700; color:#ffffff;"><i class="fa-regular fa-calendar" style="color:${c.color};"></i> ${dateThai}</span>
+                  <span style="color:var(--text-muted); margin-left:6px;"><i class="fa-regular fa-clock"></i> ${timeRange} (${s.duration} ชม.)</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <span class="tag-chip chip-dark-theme">${getPriorityIcon(s.priority)} ${s.priority}</span>
+                  <i class="fa-solid fa-pen-to-square" style="color:var(--text-muted); font-size:10px;"></i>
+                </div>
+              </div>
+            `;
+          });
+          sessionsListHtml += `</div>`;
+        } else {
+          sessionsListHtml = `
+            <div style="font-size:11px; color:var(--text-dim); padding:8px; background:rgba(255,255,255,0.02); border-radius:10px; text-align:center;">
+              <i class="fa-regular fa-circle-xmark"></i> ยังไม่มีการจัดเวลาติวสำหรับวิชานี้
+            </div>
+          `;
+        }
+
+        courseCardsHtml += `
+          <div class="summary-course-card" style="--card-accent:${c.color};">
+            <div class="summary-course-top">
+              <div>
+                <span style="font-size:12px; font-weight:800; color:${c.color};">
+                  <i class="fa-solid fa-graduation-cap"></i> ${c.code}
+                </span>
+                <div style="font-size:13.5px; font-weight:800; color:#ffffff; margin-top:2px;">${c.nameTh}</div>
+                <div style="font-size:10.5px; color:var(--text-muted);">${c.nameEn}</div>
+              </div>
+              <span class="exam-badge-days" style="${!c.hasExam ? 'background:var(--bg-sheet); color:var(--text-muted); border:1px solid var(--border-subtle);' : ''}">
+                ${c.hasExam ? '<i class="fa-solid fa-pen-nib"></i> มีสอบ' : '<i class="fa-solid fa-code"></i> แล็บ/งาน'}
+              </span>
+            </div>
+
+            <div class="summary-course-metrics">
+              <div class="metric-item">
+                <span class="metric-val" style="color:${c.hours > 0 ? c.color : 'var(--text-dim)'};">${c.hours} ชม.</span>
+                <span class="metric-lbl">เวลาติวสะสม</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val">${c.percent}%</span>
+                <span class="metric-lbl">สัดส่วนรวม</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val">${c.sessionCount} ครั้ง</span>
+                <span class="metric-lbl">จำนวนนัดติว</span>
+              </div>
+            </div>
+
+            <div class="summary-progress-wrap">
+              <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted);">
+                <span>ความพร้อมการติว (${c.hours}/6 ชม.)</span>
+                <span style="font-weight:700; color:#ffffff;">${progressWidth}%</span>
+              </div>
+              <div class="summary-progress-track">
+                <div class="summary-progress-fill" style="width: ${progressWidth}%; background: ${c.color};"></div>
+              </div>
+            </div>
+
+            <div style="font-size:11px; background:var(--bg-sheet); padding:6px 10px; border-radius:10px; border:1px solid var(--border-subtle); display:flex; justify-content:space-between; align-items:center;">
+              <span><i class="fa-solid fa-thumbtack" style="color:#ff6b81; margin-right:4px;"></i> <b>สอบกลางภาค:</b> ${c.midtermStr}</span>
+              ${c.hasExam ? `<span style="color:${c.color}; font-weight:700;">${c.midtermRoom}</span>` : ''}
+            </div>
+
+            <div>
+              <div style="font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:5px;">
+                <i class="fa-solid fa-list-check"></i> ตารางติวที่นัดไว้ (${c.sessionCount} ช่วงเวลา)
+              </div>
+              ${sessionsListHtml}
+            </div>
+
+            <button class="quick-plan-btn" style="background:rgba(255,255,255,0.05); color:#fff; border-color:var(--border-subtle);" onclick="openNewSessionForCourse('${c.code}')">
+              <i class="fa-solid fa-plus" style="color:${c.color};"></i> วางแผนติว ${c.code} เพิ่ม
+            </button>
+          </div>
+        `;
+      });
+
+      // If there are unassigned sessions
+      if (unassignedSessions.length > 0) {
+        let unassignedListHtml = `<div class="summary-sessions-container">`;
+        unassignedSessions.forEach(s => {
+          const dObj = new Date(s.dateStr);
+          const dateThai = `${thaiDayNames[dObj.getDay()]} ${dObj.getDate()} ${thaiMonthShort[dObj.getMonth()]}`;
+          const timeRange = `${formatTimeFloat(s.startHour)} - ${formatTimeFloat(s.startHour + s.duration)}`;
+          unassignedListHtml += `
+            <div class="summary-session-row" onclick="openEditSessionModal('${s.id}')" title="คลิกเพื่อแก้ไข">
+              <div>
+                <span style="font-weight:700; color:#ffffff;">${s.title}</span>
+                <div style="color:var(--text-muted); font-size:10px;"><i class="fa-regular fa-calendar"></i> ${dateThai} | <i class="fa-regular fa-clock"></i> ${timeRange} (${s.duration} ชม.)</div>
+              </div>
+              <span class="tag-chip chip-dark-theme">${getPriorityIcon(s.priority)} ${s.priority}</span>
+            </div>
+          `;
+        });
+        unassignedListHtml += `</div>`;
+
+        courseCardsHtml += `
+          <div class="summary-course-card" style="--card-accent:#64748b;">
+            <div class="summary-course-top">
+              <div>
+                <span style="font-size:12px; font-weight:800; color:#94a3b8;">
+                  <i class="fa-solid fa-bookmark"></i> หัวข้ออื่นๆ / ทบทวนทั่วไป
+                </span>
+                <div style="font-size:13.5px; font-weight:800; color:#ffffff; margin-top:2px;">เซสชันติวที่ไม่ได้ระบุรหัสวิชาหลัก</div>
+              </div>
+              <span class="exam-badge-days" style="background:var(--bg-sheet); color:var(--text-muted); border:1px solid var(--border-subtle);">
+                ${unassignedSessions.length} รายการ
+              </span>
+            </div>
+
+            <div class="summary-course-metrics">
+              <div class="metric-item">
+                <span class="metric-val" style="color:#cbd5e1;">${unassignedHours} ชม.</span>
+                <span class="metric-lbl">เวลาติวรวม</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val">${unassignedPercent}%</span>
+                <span class="metric-lbl">สัดส่วนรวม</span>
+              </div>
+              <div class="metric-item">
+                <span class="metric-val">${unassignedSessions.length} ครั้ง</span>
+                <span class="metric-lbl">จำนวนครั้ง</span>
+              </div>
+            </div>
+
+            ${unassignedListHtml}
+          </div>
+        `;
+      }
+
+      // Generate Smart Study Balance Insights
+      const examCoursesWithoutStudy = courseStats.filter(c => c.hasExam && c.hours === 0);
+      const examCoursesLowStudy = courseStats.filter(c => c.hasExam && c.hours > 0 && c.hours < 3);
+
+      let insightsHtml = "";
+      if (examCoursesWithoutStudy.length > 0) {
+        const listNames = examCoursesWithoutStudy.map(c => `<b>${c.code} ${c.nameTh} (สอบ ${c.midtermStr})</b>`).join(", ");
+        insightsHtml += `
+          <div class="insight-item">
+            <i class="fa-solid fa-triangle-exclamation" style="color:#ff6b81; font-size:14px; margin-top:2px;"></i>
+            <div><b>มีวิชาที่มีสอบแต่ยังไม่ได้จัดเวลาติว (${examCoursesWithoutStudy.length} วิชา):</b> ${listNames} — แนะนำให้รีบเพิ่มตารางติวก่อนวันสอบจริง</div>
+          </div>
+        `;
+      }
+
+      if (examCoursesLowStudy.length > 0) {
+        const listNames = examCoursesLowStudy.map(c => `<b>${c.code} (${c.hours} ชม.)</b>`).join(", ");
+        insightsHtml += `
+          <div class="insight-item">
+            <i class="fa-solid fa-bolt" style="color:var(--pastel-yellow); font-size:14px; margin-top:2px;"></i>
+            <div><b>วิชาที่เวลาติวยังน้อยกว่า 3 ชั่วโมง (${examCoursesLowStudy.length} วิชา):</b> ${listNames} — ควรเพิ่มเวลาตะลุยโจทย์และซ้อมทำข้อสอบเก่า</div>
+          </div>
+        `;
+      }
+
+      if (topCourse) {
+        insightsHtml += `
+          <div class="insight-item">
+            <i class="fa-solid fa-award" style="color:var(--pastel-green); font-size:14px; margin-top:2px;"></i>
+            <div><b>วิชาที่ให้ความสำคัญสูงสุด:</b> คุณให้เวลากับ <b>${topCourse.code} ${topCourse.nameTh}</b> มากที่สุด (${topCourse.hours} ชม. คิดเป็น ${topCourse.percent}% ของเวลาทั้งหมด)</div>
+          </div>
+        `;
+      }
+
+      insightsHtml += `
+        <div class="insight-item">
+          <i class="fa-solid fa-circle-check" style="color:var(--pastel-blue); font-size:14px; margin-top:2px;"></i>
+          <div><b>เป้าหมายสัปดาห์นี้:</b> วางแผนไปแล้ว <b>${totalHoursStr} / ${goalTarget} ชั่วโมง</b> (${goalPercent}%) ${goalPercent >= 100 ? '🎉 บรรลุเป้าหมายการอ่านหนังสือประจำสัปดาห์แล้ว!' : 'เหลืออีก ' + (goalTarget - totalHours > 0 ? (goalTarget - totalHours).toFixed(1) : 0) + ' ชม. เพื่อพิชิตเป้าหมาย'}</div>
+        </div>
+      `;
+
+      // Render Whole Dashboard Sheet
+      summarySheet.innerHTML = `
+        <!-- Summary Header Row -->
+        <div class="summary-header-row">
+          <div class="summary-title-wrap">
+            <h2><i class="fa-solid fa-chart-pie" style="color:var(--pastel-purple);"></i> สรุปชั่วโมงติวรายวิชา & การจัดสรรเวลาเตรียมสอบ</h2>
+            <p>วิเคราะห์เวลาติวสะสม เปรียบเทียบสัดส่วนแต่ละรายวิชา และคำแนะนำเพื่อเตรียมพร้อมสอบ ภาค 1/2569</p>
+          </div>
+          <div class="summary-actions-wrap">
+            <button class="summary-action-btn" onclick="copySummaryReport()">
+              <i class="fa-solid fa-copy"></i> คัดลอกรายงานสรุป
+            </button>
+            <button class="summary-action-btn" style="background:var(--primary); color:#ffffff; border-color:var(--primary);" onclick="openNewSessionForCurrentFocus()">
+              <i class="fa-solid fa-plus"></i> เพิ่มเวลาติวใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Stat Cards -->
+        <div class="summary-kpi-grid">
+          <div class="summary-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-title">ชั่วโมงติวสะสมทั้งหมด</span>
+              <div class="kpi-icon-badge" style="background:rgba(124, 92, 252, 0.15); color:var(--pastel-purple);">
+                <i class="fa-solid fa-clock"></i>
+              </div>
+            </div>
+            <div class="kpi-value">${totalHoursStr} <span style="font-size:15px; font-weight:700; color:var(--text-muted);">ชม.</span></div>
+            <div class="kpi-subtext">
+              <i class="fa-solid fa-bullseye" style="color:var(--pastel-green);"></i> เป้าหมาย 20 ชม. (${goalPercent}%)
+            </div>
+          </div>
+
+          <div class="summary-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-title">วิชาที่มีการจัดตารางติว</span>
+              <div class="kpi-icon-badge" style="background:rgba(91, 155, 248, 0.15); color:var(--pastel-blue);">
+                <i class="fa-solid fa-book-bookmark"></i>
+              </div>
+            </div>
+            <div class="kpi-value">${activeCount} / ${registeredCourses.length} <span style="font-size:15px; font-weight:700; color:var(--text-muted);">วิชา</span></div>
+            <div class="kpi-subtext">
+              ${examCoursesWithoutStudy.length > 0 
+                ? `<span style="color:#ff6b81;"><i class="fa-solid fa-triangle-exclamation"></i> ยังไม่ได้ติว ${examCoursesWithoutStudy.length} วิชา</span>` 
+                : `<span style="color:var(--pastel-green);"><i class="fa-solid fa-check"></i> วางแผนครบทุกวิชาสอบแล้ว</span>`}
+            </div>
+          </div>
+
+          <div class="summary-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-title">จำนวนช่วงเวลาติวทั้งหมด</span>
+              <div class="kpi-icon-badge" style="background:rgba(244, 114, 182, 0.15); color:var(--pastel-pink);">
+                <i class="fa-solid fa-layer-group"></i>
+              </div>
+            </div>
+            <div class="kpi-value">${totalSessionsCount} <span style="font-size:15px; font-weight:700; color:var(--text-muted);">เซสชัน</span></div>
+            <div class="kpi-subtext">
+              <i class="fa-solid fa-chart-simple" style="color:var(--pastel-yellow);"></i> เฉลี่ย ${avgHoursPerSession} ชม. ต่อเซสชัน
+            </div>
+          </div>
+
+          <div class="summary-kpi-card">
+            <div class="kpi-top-row">
+              <span class="kpi-title">วิชาที่เน้นติวมากที่สุด</span>
+              <div class="kpi-icon-badge" style="background:rgba(52, 211, 153, 0.15); color:var(--pastel-green);">
+                <i class="fa-solid fa-crown"></i>
+              </div>
+            </div>
+            <div class="kpi-value" style="font-size:17px; font-weight:800; color:${topCourse ? topCourse.color : '#ffffff'}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              ${topCourse ? `${topCourse.code} ${topCourse.nameTh}` : 'ยังไม่มีข้อมูล'}
+            </div>
+            <div class="kpi-subtext">
+              ${topCourse ? `จัดเวลาติวไป ${topCourse.hours} ชม. (${topCourse.percent}%)` : 'เพิ่มช่วงเวลาเพื่อดูสถิติ'}
+            </div>
+          </div>
+        </div>
+
+        <!-- Stacked Proportional Distribution Bar -->
+        <div class="summary-spectrum-box">
+          <div class="spectrum-header">
+            <span><i class="fa-solid fa-chart-column" style="color:var(--pastel-purple); margin-right:6px;"></i> สัดส่วนการแบ่งเวลาติวแต่ละวิชา (Time Distribution Spectrum)</span>
+            <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">คลิกที่แถบหรือวิชาเพื่อวางแผนติว</span>
+          </div>
+          <div class="stacked-bar-track">
+            ${spectrumSegmentsHtml}
+          </div>
+          <div class="spectrum-legend">
+            ${spectrumLegendHtml}
+          </div>
+        </div>
+
+        <!-- Smart Study Balance Insights -->
+        <div class="summary-insights-box">
+          <div class="insights-header">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> คำแนะนำและข้อเสนอแนะเพื่อเตรียมสอบ (Smart Study Insights)
+          </div>
+          <div class="insights-list">
+            ${insightsHtml}
+          </div>
+        </div>
+
+        <!-- Section Heading for Breakdown Grid -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+          <h3 style="font-size:16px; font-weight:800; color:#ffffff;">
+            <i class="fa-solid fa-table-list" style="color:var(--pastel-purple); margin-right:6px;"></i> รายละเอียดชั่วโมงติวและการนัดหมายแยกรายวิชา
+          </h3>
+          <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">คลิกที่ช่วงเวลาติวเพื่อแก้ไข หรือคลิกปุ่มเพื่อเพิ่มเวลา</span>
+        </div>
+
+        <!-- Course Breakdown Grid -->
+        <div class="summary-courses-grid">
+          ${courseCardsHtml}
+        </div>
+      `;
+    }
+
+    function copySummaryReport() {
+      let totalStudyMinutes = 0;
+      studySessions.forEach(s => {
+        totalStudyMinutes += (s.duration * 60);
+      });
+      const totalHours = (totalStudyMinutes / 60).toFixed(1);
+      
+      let reportText = `📊 รายงานสรุปชั่วโมงติวรายวิชา - ภาค 1/2569\n`;
+      reportText += `👤 ผู้จัดตาราง: นายนิธิศ มะโนรา (วิศวกรรมคอมพิวเตอร์)\n`;
+      reportText += `⏱️ ชั่วโมงติวสะสมทั้งหมด: ${totalHours} ชั่วโมง (จากเป้าหมาย 20 ชม.)\n`;
+      reportText += `🗓️ จำนวนการนัดติวทั้งหมด: ${studySessions.length} เซสชัน\n\n`;
+      reportText += `📋 สรุปเวลาติวแยกตามรายวิชา:\n`;
+
+      registeredCourses.forEach(c => {
+        const matched = studySessions.filter(s => {
+          const match = getCourseForSession(s);
+          return match && match.code === c.code;
+        });
+        const hours = matched.reduce((acc, curr) => acc + curr.duration, 0);
+        const examInfo = c.hasExam ? `[สอบกลางภาค: ${c.midtermStr} ห้อง ${c.midtermRoom}]` : `[ไม่มีสอบข้อเขียน]`;
+        reportText += `• ${c.code} ${c.nameTh}: ${hours.toFixed(1)} ชม. (${matched.length} ครั้ง) ${examInfo}\n`;
+      });
+
+      const unassigned = studySessions.filter(s => !getCourseForSession(s));
+      if (unassigned.length > 0) {
+        const uHours = unassigned.reduce((acc, curr) => acc + curr.duration, 0);
+        reportText += `• หัวข้ออื่นๆ / ทบทวนทั่วไป: ${uHours.toFixed(1)} ชม. (${unassigned.length} ครั้ง)\n`;
+      }
+
+      navigator.clipboard.writeText(reportText).then(() => {
+        showToast("คัดลอกรายงานสรุปชั่วโมงติวลงคลิปบอร์ดแล้ว");
+      }).catch(() => {
+        showToast("คัดลอกสำเร็จ");
+      });
+    }
+
+    let timelineFilter = 'all';
+
+    function setTimelineFilter(filterKey) {
+      timelineFilter = filterKey;
+      renderTimelineView();
+    }
+
+    function renderTimelineView() {
+      const timelineSheet = document.getElementById("timelineSheet");
+      if (!timelineSheet) return;
+
+      // 1. Gather all dates from calendar window + study sessions + registered exams
+      const dateSet = new Set();
+
+      // Seed standard window 24 Aug - 6 Sep
+      const baseStart = new Date(2026, 7, 24);
+      for (let i = 0; i < 14; i++) {
+        dateSet.add(toISODate(addDays(baseStart, i)));
+      }
+
+      // Add any dates from study sessions
+      studySessions.forEach(s => {
+        if (s.dateStr) dateSet.add(s.dateStr);
+      });
+
+      // Add exam dates
+      registeredCourses.forEach(c => {
+        if (c.hasExam && c.examDateStr) dateSet.add(c.examDateStr);
+      });
+
+      const sortedDates = Array.from(dateSet).sort();
+
+      // Course filter options for dropdown
+      let courseOptionsHtml = `<option value="all" ${timelineFilter === 'all' ? 'selected' : ''}>ทุกรายวิชา (All Courses)</option>`;
+      registeredCourses.forEach(c => {
+        courseOptionsHtml += `<option value="${c.code}" ${timelineFilter === c.code ? 'selected' : ''}>${c.code} ${c.nameTh}</option>`;
+      });
+
+      // Build Timeline Groups HTML
+      let timelineHtml = "";
+
+      sortedDates.forEach(dateStr => {
+        const dObj = new Date(dateStr);
+        const dayOfWeekThai = thaiDayNames[dObj.getDay()];
+        const fullDayName = thaiFullDayNames[dObj.getDay()];
+        const dayNum = dObj.getDate();
+        const monthThai = thaiMonthShort[dObj.getMonth()];
+        const buddhistYear = dObj.getFullYear() + 543;
+
+        // Exams on this date
+        let examsOnThisDate = registeredCourses.filter(c => c.hasExam && c.examDateStr === dateStr);
+        // Study sessions on this date
+        let sessionsOnThisDate = studySessions.filter(s => s.dateStr === dateStr);
+
+        // Apply filters
+        if (timelineFilter === 'exams') {
+          sessionsOnThisDate = [];
+        } else if (timelineFilter === 'study') {
+          examsOnThisDate = [];
+        } else if (timelineFilter === 'High' || timelineFilter === 'Medium' || timelineFilter === 'Low') {
+          examsOnThisDate = [];
+          sessionsOnThisDate = sessionsOnThisDate.filter(s => s.priority === timelineFilter);
+        } else if (timelineFilter !== 'all') {
+          // Specific course code filter
+          examsOnThisDate = examsOnThisDate.filter(c => c.code === timelineFilter);
+          sessionsOnThisDate = sessionsOnThisDate.filter(s => {
+            const matched = getCourseForSession(s);
+            return matched && matched.code === timelineFilter;
+          });
+        }
+
+        // If filter is active and this day has no matching items, skip if not in 'all' view
+        if (timelineFilter !== 'all' && examsOnThisDate.length === 0 && sessionsOnThisDate.length === 0) {
+          return;
+        }
+
+        const hasExam = examsOnThisDate.length > 0;
+        const hasSessions = sessionsOnThisDate.length > 0;
+
+        // Status tag
+        let statusTagHtml = '';
+        if (hasExam) {
+          statusTagHtml = `<span class="timeline-date-status-tag exam-day"><i class="fa-solid fa-fire-flame-curved"></i> สอบกลางภาค</span>`;
+        } else if (hasSessions) {
+          const dayHours = sessionsOnThisDate.reduce((acc, curr) => acc + curr.duration, 0);
+          statusTagHtml = `<span class="timeline-date-status-tag"><i class="fa-solid fa-book-open"></i> ติว ${dayHours} ชม.</span>`;
+        } else {
+          statusTagHtml = `<span class="timeline-date-status-tag"><i class="fa-solid fa-seedling"></i> เตรียมตัว</span>`;
+        }
+
+        // Events list HTML
+        let eventsListHtml = "";
+
+        // Render Official Exams
+        examsOnThisDate.forEach(c => {
+          eventsListHtml += `
+            <div class="timeline-exam-card">
+              <div class="timeline-exam-header">
+                <span class="timeline-exam-chip"><i class="fa-solid fa-fire-flame-curved"></i> วันสอบกลางภาค</span>
+                <span style="font-size:12px; font-weight:800; color:#ff9ff3;"><i class="fa-solid fa-clock"></i> 09:00 - 12:00 น. (${c.examDuration} ชม.)</span>
+              </div>
+              <div>
+                <div style="font-size:15px; font-weight:800; color:#ffffff;">
+                  <i class="fa-solid fa-graduation-cap" style="color:${c.color}; margin-right:6px;"></i> ${c.code} ${c.nameTh}
+                </div>
+                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${c.nameEn} (${c.sec})</div>
+              </div>
+              <div class="timeline-exam-meta-row">
+                <div><i class="fa-solid fa-location-dot" style="color:var(--pastel-blue); margin-right:4px;"></i> ห้องสอบ: <b style="color:var(--pastel-blue); font-size:12.5px;">${c.midtermRoom}</b></div>
+                <div><i class="fa-solid fa-calendar-check" style="color:var(--pastel-green); margin-right:4px;"></i> กำหนดการ: <b>${c.midtermStr}</b></div>
+              </div>
+              <div style="display:flex; justify-content:flex-end;">
+                <button class="quick-plan-btn" style="width:fit-content; padding:5px 12px; background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.2);" onclick="openNewSessionForCourse('${c.code}')">
+                  <i class="fa-solid fa-plus" style="color:var(--pastel-purple);"></i> จัดเวลาติวเตรียมสอบวิชานี้
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        // Render Study Sessions
+        sessionsOnThisDate.forEach(s => {
+          const matchedCourse = getCourseForSession(s);
+          const startFormatted = formatTimeFloat(s.startHour);
+          const endFormatted = formatTimeFloat(Number(s.startHour) + Number(s.duration));
+
+          eventsListHtml += `
+            <div class="timeline-study-card" style="--card-accent:${s.color};" onclick="openEditSessionModal('${s.id}')">
+              <div class="timeline-study-top">
+                <div>
+                  <div class="timeline-study-title">
+                    <i class="fa-solid fa-book-bookmark" style="color:${s.color}; margin-right:6px;"></i> ${s.title}
+                  </div>
+                  ${matchedCourse ? `<div style="font-size:10.5px; color:${s.color}; font-weight:700; margin-top:2px;">${matchedCourse.code} ${matchedCourse.nameTh}</div>` : ''}
+                </div>
+                <span class="tag-chip chip-dark-theme" style="font-size:10px;">
+                  <i class="fa-solid fa-pen-to-square"></i> แก้ไข
+                </span>
+              </div>
+              <div class="timeline-study-bottom">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span style="color:#ffffff; font-weight:700;"><i class="fa-regular fa-clock" style="color:${s.color};"></i> ${startFormatted} - ${endFormatted} น. (${s.duration} ชม.)</span>
+                  <span class="tag-chip chip-dark-theme">${getPriorityIcon(s.priority)} ${s.priority}</span>
+                  <span class="tag-chip chip-dark-theme">${getDifficultyIcon(s.difficulty)} ${s.difficulty}</span>
+                </div>
+                ${s.desc ? `<div style="color:var(--text-muted); font-size:11px; max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><i class="fa-regular fa-note-sticky"></i> ${s.desc}</div>` : ''}
+              </div>
+            </div>
+          `;
+        });
+
+        // Empty state for this date
+        if (!hasExam && !hasSessions) {
+          eventsListHtml = `
+            <div class="timeline-empty-day">
+              <span><i class="fa-regular fa-calendar-plus" style="margin-right:6px;"></i> ยังไม่มีช่วงเวลาติวหรือกำหนดการสอบในวันนี้</span>
+              <button class="timeline-add-day-btn" onclick="openNewSessionModal('${dateStr}', 10)">
+                <i class="fa-solid fa-plus"></i> เพิ่มเวลาติววันนี้
+              </button>
+            </div>
+          `;
+        }
+
+        timelineHtml += `
+          <div class="timeline-day-group">
+            <div class="timeline-date-side">
+              <span class="timeline-date-daynum">${dayNum}</span>
+              <span class="timeline-date-month">${dayOfWeekThai} / ${monthThai}</span>
+              <span style="font-size:10px; color:var(--text-dim);">${buddhistYear}</span>
+              ${statusTagHtml}
+              <button class="timeline-add-day-btn" onclick="openNewSessionModal('${dateStr}', 10)">
+                <i class="fa-solid fa-plus"></i> นัดติว
+              </button>
+            </div>
+
+            <div class="timeline-node-dot-wrap">
+              <div class="timeline-node-dot ${hasExam ? 'exam-dot' : ''}"></div>
+            </div>
+
+            <div class="timeline-events-side">
+              ${eventsListHtml}
+            </div>
+          </div>
+        `;
+      });
+
+      // Render Final Exams Horizon Milestone Section
+      const finalExamsHtml = registeredCourses.map(c => `
+        <div style="display:flex; justify-content:space-between; align-items:center; background:var(--bg-sheet); padding:8px 12px; border-radius:10px; border:1px solid var(--border-subtle); font-size:11.5px;">
+          <div>
+            <span style="color:${c.color}; font-weight:800; margin-right:6px;">${c.code}</span>
+            <span style="color:#ffffff; font-weight:700;">${c.nameTh}</span>
+          </div>
+          <span style="color:var(--pastel-green); font-weight:700;"><i class="fa-solid fa-flag-checkered" style="margin-right:4px;"></i> ${c.finalStr}</span>
+        </div>
+      `).join("");
+
+      // Complete Template
+      timelineSheet.innerHTML = `
+        <!-- Timeline Header -->
+        <div class="timeline-header-box">
+          <div class="timeline-title-wrap">
+            <h2><i class="fa-solid fa-timeline" style="color:var(--pastel-purple);"></i> ไทม์ไลน์ภาพรวมการสอบ & แผนการติว (Exam & Study Roadmap)</h2>
+            <p>ติดตามลำดับเหตุการณ์การสอบกลางภาคและช่วงเวลาติวอย่างเป็นขั้นเป็นตอนแบบเรียงตามวันและเวลา</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="timeline-filter-pills">
+              <button class="timeline-filter-btn ${timelineFilter === 'all' ? 'active' : ''}" onclick="setTimelineFilter('all')">
+                ทั้งหมด
+              </button>
+              <button class="timeline-filter-btn ${timelineFilter === 'exams' ? 'active' : ''}" onclick="setTimelineFilter('exams')">
+                <i class="fa-solid fa-fire" style="color:#ff6b81;"></i> เฉพาะวันสอบ
+              </button>
+              <button class="timeline-filter-btn ${timelineFilter === 'study' ? 'active' : ''}" onclick="setTimelineFilter('study')">
+                <i class="fa-solid fa-book-open" style="color:var(--pastel-green);"></i> เฉพาะช่วงติว
+              </button>
+              <button class="timeline-filter-btn ${timelineFilter === 'High' ? 'active' : ''}" onclick="setTimelineFilter('High')">
+                🔥 ด่วนมาก
+              </button>
+            </div>
+            <select class="form-select" style="width:auto; padding:6px 12px; font-size:11.5px; border-radius:999px;" onchange="setTimelineFilter(this.value)">
+              ${courseOptionsHtml}
+            </select>
+            <button class="summary-action-btn" style="background:var(--primary); color:#ffffff; border-color:var(--primary);" onclick="openNewSessionForCurrentFocus()">
+              <i class="fa-solid fa-plus"></i> นัดเวลาติวใหม่
+            </button>
+          </div>
+        </div>
+
+        <!-- Timeline Chronological Feed -->
+        <div class="timeline-container">
+          ${timelineHtml}
+
+          <!-- Upcoming Final Exams Horizon Milestone -->
+          <div class="timeline-milestone-footer">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span class="brand-logo-pill" style="background:linear-gradient(135deg, var(--pastel-green), var(--pastel-blue));">
+                  <i class="fa-solid fa-flag-checkered"></i> MILESTONE
+                </span>
+                <span style="font-size:15px; font-weight:800; color:#ffffff;">กำหนดการสอบปลายภาค 1/2569 (26 - 30 ต.ค. 2569)</span>
+              </div>
+              <span style="font-size:11px; color:var(--text-muted); font-weight:700;">6 รายวิชาที่มีการสอบข้อเขียนปลายภาค</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:8px; margin-top:4px;">
+              ${finalExamsHtml}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function switchViewMode(mode) {
+      currentViewMode = mode;
+      document.getElementById("viewWeekBtn").classList.toggle("active", mode === 'week');
+      document.getElementById("viewDayBtn").classList.toggle("active", mode === 'day');
+      document.getElementById("viewExamBtn").classList.toggle("active", mode === 'exam');
+      document.getElementById("viewSummaryBtn").classList.toggle("active", mode === 'summary');
+      document.getElementById("viewTimelineBtn").classList.toggle("active", mode === 'timeline');
+
+      const calSheet = document.getElementById("calendarSheet");
+      const examSheet = document.getElementById("examMatrixSheet");
+      const summarySheet = document.getElementById("summarySheet");
+      const timelineSheet = document.getElementById("timelineSheet");
+
+      calSheet.style.display = "none";
+      examSheet.classList.remove("active");
+      summarySheet.classList.remove("active");
+      timelineSheet.classList.remove("active");
+
+      if (mode === 'exam') {
+        examSheet.classList.add("active");
+        renderExamMatrix();
+      } else if (mode === 'summary') {
+        summarySheet.classList.add("active");
+        renderSummaryDashboard();
+      } else if (mode === 'timeline') {
+        timelineSheet.classList.add("active");
+        renderTimelineView();
+      } else {
+        calSheet.style.display = "flex";
+        buildCalendarGrid();
+        renderAllEvents();
+      }
+    }
+
+    function filterByPriority(priority, el) {
+      activePriorityFilter = priority;
+      document.querySelectorAll(".filter-tag").forEach(t => t.classList.remove("active"));
+      el.classList.add("active");
+      renderAllEvents();
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toastMsg");
+      toast.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--pastel-green);"></i> ${msg}`;
+      toast.classList.add("show");
+      setTimeout(() => {
+        toast.classList.remove("show");
+      }, 2500);
+    }
+
+    window.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("active")) {
+        closeModal();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCourseCatalog();
+      buildCalendarGrid();
+      renderAllEvents();
+      updateJumpButtons();
+    });
+  </script>
+</body>
+</html>
