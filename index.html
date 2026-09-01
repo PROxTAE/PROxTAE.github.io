@@ -447,7 +447,7 @@
 
     .columns-row {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
       gap: 20px;
       align-items: stretch;
     }
@@ -528,7 +528,86 @@
       color: var(--accent-blue);
     }
 
-    /* COLUMN 02, 03 & 04: Clean Minimal Blocks */
+    /* COLUMN VIOLET: Image Processing Block */
+    .column-box-violet {
+      background: linear-gradient(145deg, #7c3aed 0%, #6d28d9 60%, #4c1d95 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 30px 22px;
+      box-shadow: 0 16px 36px rgba(124, 58, 237, 0.28);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .column-box-violet:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(124, 58, 237, 0.45);
+    }
+    .column-box-violet .big-num {
+      font-family: var(--font-display);
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+      color: #ffffff;
+      letter-spacing: -0.05em;
+    }
+    .column-box-violet .item-title {
+      font-family: var(--font-thai);
+      font-size: 1.28rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .column-box-violet .item-sub-en {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+    .column-box-violet .item-list {
+      list-style: none;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      opacity: 0.95;
+      margin-bottom: 28px;
+      flex-grow: 1;
+      font-weight: 400;
+    }
+    .column-box-violet .item-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-box-violet .item-action-link {
+      font-family: var(--font-thai);
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: var(--transition);
+    }
+    .column-box-violet:hover .item-action-link {
+      background: #ffffff;
+      color: #7c3aed;
+    }
+    .column-box-violet .btn-copy-chip {
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+
+    /* COLUMN 02, 04 & 05: Clean Minimal Blocks */
     .column-box-clean {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -653,7 +732,7 @@
 
     .gallery-grid-row {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 20px;
     }
 
@@ -731,6 +810,31 @@
       transition: var(--transition);
     }
     .gallery-card-item:hover .inner-flutter-dash {
+      transform: scale(1.1);
+    }
+
+    .art-canvas-5 {
+      background: radial-gradient(circle at 40% 40%, #c084fc 0%, #7c3aed 60%, #1e1b4b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .inner-cube-glow {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.4);
+      transition: var(--transition);
+    }
+    .gallery-card-item:hover .inner-cube-glow {
       transform: scale(1.1);
     }
 
@@ -964,7 +1068,7 @@
           </div>
           <div>
             <span class="meta-field-label">STATUS</span>
-            <span class="meta-field-val" style="color: var(--accent-blue);">4 วิชา &amp; เครื่องมือพร้อมอ่าน</span>
+            <span class="meta-field-val" style="color: var(--accent-blue);">5 วิชา &amp; เครื่องมือพร้อมอ่าน</span>
           </div>
         </div>
       </div>
@@ -981,7 +1085,7 @@
           type="text" 
           id="searchInput" 
           class="minimal-search-input" 
-          placeholder="ค้นหาวิชาที่ต้องการติว เช่น Flutter, OS, TCP/IP, ตารางสอบ..."
+          placeholder="ค้นหาวิชาที่ต้องการติว เช่น Image Processing, Flutter, OS, TCP/IP, ตารางสอบ..."
           autocomplete="off"
         >
         <span class="search-shortcut-badge">Ctrl K</span>
@@ -996,7 +1100,7 @@
     </section>
 
     <!-- ==========================================================================
-         PANEL 3: CONTENTS / สารบัญวิชาติว (4-Column Layout)
+         PANEL 3: CONTENTS / สารบัญวิชาติว (5-Column Layout)
          ========================================================================== -->
     <section class="contents-sheet">
       
@@ -1012,7 +1116,7 @@
 
       <div class="timeline-divider"></div>
 
-      <!-- 4 Columns: 01 (OS Blue), 02 (Flutter), 03 (TCP/IP), 04 (ExamSync) -->
+      <!-- 5 Columns: 01 (OS), 02 (Flutter), 03 (DIP), 04 (TCP/IP), 05 (ExamSync) -->
       <div class="columns-row" id="columnsRow">
 
         <!-- COLUMN 01: OS (Electric Cobalt Blue Solid Block) -->
@@ -1061,13 +1165,36 @@
           </a>
         </article>
 
-        <!-- COLUMN 03: TCP/IP Exam Prep (Clean Minimal Block) -->
+        <!-- COLUMN 03: Digital Image Processing (Violet Web3 Block) -->
+        <article class="column-box-violet" data-category="summary exam" data-tags="digital image processing dip filtering edge detection morphology histogram rgb hsi hsv midterm exam สรุป อิมเมจ ภาพดิจิทัล ติวสอบ ข้อสอบ">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'dip-artifact.html')" title="คัดลอกลิงก์">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+
+          <div class="big-num">03</div>
+          <h3 class="item-title">Image Processing</h3>
+          <div class="item-sub-en">/ สรุปเข้ม 6 สัปดาห์ &amp; Visualizers</div>
+
+          <ul class="item-list">
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สรุปเข้ม W1–W6 (Sampling ถึง Morph)</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> 9 Interactive Visualizers คำนวณสด</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> 50+ ข้อสอบฝึกทำพร้อมเฉลยละเอียด</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แผนผัง Roadmap &amp; สรุปสูตรกลางภาค</li>
+          </ul>
+
+          <a href="dip-artifact.html" class="item-action-link">
+            <span>เปิดห้องติว DIP</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </a>
+        </article>
+
+        <!-- COLUMN 04: TCP/IP Exam Prep (Clean Minimal Block) -->
         <article class="column-box-clean" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ เน็ตเวิร์ก">
           <button class="btn-copy-chip" onclick="copySubjectLink(event, 'เฉลยข้อสอบ-TCPIP-อ่านง่าย.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
-          <div class="big-num">03</div>
+          <div class="big-num">04</div>
           <h3 class="item-title">เฉลยข้อสอบ TCP/IP</h3>
           <div class="item-sub-en">/ Computer Networks &amp; Protocols</div>
 
@@ -1084,13 +1211,13 @@
           </a>
         </article>
 
-        <!-- COLUMN 04: ExamSync & Study Planner (Clean Minimal Block) -->
+        <!-- COLUMN 05: ExamSync & Study Planner (Clean Minimal Block) -->
         <article class="column-box-clean" data-category="tools" data-tags="schedule planner exam sync time calendar วางแผน ตารางสอบ ปฏิทิน">
           <button class="btn-copy-chip" onclick="copySubjectLink(event, 'Schedule.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
-          <div class="big-num">04</div>
+          <div class="big-num">05</div>
           <h3 class="item-title">ExamSync Planner</h3>
           <div class="item-sub-en">/ ระบบจัดตารางสอบ &amp; แผนติว</div>
 
@@ -1125,7 +1252,7 @@
 
       <div class="gallery-grid-row">
         
-        <!-- Thumbnail 1 -->
+        <!-- Thumbnail 1: OS -->
         <a href="OS-Summary-CH1-CH4.html" class="gallery-card-item">
           <div class="gallery-meta-tag">· 01 <span>สรุปเนื้อหา OS</span></div>
           <div class="gallery-art-frame art-canvas-1">
@@ -1143,17 +1270,27 @@
           </div>
         </a>
 
-        <!-- Thumbnail 3 -->
+        <!-- Thumbnail 3: Image Processing -->
+        <a href="dip-artifact.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 03 <span>สรุป Image Processing</span></div>
+          <div class="gallery-art-frame art-canvas-5">
+            <div class="inner-cube-glow">
+              <i class="fa-solid fa-cube" style="color: #ffffff; font-size: 1.5rem;"></i>
+            </div>
+          </div>
+        </a>
+
+        <!-- Thumbnail 4: TCP/IP -->
         <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="gallery-card-item">
-          <div class="gallery-meta-tag">· 03 <span>เฉลยข้อสอบ Network</span></div>
+          <div class="gallery-meta-tag">· 04 <span>เฉลยข้อสอบ Network</span></div>
           <div class="gallery-art-frame art-canvas-2">
             <div class="inner-ring-sun"></div>
           </div>
         </a>
 
-        <!-- Thumbnail 4 -->
+        <!-- Thumbnail 5: Schedule -->
         <a href="Schedule.html" class="gallery-card-item">
-          <div class="gallery-meta-tag">· 04 <span>ระบบจัดการเวลาสอบ</span></div>
+          <div class="gallery-meta-tag">· 05 <span>ระบบจัดการเวลาสอบ</span></div>
           <div class="gallery-art-frame art-canvas-3">
             <div class="inner-tech-wave"></div>
           </div>
