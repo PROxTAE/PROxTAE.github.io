@@ -359,6 +359,7 @@
   </div>
 </div>
 
+<script src="assets/quiz-bank.js"></script>
 <script src="assets/app.js"></script>
 <script>
 /* ==========================================================================
@@ -367,7 +368,7 @@
 (function () {
   'use strict';
 
-  var ALL_QUIZZES = {};
+  var ALL_QUIZZES = window.QUIZ_BANK || {};
   var mockQuestionCount = 20;
 
   // Chapter Colors Lookup
@@ -377,16 +378,21 @@
     ch12: '#7C3AED', ch13: '#0055FF', ch14: '#4F46E5', ch15: '#7C3AED', ch16: '#059669'
   };
 
-  // Load Quiz Bank JSON
-  fetch('assets/quiz-bank.json')
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      ALL_QUIZZES = data;
-      initHub();
-    })
-    .catch(function (err) {
-      console.warn('Could not load quiz-bank.json dynamically, fallbacking:', err);
-    });
+  // Immediate initialize
+  if (Object.keys(ALL_QUIZZES).length > 0) {
+    initHub();
+  } else {
+    // Fallback fetch if not loaded via script
+    fetch('assets/quiz-bank.json')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        ALL_QUIZZES = data;
+        initHub();
+      })
+      .catch(function (err) {
+        console.warn('Could not load quiz-bank:', err);
+      });
+  }
 
   function initHub() {
     renderStats();
