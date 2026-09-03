@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLUXLAB · คู่มือเตรียมสอบ TCP/IP Protocol Suite (TCT Midterm)</title>
+<meta name="description" content="คู่มือเตรียมสอบ TCP/IP สไตล์ Modern Minimalist Architecture สรุปเนื้อหาบทที่ 4–16 พร้อม Interactive Labs และการคำนวณ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+
+    <div class="flux-container">
+
+      <!-- 1. Top Architectural Global Bar -->
+      <nav class="flux-nav">
+        <div class="flux-nav__left">
+          <a class="flux-nav__item" href="../index.html" style="font-weight:700; color:var(--accent);">← Study Hub</a>
+          <a class="flux-nav__item" href="#overview">01. Overview</a>
+          <a class="flux-nav__item" href="#chapters">02. Curriculum</a>
+        </div>
+        <div class="flux-nav__center">
+          <span class="diamond">✦</span> FLUXLAB PROTOCOLS
+        </div>
+        <div class="flux-nav__right">
+          <a class="flux-nav__item" href="../เฉลยข้อสอบ-TCPIP-อ่านง่าย.html">เฉลยข้อสอบเดิม ↗</a>
+          <a class="flux-nav__item" href="mindmap.html">Mindmap</a>
+          <a class="flux-nav__item" href="ch04.html" style="color:var(--accent)">Get Started ↗</a>
+        </div>
+      </nav>
+
+      <!-- 2. Hero Editorial Grid Split -->
+      <header class="flux-hero-grid">
+        <div class="flux-hero-grid__title-cell">
+          <div style="font-family:var(--font-mono);font-size:0.75rem;color:var(--accent);font-weight:700;letter-spacing:0.12em;margin-bottom:14px;text-transform:uppercase">
+            TCT Midterm Exam Prep 2026
+          </div>
+          <h1>
+            Master Without Limits: <br>
+            <span class="accent">One Guide,</span> Complete Mastery.
+          </h1>
+        </div>
+        <div class="flux-hero-grid__desc-cell">
+          <p>
+            ยกระดับความเข้าใจระบบโพรโทคอล TCP/IP ทั้ง 13 บทเรียน ด้วยโครงสร้างความรู้แบบเจาะลึก 
+            ตัวจำลองการส่งแพ็กเก็ตแบบ Interactive และวิธีคำนวณทีละขั้นตอนเพื่อคะแนนสอบสูงสุด
+          </p>
+          <a class="btn-launch" href="ch04.html">Launch Prep ↗</a>
+        </div>
+      </header>
+
+      <!-- 3. Sub-Nav Filter Pill Bar -->
+      <div class="flux-filter-bar">
+        <div class="flux-pills" id="filterPills">
+          <button class="flux-pill is-active" data-filter="all">All Chapters (13)</button>
+          <button class="flux-pill" data-filter="net">Network Layer (9)</button>
+          <button class="flux-pill" data-filter="trans">Transport Layer (4)</button>
+          <button class="flux-pill" data-filter="calc">Calculations +</button>
+        </div>
+        <div class="flux-filter-center">
+          NO CRAMMING. JUST PURE INTUITIVE MASTERY.
+        </div>
+        <div class="flux-filter-right">
+          <span>INSTANT LABS</span>
+          <a href="mindmap.html" style="color:inherit">MINDMAP ↗</a>
+        </div>
+      </div>
+
+      <!-- 4. Two-Column Visual Showcase (Hero Cards) -->
+      <section class="flux-showcase-grid">
+        <!-- Left Showcase Card: Fluted Optical Glass Texture -->
+        <div class="flux-showcase-card" style="background-image: url('assets/img/fluxlab_fluted_glass.jpg');">
+          <div class="flux-badge-pill">Layer Architecture &amp; Packet Flow</div>
+          <div>
+            <h3>Protocol Hierarchy &amp; Packet Journey</h3>
+            <p>
+              ทำความเข้าใจความต่างระหว่าง Network Layer (Host-to-Host) และ Transport Layer (Process-to-Process) พร้อมกลไกห่อหุ้มข้อมูลแบบเรียลไทม์
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Showcase Card: 3D Cobalt Geometry -->
+        <div class="flux-showcase-card" style="background-image: url('assets/img/fluxlab_blue_geometry.jpg');">
+          <div class="flux-badge-pill">Interactive Simulators</div>
+          <div>
+            <h3>Convert abstract concepts into crystal-clear models with a single click</h3>
+            <p>
+              จำลองกลไก Dijkstra, Subnetting, TCP Sliding Window และ Congestion Control แบบกดเล่นได้จริง
+            </p>
+            <a class="btn-try" href="ch05.html">TRY NOW ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Middle 3-Column Editorial Grid -->
+      <section class="flux-trio-grid" id="overview">
+        <!-- Left Editorial Column -->
+        <div class="flux-trio-col">
+          <div>
+            <div class="flux-brand-tag">✦ TCT Protocol Lab</div>
+            <h2>FL unlocks a faster, smarter way to master</h2>
+            <p>
+              สรุปเนื้อหาที่ซับซ้อนให้เป็นระเบียบ อ่านเข้าใจง่าย แยกประเด็นคำนวณและทฤษฎีอย่างชัดเจน ช่วยประหยัดเวลาเตรียมสอบได้มากกว่าเดิม 10 เท่า
+            </p>
+          </div>
+          <a class="btn-launch" href="ch04.html" style="align-self:flex-start">Start Reading ↗</a>
+        </div>
+
+        <!-- Center 3D Blue Prism Card -->
+        <div class="flux-trio-col" style="padding:24px">
+          <div class="flux-prism-card" style="background-image: url('assets/img/fluxlab_blue_prism.jpg');">
+            <div class="overlay-text">Generative Protocol Topologies</div>
+          </div>
+        </div>
+
+        <!-- Right Feature List & Mindmap Action Card -->
+        <div class="flux-trio-col">
+          <div>
+            <div class="flux-feature-list">
+              <div class="flux-feature-item">
+                <span class="idx">01.</span>
+                <span>HOST-TO-HOST TRANSMISSION &amp; IPv4</span>
+              </div>
+              <div class="flux-feature-item">
+                <span class="idx">02.</span>
+                <span>FORWARDING &amp; UNICAST/MULTICAST ROUTING</span>
+              </div>
+              <div class="flux-feature-item">
+                <span class="idx">03.</span>
+                <span>RELIABLE END-TO-END TRANSPORT (TCP / UDP)</span>
+              </div>
+            </div>
+          </div>
+
+          <a class="flux-mini-action-card" href="mindmap.html">
+            <div>
+              <div style="font-weight:700;font-size:0.95rem;color:var(--ink)">◈ Two Mindmaps</div>
+              <div style="font-size:0.78rem;color:var(--ink-faint);margin-top:2px">สรุป 13 บทในหน้าเดียว ซูมดูได้ พิมพ์เป็น PDF ได้</div>
+            </div>
+            <div class="flux-circle-btn">↗</div>
+          </a>
+        </div>
+      </section>
+
+      <!-- 6. Full-Width Statement Banner Grid -->
+      <section class="flux-statement-grid">
+        <div class="flux-statement-left">
+          <h2>
+            Don't Cram It. <br>
+            Don't Memorize. <br>
+            Just Master It.
+          </h2>
+        </div>
+        <div class="flux-statement-right">
+          <div class="top-tag">Customized for Exam Excellence</div>
+          <p>
+            ไม่ต้องกังวลกับตำราหนาหลายร้อยหน้า สรุปประเด็นเน้นจุดที่ออกข้อสอบบ่อย พร้อมโจทย์คำนวณและเฉลยละเอียด
+          </p>
+        </div>
+      </section>
+
+      <!-- 7. Curriculum & Chapter Gallery Section -->
+      <section class="flux-gallery-section" id="chapters">
+        <div class="flux-gallery-header">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px">Curriculum</div>
+            <h2>Latest Chapters &amp; Interactive Labs</h2>
+          </div>
+          <div class="flux-pills" id="filterPills2">
+            <button class="flux-pill is-active" data-filter="all">All (13)</button>
+            <button class="flux-pill" data-filter="net">Network (9)</button>
+            <button class="flux-pill" data-filter="trans">Transport (4)</button>
+            <button class="flux-pill" data-filter="calc">Calculations</button>
+          </div>
+        </div>
+
+        <div class="flux-cards-grid" id="cardGrid"></div>
+      </section>
+
+      <!-- 8. Study Strategy Table -->
+      <section class="flux-gallery-section" id="plan">
+        <div class="flux-gallery-header">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px">Strategy</div>
+            <h2>แผนอ่านทบทวนตามน้ำหนักข้อสอบ</h2>
+          </div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>ลำดับ</th><th>บท</th><th>ทำไมต้องอ่านก่อน</th><th>ประเภทข้อสอบที่มักออก</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">1</td><td><a href="ch05.html">บทที่ 5 — IPv4 Address</a></td><td>เป็นฐานของบทที่ 6, 7, 12 ทั้งหมด</td><td>คำนวณ: หา first/last address, จำนวน address, ออกแบบ subnet</td></tr>
+              <tr><td class="num">2</td><td><a href="ch06.html">บทที่ 6 — Forwarding</a></td><td>ใช้ผลจากบทที่ 5 มาเดินตารางเราต์</td><td>คำนวณ: longest mask matching ทีละแถว</td></tr>
+              <tr><td class="num">3</td><td><a href="ch07.html">บทที่ 7 — IPv4 Datagram</a></td><td>ฟิลด์ในเฮดเดอร์ถูกถามบ่อยมาก</td><td>คำนวณ: fragmentation offset, HLEN, checksum</td></tr>
+              <tr><td class="num">4</td><td><a href="ch15.html">บทที่ 15 — TCP</a></td><td>บทที่ยาวและหนักที่สุดของ Transport</td><td>ลำดับ seq/ack, congestion window, RTO</td></tr>
+              <tr><td class="num">5</td><td><a href="ch13.html">บทที่ 13 — Transport Layer</a></td><td>อธิบาย GBN/SR ที่ TCP เอาไปใช้</td><td>คำนวณ utilization, ขนาด window สูงสุด</td></tr>
+              <tr><td class="num">6</td><td><a href="ch11.html">บทที่ 11 — Routing Protocols</a></td><td>อัลกอริทึม DV/LS/PV ออกเป็นข้อเขียนบ่อย</td><td>เดินตาราง distance vector, สร้าง shortest path tree</td></tr>
+              <tr><td class="num">7</td><td><a href="ch12.html">บทที่ 12 — Multicast</a></td><td>มีสูตรแปลง IP → MAC ที่ทำได้แน่</td><td>คำนวณ multicast MAC, แยก RPF/RPB/RPM</td></tr>
+              <tr><td class="num">8</td><td><a href="ch04.html">บทที่ 4</a>, <a href="ch08.html">8</a>, <a href="ch09.html">9</a>, <a href="ch10.html">10</a>, <a href="ch14.html">14</a>, <a href="ch16.html">16</a></td><td>เนื้อหาเชิงแนวคิด อ่านเร็วได้</td><td>ปรนัย/นิยาม/เปรียบเทียบ</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 9. Essential Glossary -->
+      <section class="flux-gallery-section" id="glossary">
+        <div class="flux-gallery-header">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--accent);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:6px">Glossary</div>
+            <h2>ศัพท์สำคัญที่ต้องแม่นก่อนเข้าห้องสอบ</h2>
+          </div>
+        </div>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>ศัพท์</th><th>ชั้น</th><th>ความหมายสั้นที่สุด</th></tr></thead>
+            <tbody>
+              <tr><td class="num">Datagram</td><td>Network</td><td>แพ็กเก็ตของ IP (header 20–60 ไบต์ + data)</td></tr>
+              <tr><td class="num">Segment</td><td>Transport</td><td>แพ็กเก็ตของ TCP</td></tr>
+              <tr><td class="num">User datagram</td><td>Transport</td><td>แพ็กเก็ตของ UDP (header 8 ไบต์คงที่)</td></tr>
+              <tr><td class="num">Packet / Chunk</td><td>Transport</td><td>แพ็กเก็ตของ SCTP และก้อนย่อยข้างใน</td></tr>
+              <tr><td class="num">Frame</td><td>Data link</td><td>สิ่งที่ห่อ datagram อีกชั้นเพื่อวิ่งบนสายจริง</td></tr>
+              <tr><td class="num">Logical address</td><td>Network</td><td>IP address — เปลี่ยนตามเครือข่ายที่ต่ออยู่</td></tr>
+              <tr><td class="num">Physical address</td><td>Data link</td><td>MAC address — ติดมากับการ์ดเครือข่าย</td></tr>
+              <tr><td class="num">Port number</td><td>Transport</td><td>เลข 16 บิตระบุโปรเซสในเครื่อง</td></tr>
+              <tr><td class="num">Socket address</td><td>Transport</td><td>IP address + port number</td></tr>
+              <tr><td class="num">MTU</td><td>Data link</td><td>ขนาด data สูงสุดที่ frame หนึ่งห่อได้</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  var grid = document.getElementById('cardGrid');
+  if (!grid || !window.TCPIP_CHAPTERS) return;
+  
+  function getProg(id) {
+    try { return +(localStorage.getItem('tcpip.prog.' + id) || 0); } catch(e) { return 0; }
+  }
+
+  function renderCards(filter) {
+    var items = window.TCPIP_CHAPTERS.filter(function (c) {
+      if (filter === 'net') return c.n <= 12;
+      if (filter === 'trans') return c.n >= 13;
+      if (filter === 'calc') return (c.tags || []).some(function (t) { return t.indexOf('คำนวณ') === 0; });
+      return true;
+    });
+
+    grid.innerHTML = items.map(function (c) {
+      var p = getProg(c.id);
+      var pBadge = p >= 90
+        ? '<span class="prog-pill done">✓ เสร็จ 100%</span>'
+        : (p > 0 ? '<span class="prog-pill reading">กำลังอ่าน ' + p + '%</span>' : '');
+
+      var tagHtml = (c.tags || []).map(function (t) {
+        var isCalc = t.indexOf('คำนวณ') === 0;
+        var isConcept = t.indexOf('แนวคิด') === 0 || t.indexOf('อัลกอริทึม') === 0;
+        var cls = isCalc ? ' tagx--calc' : isConcept ? ' tagx--concept' : '';
+        return '<span class="tagx' + cls + '">' + t + '</span>';
+      }).join('');
+
+      return '<a class="card" href="' + c.id + '.html">' +
+        '<div class="card__n"><span>บทที่ ' + c.n + '</span>' + pBadge + '</div>' +
+        '<span class="card__t">' + c.th + '</span>' +
+        '<span class="card__en">' + c.en + '</span>' +
+        '<span class="card__d">' + (c.d || '') + '</span>' +
+        '<div class="card__tags">' + tagHtml + '</div>' +
+      '</a>';
+    }).join('');
+  }
+
+  renderCards('all');
+
+  function bindFilterGroup(groupId) {
+    var group = document.getElementById(groupId);
+    if (!group) return;
+    group.querySelectorAll('.flux-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('.flux-pill').forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+        var f = btn.getAttribute('data-filter');
+        renderCards(f);
+      });
+    });
+  }
+
+  bindFilterGroup('filterPills');
+  bindFilterGroup('filterPills2');
+})();
+</script>
+</body>
+</html>

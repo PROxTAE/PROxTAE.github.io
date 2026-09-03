@@ -607,7 +607,86 @@
       color: #ffffff;
     }
 
-    /* COLUMN 02, 04 & 05: Clean Minimal Blocks */
+    /* COLUMN 04: TCP/IP Protocol Suite Block (Oceanic Cyan / Blue) */
+    .column-box-cyan {
+      background: linear-gradient(145deg, #0284c7 0%, #0369a1 60%, #075985 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 30px 22px;
+      box-shadow: 0 16px 36px rgba(2, 132, 199, 0.28);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .column-box-cyan:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(2, 132, 199, 0.45);
+    }
+    .column-box-cyan .big-num {
+      font-family: var(--font-display);
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+      color: #ffffff;
+      letter-spacing: -0.05em;
+    }
+    .column-box-cyan .item-title {
+      font-family: var(--font-thai);
+      font-size: 1.28rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .column-box-cyan .item-sub-en {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+    .column-box-cyan .item-list {
+      list-style: none;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      opacity: 0.95;
+      margin-bottom: 24px;
+      flex-grow: 1;
+      font-weight: 400;
+    }
+    .column-box-cyan .item-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-box-cyan .item-action-link {
+      font-family: var(--font-thai);
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: var(--transition);
+    }
+    .column-box-cyan:hover .item-action-link {
+      background: #ffffff;
+      color: #0284c7;
+    }
+    .column-box-cyan .btn-copy-chip {
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+
+    /* COLUMN 02 & 05: Clean Minimal Blocks */
     .column-box-clean {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -1188,27 +1267,33 @@
           </a>
         </article>
 
-        <!-- COLUMN 04: TCP/IP Exam Prep (Clean Minimal Block) -->
-        <article class="column-box-clean" data-category="exam" data-tags="tcp ip network networking subnet subnetting ipv4 ipv6 exam เฉลยข้อสอบ คำนวณ เน็ตเวิร์ก">
-          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'เฉลยข้อสอบ-TCPIP-อ่านง่าย.html')" title="คัดลอกลิงก์">
+        <!-- COLUMN 04: TCP/IP Protocol Suite (Modern Oceanic Cyan Block) -->
+        <article class="column-box-cyan" data-category="summary exam" data-tags="tcp ip tcpip network networking subnet subnetting ipv4 ipv6 exam fluxlab protocols transport routing dijkstra arp icmp sctp udp ch04 ch05 ch06 ch07 ch08 ch09 ch10 ch11 ch12 ch13 ch14 ch15 ch16 สรุป ติวสอบ ข้อสอบ เน็ตเวิร์ก โพรโทคอล">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'tcp-exam-prep/index.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
           <div class="big-num">04</div>
-          <h3 class="item-title">เฉลยข้อสอบ TCP/IP</h3>
-          <div class="item-sub-en">/ Computer Networks &amp; Protocols</div>
+          <h3 class="item-title">TCP/IP Protocol Suite</h3>
+          <div class="item-sub-en">/ สรุปเข้ม 13 บทเรียน (CH4–CH16) &amp; Labs</div>
 
           <ul class="item-list">
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สูตรคำนวณ Subnetting &amp; CIDR</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> IPv4 / IPv6 Address &amp; Usable IP</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> TCP/IP Protocol Layers</li>
-            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แสดงวิธีคิดข้อสอบทีละสเต็ป</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สรุปเข้ม 13 บทเรียน (Network &amp; Transport)</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> Interactive Simulators &amp; คำนวณสด</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> 2 Mindmaps สรุปครบจบในหน้าเดียว</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> แผนอ่านตามน้ำหนัก &amp; เฉลยข้อสอบละเอียด</li>
           </ul>
 
-          <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="item-action-link">
-            <span>เปิดดูเฉลย TCP/IP</span>
-            <i class="fa-solid fa-arrow-right"></i>
-          </a>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <a href="tcp-exam-prep/index.html" class="item-action-link">
+              <span>เปิดคู่มือติว TCP/IP (13 บท)</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="item-action-link" style="background: rgba(0,0,0,0.18); font-size: 0.78rem; padding: 6px 12px; opacity: 0.9;">
+              <span><i class="fa-solid fa-file-lines" style="margin-right: 5px;"></i> ดูเฉลยข้อสอบแบบย่อ</span>
+              <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.75rem;"></i>
+            </a>
+          </div>
         </article>
 
         <!-- COLUMN 05: ExamSync & Study Planner (Clean Minimal Block) -->
@@ -1281,8 +1366,8 @@
         </a>
 
         <!-- Thumbnail 4: TCP/IP -->
-        <a href="เฉลยข้อสอบ-TCPIP-อ่านง่าย.html" class="gallery-card-item">
-          <div class="gallery-meta-tag">· 04 <span>เฉลยข้อสอบ Network</span></div>
+        <a href="tcp-exam-prep/index.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 04 <span>คู่มือติว TCP/IP (13 บท)</span></div>
           <div class="gallery-art-frame art-canvas-2">
             <div class="inner-ring-sun"></div>
           </div>

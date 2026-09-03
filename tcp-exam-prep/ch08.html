@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8 · ARP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 8 · Network Layer</div>
+          <h1>ARP — Address Resolution Protocol</h1>
+          <div class="chead__en">Address Resolution Protocol</div>
+          <p class="chead__lede">IP address ใช้ส่งข้ามเครือข่ายได้ แต่ตอนวิ่งบนสายจริง ต้องใช้ <em>MAC address</em>
+             ARP คือสะพานเชื่อมสองโลกนี้ — “รู้ IP แล้ว ขอ MAC หน่อย”</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แยก logical address (IP) กับ physical address (MAC) ได้</li>
+              <li>อธิบายการแปลงที่อยู่แบบ static และ dynamic</li>
+              <li>บอกทุกฟิลด์ในแพ็กเก็ต ARP และการห่อลงใน Ethernet frame</li>
+              <li>ระบุได้ว่าใน 4 กรณี ต้อง ARP หา MAC ของ “ใคร”</li>
+              <li>อธิบาย proxy ARP และองค์ประกอบทั้ง 5 ของแพ็กเกจ ARP</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s81"><span class="tag">8-1</span> ทำไมต้องมีสองระดับที่อยู่</h2>
+          <div class="sec__rule"></div>
+
+          <p>การส่งแพ็กเก็ตต้องใช้ที่อยู่สองระดับเสมอ</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Logical address (IP)</th><th>Physical address (MAC)</th></tr></thead>
+              <tbody>
+                <tr><td>ชั้น</td><td>Network</td><td>Data link</td></tr>
+                <tr><td>ขนาด</td><td class="num">32 บิต (IPv4)</td><td class="num">48 บิต (Ethernet)</td></tr>
+                <tr><td>ตัวอย่าง</td><td class="num">130.23.43.20</td><td class="num">B2:34:55:10:22:10</td></tr>
+                <tr><td>ใครกำหนด</td><td>ผู้ดูแลเครือข่าย / DHCP</td><td>ผู้ผลิตการ์ดเครือข่าย (ติดมากับฮาร์ดแวร์)</td></tr>
+                <tr><td>เปลี่ยนเมื่อไร</td><td>เปลี่ยนเมื่อย้ายไปเครือข่ายอื่น</td><td>ไม่เปลี่ยน (ติดกับการ์ดตลอด)</td></tr>
+                <tr><td>ขอบเขต</td><td>ทั่วทั้งอินเทอร์เน็ต</td><td>เฉพาะภายในเครือข่ายเดียวกัน (ข้ามเราเตอร์ไม่ได้)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">ประโยคหลักของบทนี้</span>
+            <p>เมื่อโฮสต์มี IP datagram จะส่ง มันรู้ <strong>IP address ของผู้รับ</strong> แต่ datagram ต้องถูก
+               <strong>ห่อลงใน frame</strong> เพื่อวิ่งผ่านเครือข่ายจริง — ผู้ส่งจึงต้องรู้ <strong>MAC address ของผู้รับด้วย</strong>
+               ARP รับ IP address จากชั้น IP แล้วส่ง MAC address ที่ตรงกันกลับไปให้ชั้น data link</p>
+          </div>
+
+          <h3 id="mapping">การแปลงที่อยู่ทำได้สองแบบ</h3>
+          <ul>
+            <li><strong>Static mapping</strong> — ทำตารางจับคู่ IP ↔ MAC ไว้ล่วงหน้าในทุกเครื่อง
+                <br>ข้อเสีย: MAC เปลี่ยนได้ (เปลี่ยนการ์ด, ย้ายเครื่อง, เปลี่ยนโหมด NIC) จึงต้องคอยปรับตารางตลอด และการกระจายตารางใหม่ทำให้เกิดทราฟฟิกมาก</li>
+            <li><strong>Dynamic mapping</strong> — ถามหาสด ๆ ตอนต้องใช้ → <strong>นี่คือ ARP</strong>
+                <br>(โพรโทคอลคู่กันคือ RARP ที่ถามกลับด้าน “รู้ MAC แล้ว ขอ IP” ซึ่งปัจจุบันถูกแทนที่ด้วย BOOTP/DHCP)</li>
+          </ul>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s82"><span class="tag">8-2</span> การทำงานของ ARP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note">
+            <span class="note__k">Note (ออกสอบแน่)</span>
+            <p><strong>ARP request เป็น broadcast · ARP reply เป็น unicast</strong></p>
+          </div>
+
+          <p>เหตุผล: ตอนถาม ผู้ส่งยังไม่รู้ว่าใครคือเจ้าของ IP นั้น จึงต้องตะโกนถามทั้งวง
+             แต่ตอนตอบ ผู้ตอบรู้แล้วว่าใครถาม (เพราะ request มี sender hardware address ติดมาด้วย) จึงตอบกลับตรง ๆ ได้</p>
+
+          <!-- ============ LAB 1 : ARP animation ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">เดินขั้นตอน ARP ทีละก้าว</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="arpNext" type="button">▶ ขั้นถัดไป</button>
+                <button class="btn" id="arpReset" type="button">เริ่มใหม่</button>
+                <span class="mono" id="arpStepNo" style="color:var(--ink-faint);font-size:.8rem"></span>
+              </div>
+              <div class="stage">
+                <svg id="arpSvg" viewBox="0 0 700 300" width="700" role="img" aria-label="แอนิเมชันการทำงานของ ARP"></svg>
+              </div>
+              <div class="out" id="arpTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <h3 id="packet">รูปแบบแพ็กเก็ต ARP</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 280" width="700" role="img" aria-label="รูปแบบแพ็กเก็ต ARP">
+                <text class="mnsm" x="30" y="18">0</text>
+                <text class="mnsm" x="330" y="18">16</text>
+                <text class="mnsm" x="650" y="18">31</text>
+                <line x1="30" y1="24" x2="670" y2="24" class="st-rule"/>
+
+                <rect x="30" y="30" width="320" height="36" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="47" text-anchor="middle" fill="var(--accent-deep)">Hardware type (16)</text>
+                <text class="mnsm" x="190" y="61" text-anchor="middle">1 = Ethernet</text>
+                <rect x="350" y="30" width="320" height="36" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="47" text-anchor="middle" fill="var(--accent-deep)">Protocol type (16)</text>
+                <text class="mnsm" x="510" y="61" text-anchor="middle">0x0800 = IPv4</text>
+
+                <rect x="30" y="66" width="160" height="36" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="110" y="83" text-anchor="middle">Hardware len (8)</text>
+                <text class="mnsm" x="110" y="97" text-anchor="middle">6 (ไบต์)</text>
+                <rect x="190" y="66" width="160" height="36" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="270" y="83" text-anchor="middle">Protocol len (8)</text>
+                <text class="mnsm" x="270" y="97" text-anchor="middle">4 (ไบต์)</text>
+                <rect x="350" y="66" width="320" height="36" class="f-sigw st-sig"/>
+                <text class="mnsm" x="510" y="83" text-anchor="middle" fill="var(--signal)">Operation (16)</text>
+                <text class="mnsm" x="510" y="97" text-anchor="middle">1 = Request · 2 = Reply</text>
+
+                <rect x="30" y="102" width="640" height="32" class="f-surf st-ink"/>
+                <text class="mnsm" x="350" y="122" text-anchor="middle" font-weight="600">Sender hardware address (6 ไบต์สำหรับ Ethernet)</text>
+                <rect x="30" y="134" width="640" height="32" class="f-surf st-ink"/>
+                <text class="mnsm" x="350" y="154" text-anchor="middle" font-weight="600">Sender protocol address (4 ไบต์สำหรับ IPv4)</text>
+                <rect x="30" y="166" width="640" height="32" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="186" text-anchor="middle" fill="var(--signal)" font-weight="600">Target hardware address — ใน request เว้นเป็น 0 ทั้งหมด (นี่คือสิ่งที่กำลังถามหา)</text>
+                <rect x="30" y="198" width="640" height="32" class="f-surf st-ink"/>
+                <text class="mnsm" x="350" y="218" text-anchor="middle" font-weight="600">Target protocol address (4 ไบต์)</text>
+
+                <text class="sm" x="30" y="252">ขนาดรวมสำหรับ Ethernet + IPv4 = 2+2+1+1+2 + 6+4+6+4 = <tspan fill="var(--signal)" font-weight="600">28 ไบต์</tspan></text>
+                <text class="sm" x="30" y="272" fill="var(--ink-faint)">ฟิลด์ hardware/protocol length ทำให้ ARP ใช้กับเครือข่ายชนิดอื่นที่ที่อยู่ยาวไม่เท่ากันได้ด้วย</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 8.3</b>สังเกตว่า target hardware address เป็นช่องว่างใน request และถูกเติมใน reply</div>
+          </div>
+
+          <h3 id="encap">การห่อลงใน Ethernet frame</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 140" width="700" role="img" aria-label="ARP packet ห่อใน Ethernet frame">
+                <rect x="20" y="40" width="100" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="70" y="58" text-anchor="middle">Preamble</text>
+                <text class="mnsm" x="70" y="72" text-anchor="middle">+ SFD (8)</text>
+                <rect x="120" y="40" width="106" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="173" y="58" text-anchor="middle">Destination</text>
+                <text class="mnsm" x="173" y="72" text-anchor="middle">address (6)</text>
+                <rect x="226" y="40" width="100" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="276" y="58" text-anchor="middle">Source</text>
+                <text class="mnsm" x="276" y="72" text-anchor="middle">address (6)</text>
+                <rect x="326" y="40" width="90" height="40" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="371" y="58" text-anchor="middle" fill="var(--signal)">Type (2)</text>
+                <text class="mnsm" x="371" y="72" text-anchor="middle" fill="var(--signal)">0x0806</text>
+                <rect x="416" y="40" width="180" height="40" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="506" y="64" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">ARP packet (28 ไบต์)</text>
+                <rect x="596" y="40" width="84" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="638" y="64" text-anchor="middle">CRC (4)</text>
+
+                <text class="sm" x="20" y="108" fill="var(--signal)">Type = 0x0806 บอกให้ผู้รับรู้ว่าข้อมูลข้างในเป็น ARP ไม่ใช่ IP (IP ใช้ 0x0800)</text>
+                <text class="sm" x="20" y="128">ในกรณี request ช่อง Destination address ของ frame = <tspan class="mn">FF:FF:FF:FF:FF:FF</tspan> (broadcast)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 8.4</b>ARP ไม่ถูกห่อใน IP datagram — มันนั่งอยู่ในเฟรมโดยตรง (จึงข้ามเราเตอร์ไม่ได้)</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 8.1</span> สร้างแพ็กเก็ต request และ reply</div>
+            <div class="calc__body">
+              <p>โฮสต์ A: IP 130.23.43.20, MAC B2:34:55:10:22:10<br>
+                 โฮสต์ B: IP 130.23.43.25, MAC A4:6E:F4:59:83:AB<br>
+                 ทั้งคู่อยู่บนเครือข่าย Ethernet เดียวกัน</p>
+
+              <h4 style="margin-top:16px">ARP Request (A → ทุกคน)</h4>
+              <div class="eq">Hardware type      : 0x0001        (Ethernet)
+Protocol type      : 0x0800        (IPv4)
+Hardware length    : 0x06          Protocol length : 0x04
+Operation          : <span class="hi">0x0001</span>        (Request)
+Sender HW address  : B2:34:55:10:22:10
+Sender IP address  : 130.23.43.20  → 0x82 17 2B 14
+Target HW address  : <span class="hi">00:00:00:00:00:00</span>   ← ช่องว่างที่กำลังถามหา
+Target IP address  : 130.23.43.25  → 0x82 17 2B 19
+
+ห่อในเฟรม :  destination = <span class="hi">FF:FF:FF:FF:FF:FF</span>   (broadcast)
+             source      = B2:34:55:10:22:10
+             type        = 0x0806</div>
+
+              <h4 style="margin-top:16px">ARP Reply (B → A เท่านั้น)</h4>
+              <div class="eq">Operation          : <span class="hi">0x0002</span>        (Reply)
+Sender HW address  : <span class="ok">A4:6E:F4:59:83:AB</span>   ← คำตอบที่ A ต้องการ
+Sender IP address  : 130.23.43.25
+Target HW address  : B2:34:55:10:22:10
+Target IP address  : 130.23.43.20
+
+ห่อในเฟรม :  destination = <span class="ok">B2:34:55:10:22:10</span>   (unicast ตรงถึง A)
+             source      = A4:6E:F4:59:83:AB
+             type        = 0x0806</div>
+              <div class="ans"><b>สังเกต:</b> ในข้อความ reply บทบาทของ sender/target สลับกันแล้ว — ผู้ตอบกลายเป็น sender</div>
+            </div>
+          </div>
+
+          <h3 id="fourcases">สี่กรณีของการใช้ ARP — “ARP หา MAC ของใคร”</h3>
+          <p>นี่คือจุดที่นักศึกษาพลาดบ่อยที่สุด กฎเดียวที่ต้องจำคือ
+             <strong>ARP หา MAC ของ next hop เสมอ ไม่ใช่ของปลายทางสุดท้าย</strong></p>
+
+          <!-- ============ LAB 2 : four cases ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">สี่กรณีของ ARP — เลือกสถานการณ์แล้วดูว่าถามหา MAC ของใคร</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกกรณี">
+                  <button class="pill" data-case="0" type="button" aria-pressed="true">กรณี 1</button>
+                  <button class="pill" data-case="1" type="button" aria-pressed="false">กรณี 2</button>
+                  <button class="pill" data-case="2" type="button" aria-pressed="false">กรณี 3</button>
+                  <button class="pill" data-case="3" type="button" aria-pressed="false">กรณี 4</button>
+                </div>
+              </div>
+              <div class="stage">
+                <svg id="fcSvg" viewBox="0 0 700 210" width="700" role="img" aria-label="สี่กรณีของการใช้ ARP"></svg>
+              </div>
+              <div class="out" id="fcTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">กรณี</th><th>ผู้ส่ง</th><th>ปลายทางสุดท้าย</th><th>Target protocol address ในแพ็กเก็ต ARP</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1</td><td>โฮสต์</td><td>โฮสต์อื่นในเครือข่ายเดียวกัน</td><td><strong>IP ของโฮสต์ปลายทางเอง</strong></td></tr>
+                <tr><td class="num">2</td><td>โฮสต์</td><td>โฮสต์ในเครือข่ายอื่น</td><td><strong>IP ของเราเตอร์ (default gateway)</strong></td></tr>
+                <tr><td class="num">3</td><td>เราเตอร์</td><td>โฮสต์ในเครือข่ายอื่น</td><td><strong>IP ของเราเตอร์ตัวถัดไป</strong></td></tr>
+                <tr><td class="num">4</td><td>เราเตอร์</td><td>โฮสต์ในเครือข่ายเดียวกับตน</td><td><strong>IP ของโฮสต์ปลายทางเอง</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">จุดที่มักเข้าใจผิด</span>
+            <p>ตลอดเส้นทาง <strong>IP address ต้นทาง/ปลายทางในเฮดเดอร์ IP ไม่เปลี่ยนเลย</strong>
+               แต่ <strong>MAC address ต้นทาง/ปลายทางในเฟรมเปลี่ยนทุกฮอป</strong>
+               เพราะเฟรมถูกแกะทิ้งและสร้างใหม่ที่เราเตอร์ทุกตัว</p>
+          </div>
+
+          <h3 id="proxy">Proxy ARP</h3>
+          <p><strong>Proxy ARP</strong> คือการที่เราเตอร์ <strong>ตอบ ARP request แทนกลุ่มโฮสต์ที่อยู่ข้างหลังมัน</strong>
+             โดยตอบด้วย MAC ของตัวเราเตอร์เอง จากนั้นจึงรับหน้าที่ส่งต่อไปให้โฮสต์จริงอีกทอด</p>
+          <p>ประโยชน์คือ <strong>สร้างเอฟเฟกต์เหมือนการทำ subnetting</strong> โดยที่โฮสต์ในวงเดิมไม่ต้องรู้เรื่องเลย —
+             โฮสต์ยังคิดว่าทุกคนอยู่วงเดียวกัน แต่จริง ๆ มีเราเตอร์คั่นอยู่ตรงกลาง</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="proxy ARP">
+                <defs><marker id="a8p" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/></marker></defs>
+                <circle cx="60" cy="70" r="18" class="f-accw st-acc"/><text class="mnsm" x="60" y="74" text-anchor="middle">A</text>
+                <line x1="40" y1="118" x2="400" y2="118" class="st-rule" stroke-width="3"/>
+                <line x1="60" y1="88" x2="60" y2="118" class="st-rule"/>
+                <line x1="180" y1="88" x2="180" y2="118" class="st-rule"/>
+                <circle cx="180" cy="70" r="18" class="f-accw st-acc"/><text class="mnsm" x="180" y="74" text-anchor="middle">B</text>
+                <text class="mnsm" x="110" y="140" fill="var(--ink-faint)">เครือข่ายเดิม (โฮสต์คิดว่าทุกคนอยู่วงนี้)</text>
+
+                <rect x="330" y="94" width="66" height="48" rx="5" class="f-sigw st-sig" stroke-width="1.5"/>
+                <text class="mnsm" x="363" y="114" text-anchor="middle" fill="var(--signal)" font-weight="600">Proxy</text>
+                <text class="mnsm" x="363" y="130" text-anchor="middle">ARP router</text>
+
+                <line x1="400" y1="118" x2="670" y2="118" class="st-acc" stroke-width="3"/>
+                <circle cx="470" cy="70" r="18" class="f-accw st-acc"/><text class="mnsm" x="470" y="74" text-anchor="middle">C</text>
+                <circle cx="590" cy="70" r="18" class="f-accw st-acc"/><text class="mnsm" x="590" y="74" text-anchor="middle">D</text>
+                <line x1="470" y1="88" x2="470" y2="118" class="st-rule"/>
+                <line x1="590" y1="88" x2="590" y2="118" class="st-rule"/>
+                <text class="mnsm" x="530" y="140" fill="var(--ink-faint)">เครือข่ายที่ถูกซ่อนไว้ข้างหลัง</text>
+
+                <path d="M78 60 L318 100" class="st-sig" stroke-dasharray="4 3" marker-end="url(#a8p)"/>
+                <text class="mnsm" x="190" y="52" fill="var(--signal)">1. A ถามหา MAC ของ C (broadcast)</text>
+                <text class="mnsm" x="30" y="176" fill="var(--accent-deep)">2. เราเตอร์ตอบแทน C ด้วย MAC ของตัวเราเตอร์เอง →  3. A ส่งเฟรมมาที่เราเตอร์ →  4. เราเตอร์ส่งต่อให้ C</text>
+                <text class="mnsm" x="30" y="194" fill="var(--ink-faint)">A ไม่เคยรู้เลยว่าตัวเองไม่ได้อยู่วงเดียวกับ C</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 8.7</b>Proxy ARP: เราเตอร์ “แอบตอบแทน” เพื่อสร้างเอฟเฟกต์ subnetting โดยไม่ต้องแก้ค่าที่โฮสต์</div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s83"><span class="tag">8-3</span> ATMARP</h2>
+          <div class="sec__rule"></div>
+
+          <p>เมื่อเครือข่ายข้างล่างเป็น <strong>ATM WAN</strong> เราต้องหาที่อยู่ทางกายภาพของ
+             <strong>exiting-point router</strong> จาก IP address ของมัน ซึ่งเป็นงานเดียวกับที่ ARP ทำบน LAN</p>
+
+          <div class="note note--warn">
+            <span class="note__k">ความต่างสำคัญ</span>
+            <p><strong>LAN เป็นเครือข่ายแบบ broadcast</strong> ARP จึงตะโกนถามทั้งวงได้<br>
+               <strong>ATM ไม่ใช่เครือข่ายแบบ broadcast</strong> — ตะโกนถามไม่ได้
+               จึงต้องใช้วิธีอื่นแทน</p>
+          </div>
+
+          <h3 id="atmarpops">สามวิธีทำงานของ ATMARP</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>สถานการณ์</th><th>ข้อความที่ใช้</th><th>อธิบาย</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>PVC</strong><br>(Permanent Virtual Circuit — วงจรถูกตั้งไว้ถาวรโดยผู้ดูแล)</td>
+                  <td class="num">Inverse Request<br>Inverse Reply</td>
+                  <td>วงจรมีอยู่แล้ว แต่ปลายทั้งสองยังไม่รู้ IP address ของกันและกัน
+                      จึงส่ง <strong>inverse request</strong> ไปตามวงจร แล้วอีกฝั่งตอบ <strong>inverse reply</strong>
+                      พร้อม IP address ของตน</td>
+                </tr>
+                <tr>
+                  <td><strong>SVC</strong><br>(Switched Virtual Circuit — ต้องตั้งวงจรใหม่ทุกครั้ง)</td>
+                  <td class="num">Request<br>Reply / NACK</td>
+                  <td>เราเตอร์ทางเข้าถาม <strong>ATMARP server</strong> ด้วยข้อความ request
+                      เซิร์ฟเวอร์ค้นตารางแล้วตอบ <strong>reply</strong> (ถ้าเจอ) หรือ <strong>NACK</strong> (ถ้าไม่เจอ)</td>
+                </tr>
+                <tr>
+                  <td><strong>สร้างตารางของเซิร์ฟเวอร์</strong></td>
+                  <td class="num">Inverse Request<br>Inverse Reply</td>
+                  <td>เมื่อมีเราเตอร์ตัวใหม่ต่อเข้ามา เซิร์ฟเวอร์ส่ง inverse request ไปถาม
+                      เราเตอร์ตอบด้วย inverse reply เซิร์ฟเวอร์จึงเติมข้อมูลลงตารางได้เอง</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">LIS — Logical IP Subnet</span>
+            <p>LIS ทำให้แบ่งเครือข่าย ATM หนึ่งวงออกเป็น <strong>ซับเน็ตเชิงตรรกะหลายวง</strong> ได้
+               โดยเครื่องในซับเน็ตเดียวกันคุยกันตรง ๆ ผ่าน ATM ส่วนการคุยข้ามซับเน็ตต้องผ่านเราเตอร์
+               <br><strong>ข้อกำหนด: ต้องมี ATMARP server แยกหนึ่งตัวต่อหนึ่งซับเน็ต</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s84"><span class="tag">8-4</span> แพ็กเกจซอฟต์แวร์ ARP</h2>
+          <div class="sec__rule"></div>
+
+          <p>แพ็กเกจ ARP ประกอบด้วย <strong>5 ส่วน</strong></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="ส่วนประกอบของแพ็กเกจ ARP">
+                <defs><marker id="a8s" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent)"/></marker></defs>
+                <rect x="240" y="14" width="220" height="30" rx="4" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="350" y="34" text-anchor="middle">ชั้น IP</text>
+
+                <rect x="70" y="70" width="150" height="46" rx="4" class="f-accw st-acc"/>
+                <text class="mnsm" x="145" y="90" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Output module</text>
+                <text class="mnsm" x="145" y="106" text-anchor="middle">รับ IP datagram มาหา MAC</text>
+
+                <rect x="480" y="70" width="150" height="46" rx="4" class="f-accw st-acc"/>
+                <text class="mnsm" x="555" y="90" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Input module</text>
+                <text class="mnsm" x="555" y="106" text-anchor="middle">รับแพ็กเก็ต ARP ที่เข้ามา</text>
+
+                <rect x="240" y="98" width="220" height="70" rx="4" class="f-sigw st-sig" stroke-width="1.5"/>
+                <text class="mnsm" x="350" y="120" text-anchor="middle" fill="var(--signal)" font-weight="600">Cache table</text>
+                <text class="mnsm" x="350" y="138" text-anchor="middle">สถานะ: FREE / PENDING / RESOLVED</text>
+                <text class="mnsm" x="350" y="154" text-anchor="middle">เก็บคู่ IP ↔ MAC ที่เคยถามไว้แล้ว</text>
+
+                <rect x="70" y="142" width="150" height="40" rx="4" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="145" y="166" text-anchor="middle">Queues (แพ็กเก็ตรอ MAC)</text>
+
+                <rect x="240" y="188" width="220" height="46" rx="4" class="f-accw st-acc"/>
+                <text class="mnsm" x="350" y="208" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Cache-control module</text>
+                <text class="mnsm" x="350" y="224" text-anchor="middle">ลดเวลานับถอยหลัง ลบรายการหมดอายุ นับ attempts</text>
+
+                <path d="M310 44 L200 68" class="st-acc" marker-end="url(#a8s)"/>
+                <path d="M222 94 L236 110" class="st-acc" marker-end="url(#a8s)"/>
+                <path d="M478 94 L464 110" class="st-acc" marker-end="url(#a8s)"/>
+                <path d="M222 158 L236 148" class="st-rule"/>
+                <path d="M350 168 L350 184" class="st-sig" stroke-dasharray="3 3"/>
+                <path d="M390 44 L500 68" class="st-acc" marker-end="url(#a8s)"/>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 8.13</b>ห้าส่วน: cache table, queues, output module, input module, cache-control module</div>
+          </div>
+
+          <h3 id="cache">Cache table — ฟิลด์ที่ต้องรู้จัก</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ฟิลด์</th><th>ความหมาย</th></tr></thead>
+              <tbody>
+                <tr><td class="num">State</td><td><strong>FREE</strong> = ช่องว่างใช้ได้ · <strong>PENDING</strong> = ส่ง request ไปแล้ว รอคำตอบ · <strong>RESOLVED</strong> = ได้ MAC แล้ว</td></tr>
+                <tr><td class="num">Hardware / Protocol type</td><td>ชนิดของเครือข่ายและโพรโทคอล</td></tr>
+                <tr><td class="num">Interface number</td><td>เราเตอร์มีหลายอินเทอร์เฟซ ต้องระบุว่าใช้อันไหน</td></tr>
+                <tr><td class="num">Queue number</td><td>เลขคิวที่เก็บแพ็กเก็ตซึ่งกำลังรอ MAC ของปลายทางนี้</td></tr>
+                <tr><td class="num">Attempts</td><td>ส่ง request ไปแล้วกี่ครั้ง (ใช้กับสถานะ PENDING) ถ้าเกินค่าสูงสุด → เปลี่ยนเป็น FREE</td></tr>
+                <tr><td class="num">Time-out</td><td>เวลาที่รายการ RESOLVED จะยังใช้ได้ (วินาที) ถ้าถึง 0 → เปลี่ยนเป็น FREE</td></tr>
+                <tr><td class="num">Hardware / Protocol address</td><td>คู่ MAC ↔ IP ที่จับคู่กันได้แล้ว</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="modules">หน้าที่ของแต่ละโมดูล</h3>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Output module</span> เมื่อ IP ส่ง datagram ลงมา</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ค้น cache table ด้วย IP ปลายทาง</li>
+                <li>ถ้าเจอสถานะ <strong>RESOLVED</strong> → หยิบ MAC ออกมา ส่ง datagram + MAC ให้ชั้น data link ทันที (ตารางไม่เปลี่ยน)</li>
+                <li>ถ้าเจอสถานะ <strong>PENDING</strong> → เอาแพ็กเก็ตเข้าคิวเดิม รอคำตอบ</li>
+                <li>ถ้า <strong>ไม่เจอ</strong> → เพิ่มรายการใหม่สถานะ PENDING, attempts = 1, สร้างคิวใหม่, เอาแพ็กเก็ตเข้าคิว, แล้วส่ง ARP request ออกไป</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Input module</span> เมื่อมีแพ็กเก็ต ARP เข้ามา</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ค้น cache ด้วย sender protocol address ถ้าเจอ → อัปเดต MAC (เผื่อเปลี่ยน) และรีเซ็ต time-out</li>
+                <li>ถ้ารายการนั้นเคยเป็น <strong>PENDING</strong> → เปลี่ยนเป็น <strong>RESOLVED</strong>, ตั้ง time-out (เช่น 900 วินาที),
+                    แล้วดึงแพ็กเก็ตในคิวนั้นออกมาส่งให้ชั้น data link ทีละก้อน</li>
+                <li>ถ้าแพ็กเก็ตที่เข้ามาเป็น <strong>request</strong> และ target IP ตรงกับของเราเอง → สร้าง <strong>reply</strong> ส่งกลับแบบ unicast</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Cache-control module</span> ทำงานเป็นรอบ ๆ (เช่นทุก 60 วินาที)</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>รายการ <strong>RESOLVED</strong> → ลดค่า time-out ลงตามเวลาที่ผ่านไป ถ้าถึง 0 → เปลี่ยนเป็น FREE</li>
+                <li>รายการ <strong>PENDING</strong> → เพิ่ม attempts ขึ้น 1 แล้วส่ง request ซ้ำ<br>
+                    ถ้า attempts เกินค่าสูงสุด → เปลี่ยนเป็น FREE, ลบคิวทิ้ง, และ
+                    <strong>ส่งข้อความ ICMP ไปแจ้งต้นทางเดิม</strong> ว่าส่งไม่ถึง (บทที่ 9)</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 8.2 – 8.5</span> ลำดับเหตุการณ์ในตาราง cache</div>
+            <div class="calc__body">
+              <div class="tbl-wrap" style="margin-top:0">
+                <table>
+                  <thead><tr><th class="num">เวลา</th><th>เหตุการณ์</th><th>ผลต่อ cache table</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">t = 0</td>
+                        <td>Output module ได้ datagram ปลายทาง 114.5.7.89</td>
+                        <td>พบรายการสถานะ <strong>R</strong> → ดึง MAC 457342ACAE32 ส่งลงชั้น data link ทันที · <em>ตารางไม่เปลี่ยน</em></td></tr>
+                    <tr><td class="num">t = 20 s</td>
+                        <td>Output module ได้ datagram ปลายทาง 116.1.7.22</td>
+                        <td>ไม่พบในตาราง → เพิ่มรายการ <strong>PENDING</strong>, attempts = 1, สร้างคิวใหม่, ใส่แพ็กเก็ตลงคิว, ส่ง ARP request</td></tr>
+                    <tr><td class="num">t = 35 s</td>
+                        <td>Input module ได้แพ็กเก็ต ARP ที่ target IP = 188.11.8.71</td>
+                        <td>พบรายการ → เปลี่ยนสถานะเป็น <strong>RESOLVED</strong>, ตั้ง time-out = 900, เติม MAC E34573242ACA, แล้วส่งทุกแพ็กเก็ตในคิว 18 ออกไป</td></tr>
+                    <tr><td class="num">t = 60 s</td>
+                        <td>Cache-control module ทำงานรอบใหม่</td>
+                        <td>ลด time-out ของรายการ RESOLVED · รายการที่ time-out = 0 → เปลี่ยนเป็น <strong>FREE</strong> ·
+                            รายการ PENDING เพิ่ม attempts · รายการ 201.11.56.7 attempts เกินสูงสุด → เป็น FREE, ลบคิว, ส่ง ICMP กลับต้นทาง</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>ARP แปลงอะไรเป็นอะไร</td><td>IP address (logical) → MAC address (physical)</td></tr>
+                <tr><td>Request ส่งแบบไหน</td><td>Broadcast (frame dest = FF:FF:FF:FF:FF:FF)</td></tr>
+                <tr><td>Reply ส่งแบบไหน</td><td>Unicast</td></tr>
+                <tr><td>ขนาดแพ็กเก็ต ARP (Ethernet + IPv4)</td><td>28 ไบต์</td></tr>
+                <tr><td>Ethernet type ของ ARP</td><td>0x0806 (IP ใช้ 0x0800)</td></tr>
+                <tr><td>Operation code</td><td>1 = request · 2 = reply</td></tr>
+                <tr><td>ช่องไหนว่างใน request</td><td>Target hardware address (เป็น 0 ทั้งหมด)</td></tr>
+                <tr><td>ARP หา MAC ของใคร</td><td>ของ next hop เสมอ ไม่ใช่ปลายทางสุดท้าย</td></tr>
+                <tr><td>Proxy ARP ทำอะไร</td><td>เราเตอร์ตอบแทนโฮสต์กลุ่มหนึ่ง สร้างเอฟเฟกต์ subnetting</td></tr>
+                <tr><td>สถานะใน cache table</td><td>FREE · PENDING · RESOLVED</td></tr>
+                <tr><td>ATMARP บน PVC ใช้ข้อความอะไร</td><td>Inverse request / inverse reply</td></tr>
+                <tr><td>ATMARP บน SVC ใช้ข้อความอะไร</td><td>Request / reply หรือ NACK ผ่าน ATMARP server</td></tr>
+                <tr><td>LIS ต้องมีเซิร์ฟเวอร์กี่ตัว</td><td>หนึ่งตัวต่อหนึ่งซับเน็ต</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, attrs, text) {
+  var e = document.createElementNS(NS, t);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/* ---------------- Lab 01 : ARP step animation ---------------- */
+(function () {
+  var HOSTS = [
+    { n: 'A', ip: '141.23.56.21', mac: 'B2:34:55:10:22:10', x: 90 },
+    { n: 'B', ip: '141.23.56.22', mac: '5E:11:C4:03:9A:01', x: 260 },
+    { n: 'C', ip: '141.23.56.71', mac: '11:0A:8B:65:22:F0', x: 430 },
+    { n: 'D', ip: '141.23.56.23', mac: 'A4:6E:F4:59:83:AB', x: 600 }
+  ];
+  var TARGET = '141.23.56.23';
+  var svg = document.getElementById('arpSvg');
+  var txt = document.getElementById('arpTxt');
+  var no = document.getElementById('arpStepNo');
+  var step = 0, MAX = 5;
+
+  var STEPS = [
+    { t: 'เริ่มต้น',
+      d: 'โฮสต์ A มี IP datagram จะส่งให้ <b>' + TARGET + '</b> · A รู้ IP ปลายทาง แต่ยังไม่รู้ MAC จึงยังห่อเป็นเฟรมไม่ได้ · ค้น ARP cache แล้วไม่พบ' },
+    { t: 'A ส่ง ARP Request แบบ Broadcast',
+      d: 'A สร้างแพ็กเก็ต ARP: operation = 1 (request), target protocol address = ' + TARGET + ', target hardware address = 00:00:00:00:00:00 · ห่อในเฟรมที่ destination = <b>FF:FF:FF:FF:FF:FF</b> type = 0x0806' },
+    { t: 'ทุกเครื่องในวงรับเฟรมนี้',
+      d: 'เพราะเป็น broadcast การ์ดเครือข่ายของทุกเครื่องจึงรับขึ้นมาประมวลผล แล้วส่งต่อให้โมดูล ARP' },
+    { t: 'แต่ละเครื่องเทียบ target IP กับของตัวเอง',
+      d: 'B (141.23.56.22) ✗ ไม่ใช่ → ทิ้ง · C (141.23.56.71) ✗ ไม่ใช่ → ทิ้ง · <b>D (141.23.56.23) ✓ ตรง</b> → เตรียมตอบ' },
+    { t: 'D ส่ง ARP Reply แบบ Unicast',
+      d: 'D สลับบทบาท: operation = 2 (reply), sender hardware address = <b>A4:6E:F4:59:83:AB</b> · ห่อในเฟรมที่ destination = B2:34:55:10:22:10 (ตรงถึง A เท่านั้น) เพราะ D รู้ MAC ของ A จาก request ที่ได้รับ' },
+    { t: 'A บันทึกลง cache แล้วส่ง datagram จริง',
+      d: 'A เพิ่มรายการ ' + TARGET + ' ↔ A4:6E:F4:59:83:AB สถานะ RESOLVED (time-out ~900 วินาที) แล้วห่อ IP datagram ลงเฟรมส่งตรงไปยัง D · ครั้งต่อไปที่ส่งหา D จะไม่ต้อง ARP อีก' }
+  ];
+
+  function draw() {
+    svg.innerHTML = '';
+    /* bus */
+    svg.appendChild(svgEl('line', { x1: 40, y1: 200, x2: 660, y2: 200, stroke: 'var(--rule-strong)', 'stroke-width': 4 }));
+    svg.appendChild(svgEl('text', { x: 40, y: 224, class: 'mnsm', fill: 'var(--ink-faint)' }, 'Ethernet LAN — 141.23.56.0/24'));
+
+    HOSTS.forEach(function (h, i) {
+      var isA = i === 0, isD = i === 3;
+      var active =
+        (step >= 2 && !isA) ||           /* receiving */
+        (step >= 1 && isA);
+      var matched = step >= 3 && isD;
+      var dropped = step >= 3 && !isA && !isD;
+
+      svg.appendChild(svgEl('line', { x1: h.x, y1: 148, x2: h.x, y2: 200, stroke: 'var(--rule-strong)' }));
+      svg.appendChild(svgEl('rect', {
+        x: h.x - 44, y: 96, width: 88, height: 52, rx: 5,
+        fill: matched ? 'var(--ok-wash)' : dropped ? 'var(--surface-2)' : isA ? 'var(--accent-wash)' : 'var(--surface)',
+        stroke: matched ? 'var(--ok)' : dropped ? 'var(--rule)' : isA ? 'var(--accent)' : 'var(--rule-strong)',
+        'stroke-width': matched || isA ? 1.6 : 1,
+        opacity: dropped ? 0.55 : 1
+      }));
+      svg.appendChild(svgEl('text', { x: h.x, y: 114, 'text-anchor': 'middle', class: 'mn', 'font-weight': 600 }, h.n));
+      svg.appendChild(svgEl('text', { x: h.x, y: 128, 'text-anchor': 'middle', class: 'mnsm' }, h.ip));
+      svg.appendChild(svgEl('text', { x: h.x, y: 141, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, h.mac.slice(-8)));
+
+      if (step >= 3 && !isA) {
+        svg.appendChild(svgEl('text', {
+          x: h.x, y: 88, 'text-anchor': 'middle', class: 'mnsm',
+          fill: isD ? 'var(--ok)' : 'var(--err)'
+        }, isD ? '✓ IP ตรงกับของฉัน' : '✗ ไม่ใช่ฉัน — ทิ้ง'));
+      }
+    });
+
+    /* frames */
+    if (step === 1 || step === 2 || step === 3) {
+      var y = 254;
+      svg.appendChild(svgEl('rect', { x: 40, y: y - 22, width: 620, height: 34, rx: 3, fill: 'var(--signal-wash)', stroke: 'var(--signal)' }));
+      svg.appendChild(svgEl('text', { x: 52, y: y, class: 'mnsm', fill: 'var(--signal)' },
+        'REQUEST  dest=FF:FF:FF:FF:FF:FF   src=B2:34:55:10:22:10   type=0806   op=1   target IP=' + TARGET + '   target MAC=00:00:00:00:00:00'));
+      /* broadcast arrows */
+      HOSTS.slice(1).forEach(function (h) {
+        svg.appendChild(svgEl('path', {
+          d: 'M' + HOSTS[0].x + ' 200 L' + h.x + ' 200',
+          stroke: 'var(--signal)', fill: 'none', 'stroke-width': 2, 'stroke-dasharray': '5 4'
+        }));
+      });
+      svg.appendChild(svgEl('text', { x: 350, y: 190, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, 'BROADCAST — ทุกเครื่องได้รับ'));
+    }
+    if (step >= 4) {
+      var y2 = 254;
+      svg.appendChild(svgEl('rect', { x: 40, y: y2 - 22, width: 620, height: 34, rx: 3, fill: 'var(--ok-wash)', stroke: 'var(--ok)' }));
+      svg.appendChild(svgEl('text', { x: 52, y: y2, class: 'mnsm', fill: 'var(--ok)' },
+        'REPLY   dest=B2:34:55:10:22:10   src=A4:6E:F4:59:83:AB   type=0806   op=2   sender MAC=A4:6E:F4:59:83:AB'));
+      svg.appendChild(svgEl('path', {
+        d: 'M' + HOSTS[3].x + ' 200 L' + HOSTS[0].x + ' 200',
+        stroke: 'var(--ok)', fill: 'none', 'stroke-width': 2.5
+      }));
+      svg.appendChild(svgEl('text', { x: 350, y: 190, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ok)' }, 'UNICAST — ส่งตรงถึง A เท่านั้น'));
+    }
+    if (step === 5) {
+      svg.appendChild(svgEl('rect', { x: 200, y: 22, width: 300, height: 52, rx: 4, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+      svg.appendChild(svgEl('text', { x: 350, y: 40, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--accent-deep)', 'font-weight': 600 }, 'ARP cache ของ A'));
+      svg.appendChild(svgEl('text', { x: 350, y: 56, 'text-anchor': 'middle', class: 'mnsm' }, TARGET + '  ↔  A4:6E:F4:59:83:AB'));
+      svg.appendChild(svgEl('text', { x: 350, y: 69, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ok)' }, 'RESOLVED · time-out 900 s'));
+    }
+
+    var s = STEPS[step];
+    txt.innerHTML = '<div class="row"><span class="k">ขั้นที่ ' + step + '</span><span class="v hi">' + s.t + '</span></div>' +
+      '<div class="row"><span class="k">รายละเอียด</span><span class="v">' + s.d + '</span></div>';
+    no.textContent = 'ขั้นที่ ' + step + ' จาก ' + MAX;
+    document.getElementById('arpNext').textContent = step >= MAX ? '↻ เริ่มใหม่' : '▶ ขั้นถัดไป';
+  }
+
+  document.getElementById('arpNext').addEventListener('click', function () {
+    step = step >= MAX ? 0 : step + 1; draw();
+  });
+  document.getElementById('arpReset').addEventListener('click', function () { step = 0; draw(); });
+  draw();
+})();
+
+/* ---------------- Lab 02 : four cases ---------------- */
+(function () {
+  var CASES = [
+    {
+      title: 'กรณี 1 — โฮสต์ ส่งถึง โฮสต์ในเครือข่ายเดียวกัน',
+      sender: 'โฮสต์ A (130.5.1.10)',
+      finalDest: 'โฮสต์ B (130.5.1.25) — วงเดียวกัน',
+      arpTarget: '130.5.1.25',
+      note: 'ปลายทางอยู่วงเดียวกัน (direct delivery) จึง ARP หา MAC ของ B โดยตรง',
+      hops: [{ l: 'A', k: 'host' }, { l: 'B', k: 'host', hit: true }]
+    },
+    {
+      title: 'กรณี 2 — โฮสต์ ส่งถึง โฮสต์ในเครือข่ายอื่น',
+      sender: 'โฮสต์ A (130.5.1.10)',
+      finalDest: 'โฮสต์ Z (200.9.4.7) — คนละวง',
+      arpTarget: '130.5.1.1  (IP ของเราเตอร์ R1 ด้านที่ติดกับ A)',
+      note: 'A ส่งถึง Z ตรง ๆ ไม่ได้ ต้องส่งให้เราเตอร์ก่อน จึง ARP หา MAC ของ <b>เราเตอร์</b> ไม่ใช่ของ Z',
+      hops: [{ l: 'A', k: 'host' }, { l: 'R1', k: 'rt', hit: true }, { l: 'R2', k: 'rt' }, { l: 'Z', k: 'host' }]
+    },
+    {
+      title: 'กรณี 3 — เราเตอร์ ส่งถึง โฮสต์ในเครือข่ายอื่น',
+      sender: 'เราเตอร์ R1',
+      finalDest: 'โฮสต์ Z (200.9.4.7) — ยังต้องผ่านเราเตอร์อีกตัว',
+      arpTarget: 'IP ของเราเตอร์ R2 (next hop จากตารางเราต์)',
+      note: 'R1 เปิดตารางเราต์แล้วได้ next-hop เป็น R2 จึง ARP หา MAC ของ R2',
+      hops: [{ l: 'A', k: 'host' }, { l: 'R1', k: 'rt' }, { l: 'R2', k: 'rt', hit: true }, { l: 'Z', k: 'host' }]
+    },
+    {
+      title: 'กรณี 4 — เราเตอร์ ส่งถึง โฮสต์ในเครือข่ายเดียวกับตน',
+      sender: 'เราเตอร์ R2',
+      finalDest: 'โฮสต์ Z (200.9.4.7) — อยู่วงเดียวกับ R2',
+      arpTarget: '200.9.4.7  (IP ของ Z เอง)',
+      note: 'นี่คือฮอปสุดท้ายของการเดินทาง เป็น direct delivery จึง ARP หา MAC ของปลายทางจริง',
+      hops: [{ l: 'A', k: 'host' }, { l: 'R1', k: 'rt' }, { l: 'R2', k: 'rt' }, { l: 'Z', k: 'host', hit: true }]
+    }
+  ];
+  var svg = document.getElementById('fcSvg');
+  var txt = document.getElementById('fcTxt');
+  var cur = 0;
+
+  function draw() {
+    var c = CASES[cur];
+    svg.innerHTML = '';
+    var n = c.hops.length;
+    var gap = 620 / n;
+    /* find sender index: first hop is always the ultimate origin; sender is the node just before the hit */
+    var hitIdx = c.hops.findIndex(function (h) { return h.hit; });
+    var senderIdx = Math.max(0, hitIdx - 1);
+
+    c.hops.forEach(function (h, i) {
+      var x = 60 + gap * i;
+      var isRt = h.k === 'rt';
+      var isSender = i === senderIdx;
+      svg.appendChild(svgEl(isRt ? 'rect' : 'circle', isRt
+        ? { x: x - 24, y: 76, width: 48, height: 44, rx: 5, fill: h.hit ? 'var(--ok-wash)' : isSender ? 'var(--accent-wash)' : 'var(--surface)', stroke: h.hit ? 'var(--ok)' : isSender ? 'var(--accent)' : 'var(--rule-strong)', 'stroke-width': (h.hit || isSender) ? 1.8 : 1 }
+        : { cx: x, cy: 98, r: 22, fill: h.hit ? 'var(--ok-wash)' : isSender ? 'var(--accent-wash)' : 'var(--surface)', stroke: h.hit ? 'var(--ok)' : isSender ? 'var(--accent)' : 'var(--rule-strong)', 'stroke-width': (h.hit || isSender) ? 1.8 : 1 }));
+      svg.appendChild(svgEl('text', { x: x, y: 103, 'text-anchor': 'middle', class: 'mn' }, h.l));
+      if (h.hit) {
+        svg.appendChild(svgEl('text', { x: x, y: 60, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ok)', 'font-weight': 600 }, 'ARP หา MAC ของตัวนี้'));
+        svg.appendChild(svgEl('path', { d: 'M' + x + ' 66 L' + x + ' 74', stroke: 'var(--ok)', fill: 'none' }));
+      }
+      if (isSender) {
+        svg.appendChild(svgEl('text', { x: x, y: 148, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--accent-deep)', 'font-weight': 600 }, 'ผู้ส่งเฟรมนี้'));
+      }
+      if (i < n - 1) {
+        var on = (i === senderIdx);
+        svg.appendChild(svgEl('line', {
+          x1: x + (isRt ? 26 : 24), y1: 98, x2: 60 + gap * (i + 1) - (c.hops[i + 1].k === 'rt' ? 26 : 24), y2: 98,
+          stroke: on ? 'var(--ok)' : 'var(--rule)', 'stroke-width': on ? 2.5 : 1.4,
+          'stroke-dasharray': on ? '' : '4 3'
+        }));
+      }
+    });
+    svg.appendChild(svgEl('text', { x: 350, y: 186, 'text-anchor': 'middle', class: 'sm', fill: 'var(--ink-faint)' },
+      'IP ต้นทาง/ปลายทางในเฮดเดอร์ IP คงเดิมตลอดเส้นทาง — เปลี่ยนเฉพาะ MAC ในเฟรมทีละฮอป'));
+
+    txt.innerHTML =
+      '<div class="row"><span class="k">สถานการณ์</span><span class="v hi">' + c.title + '</span></div>' +
+      '<div class="row"><span class="k">ผู้ส่งเฟรม</span><span class="v">' + c.sender + '</span></div>' +
+      '<div class="row"><span class="k">ปลายทางสุดท้าย</span><span class="v">' + c.finalDest + '</span></div>' +
+      '<div class="row"><span class="k">Target protocol address ในแพ็กเก็ต ARP</span><span class="v ok">' + c.arpTarget + '</span></div>' +
+      '<div class="row"><span class="k">เหตุผล</span><span class="v">' + c.note + '</span></div>';
+  }
+
+  document.querySelectorAll('[data-case]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cur = +b.getAttribute('data-case');
+      document.querySelectorAll('[data-case]').forEach(function (x) {
+        x.setAttribute('aria-pressed', x === b);
+      });
+      draw();
+    });
+  });
+  draw();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ARP request และ ARP reply ถูกส่งแบบใดตามลำดับ',
+    a: ['Unicast, Unicast', 'Broadcast, Broadcast', 'Broadcast, Unicast', 'Unicast, Broadcast'],
+    c: 2,
+    why: 'ตอนถาม ผู้ส่งยังไม่รู้ว่าใครเป็นเจ้าของ IP นั้น จึงต้อง broadcast (dest = FF:FF:FF:FF:FF:FF) แต่ตอนตอบ ผู้ตอบรู้แล้วว่าใครถาม เพราะ request มี sender hardware address ติดมาด้วย จึงตอบแบบ unicast ได้'
+  },
+  {
+    q: 'โฮสต์ A (130.5.1.10) ต้องการส่ง datagram ไปยังโฮสต์ Z (200.9.4.7) ซึ่งอยู่คนละเครือข่าย A จะทำ ARP หา MAC address ของใคร',
+    a: ['ของโฮสต์ Z', 'ของเราเตอร์ที่เป็น default gateway ของ A', 'ของเราเตอร์ตัวสุดท้ายก่อนถึง Z', 'ไม่ต้องทำ ARP เลย'],
+    c: 1,
+    why: 'MAC address ใช้ได้เฉพาะภายในเครือข่ายเดียวกัน A ส่งเฟรมไปหา Z โดยตรงไม่ได้ ต้องส่งให้เราเตอร์ก่อน ARP จึงหา MAC ของ next hop เสมอ ซึ่งกรณีนี้คือเราเตอร์'
+  },
+  {
+    q: 'ในแพ็กเก็ต ARP request ฟิลด์ใดถูกเว้นเป็นศูนย์ทั้งหมด',
+    a: ['Sender hardware address', 'Sender protocol address', 'Target hardware address', 'Target protocol address'],
+    c: 2,
+    why: 'Target hardware address คือสิ่งที่กำลังถามหา จึงยังไม่มีค่า เว้นเป็น 00:00:00:00:00:00 ส่วนฟิลด์อื่นผู้ส่งรู้หมดแล้ว'
+  },
+  {
+    q: 'แพ็กเก็ต ARP ถูกห่ออยู่ในอะไร',
+    a: ['IP datagram', 'TCP segment', 'Ethernet frame โดยตรง (type = 0x0806)', 'UDP user datagram'],
+    c: 2,
+    why: 'ARP ไม่ถูกห่อใน IP แต่นั่งอยู่ในส่วน data ของเฟรมโดยตรง โดยฟิลด์ type ของเฟรมเป็น 0x0806 (IP ใช้ 0x0800) นี่ยังเป็นเหตุผลที่ ARP ข้ามเราเตอร์ไม่ได้'
+  },
+  {
+    q: 'แพ็กเก็ต ARP สำหรับ Ethernet และ IPv4 มีขนาดกี่ไบต์',
+    a: ['20 ไบต์', '28 ไบต์', '48 ไบต์', '60 ไบต์'],
+    c: 1,
+    why: '2 (hardware type) + 2 (protocol type) + 1 + 1 (length fields) + 2 (operation) + 6 + 4 + 6 + 4 (ที่อยู่สี่ช่อง) = 28 ไบต์'
+  },
+  {
+    q: 'Proxy ARP มีจุดประสงค์หลักคืออะไร',
+    a: ['เร่งความเร็วของ ARP cache', 'ให้เราเตอร์ตอบ ARP แทนกลุ่มโฮสต์ที่อยู่ข้างหลัง เพื่อสร้างเอฟเฟกต์เหมือนทำ subnetting', 'ป้องกัน ARP spoofing', 'แปลง IPv4 เป็น IPv6'],
+    c: 1,
+    why: 'เราเตอร์ตอบด้วย MAC ของตัวเองแทนโฮสต์กลุ่มหนึ่ง แล้วรับหน้าที่ส่งต่อ ทำให้แบ่งเครือข่ายได้โดยที่โฮสต์เดิมไม่ต้องแก้ค่าอะไรเลย — โฮสต์ยังคิดว่าทุกคนอยู่วงเดียวกัน'
+  },
+  {
+    q: 'รายการใน ARP cache table ที่อยู่ในสถานะ PENDING หมายความว่าอย่างไร',
+    a: ['ได้ MAC address มาแล้วและใช้งานได้', 'ส่ง ARP request ออกไปแล้วแต่ยังไม่ได้รับคำตอบ', 'ช่องว่างที่ยังไม่ถูกใช้', 'รายการหมดอายุแล้ว'],
+    c: 1,
+    why: 'สามสถานะคือ FREE (ช่องว่าง), PENDING (ถามไปแล้วรอคำตอบ — มีคิวเก็บแพ็กเก็ตที่รออยู่ และมีตัวนับ attempts), RESOLVED (ได้คำตอบแล้ว มี time-out นับถอยหลัง)'
+  },
+  {
+    q: 'เมื่อรายการสถานะ PENDING มีค่า attempts เกินค่าสูงสุด cache-control module จะทำอย่างไร',
+    a: ['เปลี่ยนสถานะเป็น RESOLVED', 'ส่ง ARP request ต่อไปเรื่อย ๆ ไม่หยุด', 'เปลี่ยนสถานะเป็น FREE ลบคิวทิ้ง และส่งข้อความ ICMP กลับไปแจ้งต้นทาง', 'รีบูตอินเทอร์เฟซ'],
+    c: 2,
+    why: 'เมื่อถามหลายครั้งแล้วไม่มีใครตอบ แปลว่าปลายทางไม่มีอยู่จริงหรือไม่ทำงาน จึงเลิกรอ คืนช่องในตาราง ลบแพ็กเก็ตที่ค้างคิว และแจ้งต้นทางด้วย ICMP destination unreachable'
+  },
+  {
+    q: 'ในสถานการณ์ PVC บนเครือข่าย ATM ATMARP ใช้ข้อความชนิดใด',
+    a: ['Request และ Reply ผ่าน ATMARP server', 'Inverse request และ Inverse reply', 'Broadcast ARP request', 'NACK เท่านั้น'],
+    c: 1,
+    why: 'ใน PVC วงจรถูกตั้งไว้ถาวรแล้ว แต่ปลายทั้งสองยังไม่รู้ IP address ของกันและกัน จึงใช้ inverse request/inverse reply ส่งไปตามวงจรที่มีอยู่ ส่วน SVC ต้องถาม ATMARP server ด้วย request/reply'
+  },
+  {
+    q: 'ขณะที่ datagram เดินทางผ่านเราเตอร์หลายตัว ข้อใดถูกต้อง',
+    a: ['ทั้ง IP address และ MAC address เปลี่ยนทุกฮอป', 'IP address ในเฮดเดอร์ IP คงเดิม แต่ MAC address ในเฟรมเปลี่ยนทุกฮอป', 'ทั้งคู่คงเดิมตลอดเส้นทาง', 'MAC address คงเดิม แต่ IP address เปลี่ยนทุกฮอป'],
+    c: 1,
+    why: 'IP address ระบุ “ต้นทางและปลายทางจริง” จึงไม่เปลี่ยน (ยกเว้นผ่าน NAT) ส่วนเฟรมถูกแกะทิ้งและสร้างใหม่ทุกฮอป MAC address จึงเป็นของคู่อุปกรณ์ในลิงก์นั้น ๆ เท่านั้น'
+  },
+  {
+    q: 'ทำไม static mapping จึงไม่เหมาะกับการใช้งานจริง',
+    a: ['เพราะช้ากว่า dynamic mapping', 'เพราะ MAC address เปลี่ยนได้ (เปลี่ยนการ์ด ย้ายเครื่อง) จึงต้องคอยปรับตารางและกระจายตารางใหม่ตลอด', 'เพราะใช้กับ IPv4 ไม่ได้', 'เพราะต้องใช้เซิร์ฟเวอร์กลาง'],
+    c: 1,
+    why: 'MAC address เปลี่ยนได้จากหลายสาเหตุ ทั้งเปลี่ยนการ์ดเครือข่าย ย้ายเครื่องข้ามวง หรือเปลี่ยนโหมดการทำงานของ NIC การดูแลตาราง static ในทุกเครื่องจึงเป็นภาระและสร้างทราฟฟิกมหาศาล'
+  }
+]);
+</script>
+</body>
+</html>

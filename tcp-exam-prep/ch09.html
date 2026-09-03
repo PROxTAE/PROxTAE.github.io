@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 9 · ICMPv4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 9 · Network Layer</div>
+          <h1>ICMPv4</h1>
+          <div class="chead__en">Internet Control Message Protocol Version 4</div>
+          <p class="chead__lede">IP ไม่มีกลไกแจ้งข้อผิดพลาดเลย — ถ้าเราเตอร์ต้องทิ้งแพ็กเก็ต ต้นทางจะไม่มีทางรู้
+             ICMP คือโพรโทคอลที่ถูกเพิ่มเข้ามาเพื่อ <em>รายงานปัญหา</em> และ <em>ถามข้อมูลจากอุปกรณ์อื่น</em></p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>อธิบายเหตุผลที่ต้องมี ICMP และตำแหน่งของมันในกองโพรโทคอล</li>
+              <li>แยกข้อความสองหมวด: error-reporting กับ query</li>
+              <li>บอก type / code และผู้ที่สร้างข้อความได้ (เราเตอร์ หรือ โฮสต์ปลายทาง)</li>
+              <li>รู้กฎที่ห้ามสร้างข้อความ ICMP</li>
+              <li>อธิบายการทำงานของ ping และ traceroute ได้</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s91"><span class="tag">9-1</span> ทำไมต้องมี ICMP</h2>
+          <div class="sec__rule"></div>
+
+          <p>IP มีข้อบกพร่องสองอย่างที่ ICMP เข้ามาอุด</p>
+          <ol>
+            <li><strong>ไม่มีกลไกรายงานหรือแก้ไขข้อผิดพลาด</strong> — ถ้าเราเตอร์หาเส้นทางไปปลายทางไม่ได้
+                หรือ TTL เป็น 0 มันต้องทิ้งแพ็กเก็ต แต่ไม่มีวิธีบอกต้นทาง</li>
+            <li><strong>ไม่มีกลไกสอบถามข้อมูล</strong> — โฮสต์ไม่มีทางถามว่า “เราเตอร์ตัวนั้นยังทำงานอยู่ไหม”
+                หรือ “มีเราเตอร์อยู่ในวงนี้บ้างหรือเปล่า”</li>
+          </ol>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 190" width="700" role="img" aria-label="ตำแหน่งของ ICMP และการห่อในแพ็กเก็ต IP">
+                <text class="sm" x="20" y="20">ตำแหน่งใน Network Layer</text>
+                <rect x="20" y="30" width="300" height="34" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="170" y="52" text-anchor="middle">Transport Layer (TCP · UDP)</text>
+                <rect x="20" y="70" width="96" height="34" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="68" y="92" text-anchor="middle" fill="var(--signal)" font-weight="600">ICMP</text>
+                <rect x="120" y="70" width="96" height="34" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="168" y="92" text-anchor="middle">IGMP</text>
+                <rect x="220" y="70" width="100" height="34" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="270" y="92" text-anchor="middle" fill="var(--accent-deep)">IP</text>
+                <rect x="20" y="110" width="300" height="34" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="170" y="132" text-anchor="middle">Data Link Layer (ARP อยู่ตรงนี้)</text>
+                <text class="sm" x="20" y="172" fill="var(--ink-faint)">ICMP อยู่ในชั้น Network — แต่ข้อความของมันถูกห่อในแพ็กเก็ต IP อีกที</text>
+
+                <text class="sm" x="370" y="20">การห่อ (encapsulation)</text>
+                <rect x="370" y="30" width="120" height="46" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="430" y="50" text-anchor="middle" fill="var(--accent-deep)">IP header</text>
+                <text class="mnsm" x="430" y="66" text-anchor="middle" fill="var(--signal)">protocol = 1</text>
+                <rect x="490" y="30" width="190" height="46" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="585" y="58" text-anchor="middle" fill="var(--signal)" font-weight="600">ICMP message</text>
+                <text class="sm" x="370" y="102">ค่า 1 ในฟิลด์ protocol บอกว่าข้างในเป็น ICMP</text>
+                <text class="sm" x="370" y="126" fill="var(--ink-faint)">ดังนั้น ICMP จึงเป็น “ผู้ใช้บริการ” ของ IP</text>
+                <text class="sm" x="370" y="146" fill="var(--ink-faint)">แม้ตัวมันเองจะถือว่าอยู่ในชั้นเดียวกับ IP</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 9.1 · 9.2</b>ICMP ไม่ใช่โพรโทคอลชั้น transport — มันเป็นส่วนเสริมของ IP ที่บังเอิญต้องใช้ IP ขนตัวเอง</div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note (ออกสอบแน่)</span>
+            <p><strong>ICMP รายงานข้อผิดพลาดกลับไปยังต้นทางเดิม (original source) เสมอ</strong>
+               ไม่ใช่กลับไปยังเราเตอร์ตัวก่อนหน้า — เพราะเฮดเดอร์ IP มีเพียง source address เท่านั้นที่บอกได้ว่าใครเป็นเจ้าของแพ็กเก็ต</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s92"><span class="tag">9-2</span> ข้อความ ICMP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="รูปแบบทั่วไปของข้อความ ICMP">
+                <text class="mnsm" x="30" y="18">0</text><text class="mnsm" x="180" y="18">8</text>
+                <text class="mnsm" x="330" y="18">16</text><text class="mnsm" x="650" y="18">31</text>
+                <line x1="30" y1="24" x2="670" y2="24" class="st-rule"/>
+                <rect x="30" y="30" width="160" height="36" class="f-sigw st-sig"/>
+                <text class="mnsm" x="110" y="53" text-anchor="middle" fill="var(--signal)">Type (8 บิต)</text>
+                <rect x="190" y="30" width="160" height="36" class="f-sigw st-sig"/>
+                <text class="mnsm" x="270" y="53" text-anchor="middle" fill="var(--signal)">Code (8 บิต)</text>
+                <rect x="350" y="30" width="320" height="36" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="53" text-anchor="middle">Checksum (16 บิต)</text>
+                <rect x="30" y="66" width="640" height="36" class="f-accw st-acc"/>
+                <text class="mnsm" x="350" y="89" text-anchor="middle" fill="var(--accent-deep)">Rest of header (32 บิต) — ความหมายต่างกันไปตามชนิดของข้อความ</text>
+                <rect x="30" y="102" width="640" height="46" rx="3" class="f-surf2 st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="122" text-anchor="middle">Data section</text>
+                <text class="mnsm" x="350" y="138" text-anchor="middle" fill="var(--ink-faint)">ข้อความ error → เก็บ IP header เดิม + 8 ไบต์แรกของข้อมูล · ข้อความ query → เก็บข้อมูลเพิ่มเติม</text>
+                <text class="sm" x="30" y="178"><tspan fill="var(--signal)" font-weight="600">Type</tspan> บอกชนิดของข้อความ · <tspan fill="var(--signal)" font-weight="600">Code</tspan> บอกเหตุผลย่อยภายในชนิดนั้น</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 9.3</b>8 ไบต์แรกเหมือนกันทุกข้อความ — ส่วนที่ต่างคือ “rest of header” และ data</div>
+          </div>
+
+          <h3 id="why8">ทำไม data ของข้อความ error ต้องมี “IP header เดิม + 8 ไบต์แรก”</h3>
+          <p>เพราะ 8 ไบต์แรกของข้อมูลในแพ็กเก็ตเดิมคือ <strong>เฮดเดอร์ของ UDP หรือ 8 ไบต์แรกของ TCP</strong>
+             ซึ่งมี <strong>หมายเลขพอร์ตต้นทางและปลายทาง</strong> อยู่ด้วย
+             ทำให้ต้นทางที่ได้รับข้อความ error กลับมา สามารถรู้ได้ว่า <strong>โปรเซสไหนของตนที่มีปัญหา</strong>
+             ไม่ใช่แค่รู้ว่า “มีบางอย่างผิด”</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 130" width="700" role="img" aria-label="ข้อมูลใน data field ของข้อความ error">
+                <rect x="20" y="30" width="150" height="40" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="95" y="48" text-anchor="middle" fill="var(--signal)">ICMP header</text>
+                <text class="mnsm" x="95" y="62" text-anchor="middle">8 ไบต์</text>
+                <rect x="170" y="30" width="250" height="40" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="295" y="48" text-anchor="middle" fill="var(--accent-deep)">IP header ของ datagram เดิม</text>
+                <text class="mnsm" x="295" y="62" text-anchor="middle">20–60 ไบต์</text>
+                <rect x="420" y="30" width="180" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="48" text-anchor="middle">8 ไบต์แรกของข้อมูลเดิม</text>
+                <text class="mnsm" x="510" y="62" text-anchor="middle" fill="var(--ok)">= พอร์ตต้นทาง/ปลายทาง</text>
+                <text class="sm" x="20" y="100">ต้นทางจึงรู้ว่า “แพ็กเก็ตของโปรเซสไหน” ที่ส่งไม่ถึง — ไม่ใช่แค่รู้ว่ามีบางอย่างล้มเหลว</text>
+                <text class="sm" x="20" y="120" fill="var(--ink-faint)">(TCP header 8 ไบต์แรก = source port 2 + destination port 2 + sequence number 4)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 9.5</b>ทำไมต้องเป็น 8 ไบต์พอดี — เพราะนั่นคือขนาดที่พอสำหรับหมายเลขพอร์ต</div>
+          </div>
+
+          <!-- ============ LAB 1 : message explorer ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">สำรวจข้อความ ICMP ทุกชนิด</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกชนิดข้อความ" id="icmpPills"></div>
+              </div>
+              <div class="out" id="icmpOut"></div>
+            </div>
+          </div>
+
+          <h3 id="errors">ข้อความรายงานข้อผิดพลาด (Error-reporting)</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">Type</th><th>ชื่อ</th><th>เกิดเมื่อไร</th><th>ใครสร้างได้</th></tr></thead>
+              <tbody>
+                <tr><td class="num">3</td><td><strong>Destination unreachable</strong></td>
+                    <td>ส่งแพ็กเก็ตไปถึงปลายทางไม่ได้ มี code ย่อย 0–15 บอกสาเหตุ</td>
+                    <td><strong>code 2, 3</strong> → โฮสต์ปลายทางเท่านั้น<br><strong>code อื่น</strong> → เราเตอร์เท่านั้น</td></tr>
+                <tr><td class="num">4</td><td><strong>Source quench</strong></td>
+                    <td>แพ็กเก็ตถูกทิ้งเพราะความคับคั่ง — ขอให้ต้นทางส่งช้าลง<br>
+                        <strong>ส่ง 1 ข้อความต่อ 1 แพ็กเก็ตที่ถูกทิ้ง</strong></td>
+                    <td>เราเตอร์ หรือ โฮสต์ปลายทาง</td></tr>
+                <tr><td class="num">11</td><td><strong>Time exceeded</strong></td>
+                    <td><strong>code 0</strong> — TTL ลดลงจนเป็น 0 (แพ็กเก็ตวนอยู่)<br>
+                        <strong>code 1</strong> — fragment มาไม่ครบภายในเวลาที่กำหนด</td>
+                    <td>code 0 → เราเตอร์เท่านั้น<br>code 1 → โฮสต์ปลายทางเท่านั้น</td></tr>
+                <tr><td class="num">12</td><td><strong>Parameter problem</strong></td>
+                    <td>พบค่าผิดพลาดหรือคลุมเครือในเฮดเดอร์<br>
+                        <strong>code 0</strong> — ฟิลด์ผิด (มี pointer ชี้ตำแหน่งไบต์ที่ผิด)<br>
+                        <strong>code 1</strong> — ขาด option ที่จำเป็น</td>
+                    <td>เราเตอร์ หรือ โฮสต์ปลายทาง</td></tr>
+                <tr><td class="num">5</td><td><strong>Redirection</strong></td>
+                    <td>โฮสต์ส่งแพ็กเก็ตมาผิดเราเตอร์ — เราเตอร์ยังส่งต่อให้ แต่บอกโฮสต์ว่าคราวหน้าให้ส่งไปที่ไหน</td>
+                    <td>เราเตอร์ ส่งให้โฮสต์ <strong>ในเครือข่ายเดียวกัน</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="unreachcodes">Code ของ Destination unreachable ที่ควรจำ</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">Code</th><th>ความหมาย</th><th>ใครสร้าง</th></tr></thead>
+              <tbody>
+                <tr><td class="num">0</td><td>Network unreachable — หาเครือข่ายปลายทางไม่เจอ (เช่นสายขาด)</td><td>เราเตอร์</td></tr>
+                <tr><td class="num">1</td><td>Host unreachable — เจอเครือข่ายแล้วแต่หาโฮสต์ไม่เจอ</td><td>เราเตอร์</td></tr>
+                <tr><td class="num">2</td><td><strong>Protocol unreachable</strong> — ปลายทางไม่รองรับโพรโทคอลชั้นบนนั้น (เช่นไม่มี UDP)</td><td><strong>โฮสต์ปลายทาง</strong></td></tr>
+                <tr><td class="num">3</td><td><strong>Port unreachable</strong> — ไม่มีโปรเซสเปิดรออยู่บนพอร์ตนั้น</td><td><strong>โฮสต์ปลายทาง</strong></td></tr>
+                <tr><td class="num">4</td><td>Fragmentation required แต่บิต D (do not fragment) ถูกตั้งไว้</td><td>เราเตอร์</td></tr>
+                <tr><td class="num">5</td><td>Source route failed — เดินตาม source route option ไม่ได้</td><td>เราเตอร์</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--warn">
+            <span class="note__k">Note</span>
+            <p><strong>เราเตอร์ตรวจจับปัญหาได้ไม่ครบทุกอย่าง</strong> — บางความผิดพลาดเกิดที่ปลายทางเท่านั้น
+               (เช่น ไม่มีโปรเซสเปิดพอร์ตอยู่) เราเตอร์จึงไม่มีทางรู้ นี่คือเหตุผลที่ code 2 และ 3
+               ถูกสร้างได้โดยโฮสต์ปลายทางเท่านั้น</p>
+          </div>
+
+          <h3 id="norules">กฎ 5 ข้อที่ “ห้าม” สร้างข้อความ ICMP error</h3>
+          <div class="note note--exam">
+            <span class="note__k">ห้ามสร้าง ICMP error สำหรับ...</span>
+            <p>1. แพ็กเก็ตที่ตัวมันเองเป็นข้อความ ICMP <strong>error</strong> อยู่แล้ว (กันการเกิดพายุข้อความไม่รู้จบ)<br>
+               2. <strong>fragment ชิ้นที่ไม่ใช่ชิ้นแรก</strong> ของ datagram หนึ่ง (ไม่งั้น datagram เดียวจะสร้าง error หลายข้อความ)<br>
+               3. แพ็กเก็ตที่มีปลายทางเป็น <strong>multicast address</strong><br>
+               4. แพ็กเก็ตที่มีปลายทางเป็นที่อยู่พิเศษ เช่น <strong>127.0.0.0 หรือ 0.0.0.0</strong><br>
+               5. แพ็กเก็ตที่มี <strong>source address เป็น broadcast หรือ multicast</strong> (จะตอบกลับหาใครไม่ได้)</p>
+          </div>
+
+          <h3 id="redirect">Redirection — วิธีที่โฮสต์ค่อย ๆ เรียนรู้เส้นทาง</h3>
+          <p>โฮสต์เริ่มต้นด้วยตารางเราต์เล็ก ๆ (มักมีแค่ default router) แล้วค่อย ๆ เติมทีละรายการ
+             หนึ่งในเครื่องมือที่ใช้เติมคือข้อความ redirection</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="กระบวนการ redirection">
+                <defs>
+                  <marker id="a9a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/></marker>
+                  <marker id="a9b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ok)"/></marker>
+                  <marker id="a9c" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--violet)"/></marker>
+                </defs>
+                <circle cx="80" cy="110" r="22" class="f-accw st-acc"/><text class="mnsm" x="80" y="114" text-anchor="middle">Host</text>
+                <rect x="270" y="30" width="52" height="42" rx="5" class="f-surf st-ink"/><text class="mnsm" x="296" y="55" text-anchor="middle">R1</text>
+                <rect x="270" y="150" width="52" height="42" rx="5" class="f-surf st-ink"/><text class="mnsm" x="296" y="175" text-anchor="middle">R2</text>
+                <ellipse cx="580" cy="110" rx="90" ry="44" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="580" y="114" text-anchor="middle" fill="var(--ink-faint)">ปลายทาง</text>
+
+                <path d="M100 100 L266 60" class="st-sig" marker-end="url(#a9a)"/>
+                <text class="mnsm" x="170" y="70" fill="var(--signal)">1. โฮสต์ส่งมาที่ R1 (เพราะเป็น default)</text>
+                <path d="M324 62 L494 96" class="st-sig" marker-end="url(#a9a)"/>
+                <text class="mnsm" x="410" y="66" fill="var(--signal)">2. R1 ยังส่งต่อให้ตามปกติ</text>
+                <path d="M280 76 L100 122" stroke="var(--violet)" fill="none" stroke-dasharray="5 4" marker-end="url(#a9c)"/>
+                <text class="mnsm" x="180" y="126" fill="var(--violet)">3. R1 ส่ง redirection บอกว่า “คราวหน้าใช้ R2”</text>
+                <path d="M100 128 L266 168" stroke="var(--ok)" fill="none" marker-end="url(#a9b)"/>
+                <text class="mnsm" x="180" y="178" fill="var(--ok)">4. ครั้งต่อไปโฮสต์ส่งไปที่ R2 โดยตรง</text>
+                <path d="M324 168 L494 128" stroke="var(--ok)" fill="none" marker-end="url(#a9b)"/>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 9.10</b>ข้อความ redirection ถูกส่งจากเราเตอร์ไปยังโฮสต์ที่อยู่ใน <b>เครือข่ายเดียวกัน</b> เท่านั้น</div>
+          </div>
+
+          <h3 id="query">ข้อความสอบถาม (Query messages)</h3>
+          <p>ต่างจากข้อความ error ตรงที่ <strong>เกิดขึ้นเป็นคู่เสมอ</strong> — มี request ก็ต้องมี reply</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">Type</th><th>ข้อความ</th><th>ใช้ทำอะไร</th></tr></thead>
+              <tbody>
+                <tr><td class="num">8 / 0</td><td><strong>Echo request / Echo reply</strong></td>
+                    <td>ทดสอบว่าปลายทาง “มีชีวิตและเข้าถึงได้” — เป็นหัวใจของคำสั่ง <span class="term">ping</span>
+                        · ส่งได้ทั้งโฮสต์และเราเตอร์ · ยังใช้ตรวจว่า IP ทำงานถูกต้องหรือไม่</td></tr>
+                <tr><td class="num">13 / 14</td><td><strong>Timestamp request / reply</strong></td>
+                    <td>คำนวณ round-trip time ระหว่างสองเครื่อง <strong>แม้นาฬิกาจะไม่ตรงกัน</strong>
+                        และซิงค์นาฬิกาได้ถ้ารู้เวลาเดินทางทางเดียวที่แน่นอน</td></tr>
+                <tr><td class="num">10 / 9</td><td>Router solicitation / advertisement</td>
+                    <td>โฮสต์ถามหาเราเตอร์ในวง · Mobile IP นำข้อความนี้ไปใช้ต่อ (บทที่ 10)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สูตร</span> คำนวณเวลาจาก timestamp request/reply</div>
+            <div class="calc__body">
+              <p>ข้อความ timestamp มีสามช่องเวลา: original, receive, transmit</p>
+              <div class="eq">sending time   = receive timestamp  −  original timestamp
+receiving time = returned time     −  transmit timestamp
+─────────────────────────────────────────────────
+round-trip time = sending time + receiving time</div>
+              <div class="ans"><b>จุดสำคัญ:</b> round-trip time คำนวณได้ถูกต้อง <strong>แม้นาฬิกาสองเครื่องจะไม่ตรงกัน</strong>
+                เพราะความคลาดเคลื่อนของนาฬิกาจะหักล้างกันเองเมื่อบวก sending time กับ receiving time เข้าด้วยกัน<br>
+                แต่ถ้าอยาก <strong>ซิงค์นาฬิกา</strong> ต้องรู้เวลาเดินทางทางเดียวที่แน่นอนก่อน</div>
+            </div>
+          </div>
+
+          <h3 id="checksum">Checksum ของ ICMP</h3>
+          <div class="note note--key">
+            <span class="note__k">ต่างจาก IP checksum อย่างไร</span>
+            <p>IP checksum ครอบเฉพาะ <strong>เฮดเดอร์</strong><br>
+               ICMP checksum ครอบ <strong>ทั้งข้อความ (header + data)</strong>
+               เพราะ ICMP ไม่มีชั้นอื่นมาช่วยตรวจข้อมูลให้</p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 9.1</span> คำนวณ checksum ของ echo-request</div>
+            <div class="calc__body">
+              <p>type = 8, code = 0, identifier = 1, sequence number = 9, data = "TEST"</p>
+              <div class="eq">แบ่งเป็นท่อนละ 16 บิต (ตั้ง checksum เป็น 0 ก่อน)
+
+  8 &amp; 0        →  00001000 00000000  =  0800₁₆
+  checksum 0   →  00000000 00000000  =  0000₁₆
+  1            →  00000000 00000001  =  0001₁₆
+  9            →  00000000 00001001  =  0009₁₆
+  T &amp; E        →  01010100 01000101  =  5445₁₆
+  S &amp; T        →  01010011 01010100  =  5354₁₆
+  ─────────────────────────────────────────
+  ผลรวม        →  10101111 10100011  =  <span class="hi">AFA3</span>₁₆
+  complement   →  01010000 01011100  =  <span class="ok">505C</span>₁₆</div>
+              <div class="ans"><b>checksum ที่ใส่ลงในข้อความ = 0x505C</b></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s93"><span class="tag">9-3</span> เครื่องมือดีบั๊ก: ping และ traceroute</h2>
+          <div class="sec__rule"></div>
+
+          <h3 id="ping">ping</h3>
+          <p>ใช้ echo request/reply เพื่อตรวจว่าเครื่องปลายทาง “มีชีวิตและติดต่อได้”</p>
+          <ul>
+            <li>ส่ง echo request ซ้ำ ๆ โดยเพิ่ม <strong>sequence number</strong> ทีละ 1</li>
+            <li>ใส่ <strong>เวลาที่ส่ง</strong> ลงในส่วน data → เมื่อ reply กลับมา นำเวลาปัจจุบันลบออกก็ได้ RTT ทันที</li>
+            <li>รายงานสรุปจะบอกจำนวนแพ็กเก็ตที่ส่ง/ได้รับ และ % ที่สูญหาย</li>
+            <li>ตัวเลือก <span class="term">-R</span> ใช้ record route option ของ IP (บทที่ 7)</li>
+          </ul>
+
+          <h3 id="traceroute">traceroute — เทคนิคที่ฉลาดที่สุดในบทนี้</h3>
+          <p>ใช้ <strong>ฟิลด์ TTL เป็นเครื่องมือ</strong> โดยตั้งใจให้แพ็กเก็ต “ตาย” ทีละฮอป
+             แล้วอ่านที่อยู่ของเราเตอร์จากข้อความ error ที่เด้งกลับมา</p>
+
+          <!-- ============ LAB 2 : traceroute ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">จำลอง traceroute — เพิ่ม TTL ทีละหนึ่ง</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="trNext" type="button">▶ ส่ง probe ถัดไป</button>
+                <button class="btn" id="trReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage">
+                <svg id="trSvg" viewBox="0 0 700 220" width="700" role="img" aria-label="ตัวจำลอง traceroute"></svg>
+              </div>
+              <div class="out" id="trLog" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">หลักการ</span> traceroute ทำงานอย่างไร (ฉบับ UNIX)</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ส่ง <strong>UDP datagram</strong> ไปยังปลายทาง โดยตั้ง <strong>TTL = 1</strong>
+                    และเลือกพอร์ตปลายทางเป็นเลขแปลก ๆ ที่ไม่น่ามีใครใช้ (เช่น 33434)</li>
+                <li>เราเตอร์ตัวแรกลด TTL เหลือ 0 → ต้องทิ้งแพ็กเก็ต →
+                    ส่ง <strong>ICMP time-exceeded (type 11, code 0)</strong> กลับมา<br>
+                    source address ของข้อความนี้ <strong>คือที่อยู่ของเราเตอร์ตัวแรก</strong> — นี่คือสิ่งที่เราต้องการ</li>
+                <li>ส่งใหม่ด้วย <strong>TTL = 2</strong> → เราเตอร์ตัวที่สองตอบกลับ → ได้ที่อยู่ตัวที่สอง</li>
+                <li>ทำซ้ำโดยเพิ่ม TTL ทีละ 1 จนกระทั่ง...</li>
+                <li>แพ็กเก็ตไปถึงปลายทางจริง TTL ยังไม่หมด แต่ <strong>ไม่มีโปรเซสใดเปิดพอร์ตแปลก ๆ นั้นอยู่</strong> →
+                    ปลายทางตอบ <strong>ICMP destination unreachable, code 3 (port unreachable)</strong><br>
+                    ข้อความคนละชนิดนี้เองที่บอก traceroute ว่า <strong>“ถึงปลายทางแล้ว หยุดได้”</strong></li>
+              </ol>
+              <div class="note note--exam" style="margin-bottom:0">
+                <span class="note__k">รายละเอียดที่มักถูกถาม</span>
+                <p>• แต่ละ TTL จะส่ง probe 3 ครั้งเพื่อวัดเวลาสามค่า<br>
+                   • ถ้าไม่ได้รับตอบภายใน 5 วินาที traceroute จะพิมพ์ <span class="term">*</span> แล้วลองฮอปถัดไป
+                   (มักเกิดจากเราเตอร์ตั้งค่าไม่ให้ตอบ ICMP)<br>
+                   • traceroute ของ Windows (<span class="term">tracert</span>) ใช้ ICMP echo request แทน UDP
+                   แต่หลักการ TTL เหมือนกัน<br>
+                   • <span class="term">-g</span> = loose source route · <span class="term">-G</span> = strict source route</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s94"><span class="tag">9-4</span> แพ็กเกจซอฟต์แวร์ ICMP</h2>
+          <div class="sec__rule"></div>
+          <p>ประกอบด้วยสองโมดูล</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>โมดูล</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Input module</strong></td>
+                    <td>จัดการข้อความ ICMP ที่ <em>เข้ามา</em><br>
+                        • ถ้าเป็น echo request → สร้าง echo reply ส่งกลับ<br>
+                        • ถ้าเป็น timestamp request → สร้าง timestamp reply<br>
+                        • ถ้าเป็น redirection → ปรับตารางเราต์<br>
+                        • ถ้าเป็นข้อความ error → ส่งต่อขึ้นไปให้โพรโทคอลชั้นบนที่เกี่ยวข้อง</td></tr>
+                <tr><td><strong>Output module</strong></td>
+                    <td>สร้างข้อความ ICMP ที่จะ <em>ส่งออก</em><br>
+                        ถูกเรียกใช้โดยชั้น IP, โพรโทคอลชั้นบน หรือโปรแกรมอย่าง ping/traceroute<br>
+                        ต้องตรวจกฎ “ห้ามสร้าง” ทั้ง 5 ข้อก่อนเสมอ</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>ICMP ถูกห่ออยู่ในอะไร</td><td>IP datagram (protocol = 1)</td></tr>
+                <tr><td>ส่งข้อความ error กลับไปหาใคร</td><td>ต้นทางเดิม (original source) เสมอ</td></tr>
+                <tr><td>data ของข้อความ error มีอะไร</td><td>IP header เดิม + 8 ไบต์แรกของข้อมูล (เพื่อระบุพอร์ต)</td></tr>
+                <tr><td>Echo request / reply</td><td>type 8 / type 0</td></tr>
+                <tr><td>Destination unreachable</td><td>type 3</td></tr>
+                <tr><td>Source quench</td><td>type 4</td></tr>
+                <tr><td>Redirection</td><td>type 5</td></tr>
+                <tr><td>Time exceeded</td><td>type 11 (code 0 = TTL หมด, code 1 = fragment ไม่ครบ)</td></tr>
+                <tr><td>Parameter problem</td><td>type 12</td></tr>
+                <tr><td>Timestamp request / reply</td><td>type 13 / type 14</td></tr>
+                <tr><td>code 2, 3 ของ type 3 ใครสร้าง</td><td>โฮสต์ปลายทางเท่านั้น</td></tr>
+                <tr><td>ICMP checksum ครอบอะไร</td><td>ทั้งข้อความ (ต่างจาก IP ที่ครอบเฉพาะ header)</td></tr>
+                <tr><td>traceroute รู้ได้อย่างไรว่าถึงปลายทาง</td><td>ได้ port-unreachable แทน time-exceeded</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ---------------- Lab 01 : ICMP message explorer ---------------- */
+(function () {
+  var MSGS = [
+    { k: 'Destination unreachable', type: 3, code: '0 – 15', cat: 'error',
+      rest: 'ไม่ใช้ (เป็นศูนย์ทั้งหมด)',
+      when: 'เราเตอร์หาเส้นทางไปปลายทางไม่ได้ หรือปลายทางไม่มีโปรเซส/โพรโทคอลที่ร้องขอ',
+      who: 'code 2 (protocol unreachable) และ code 3 (port unreachable) → <b>โฮสต์ปลายทางเท่านั้น</b><br>code อื่นทั้งหมด → <b>เราเตอร์เท่านั้น</b>',
+      tip: 'ใช้โดย traceroute เป็นสัญญาณว่า “ถึงปลายทางแล้ว”' },
+    { k: 'Source quench', type: 4, code: '0', cat: 'error',
+      rest: 'ไม่ใช้',
+      when: 'แพ็กเก็ตถูกทิ้งเพราะคิวของเราเตอร์เต็ม (ความคับคั่ง)',
+      who: 'เราเตอร์ หรือ โฮสต์ปลายทาง',
+      tip: 'ส่ง <b>หนึ่งข้อความต่อหนึ่งแพ็กเก็ตที่ถูกทิ้ง</b> · เป็นกลไก congestion control แบบหยาบ ๆ อันเดียวที่ IP มี (ทุกวันนี้แทบไม่ใช้แล้ว)' },
+    { k: 'Time exceeded', type: 11, code: '0 หรือ 1', cat: 'error',
+      rest: 'ไม่ใช้',
+      when: 'code 0 — TTL ถูกลดจนเป็นศูนย์<br>code 1 — fragment มาไม่ครบภายในเวลาที่ตั้งไว้',
+      who: 'code 0 → <b>เราเตอร์เท่านั้น</b><br>code 1 → <b>โฮสต์ปลายทางเท่านั้น</b>',
+      tip: 'นี่คือข้อความที่ traceroute เก็บเกี่ยวที่อยู่ของเราเตอร์แต่ละตัว' },
+    { k: 'Parameter problem', type: 12, code: '0 หรือ 1', cat: 'error',
+      rest: '<b>Pointer</b> (8 บิตแรก) ชี้ตำแหน่งไบต์ที่มีปัญหา · ที่เหลือไม่ใช้',
+      when: 'code 0 — ค่าในฟิลด์ใดฟิลด์หนึ่งของเฮดเดอร์ผิดหรือคลุมเครือ<br>code 1 — ขาด option ที่จำเป็น',
+      who: 'เราเตอร์ หรือ โฮสต์ปลายทาง',
+      tip: 'ฟิลด์ pointer ใช้ได้เฉพาะกับ code 0' },
+    { k: 'Redirection', type: 5, code: '0 – 3', cat: 'error',
+      rest: '<b>IP address ของเราเตอร์ที่ควรใช้แทน</b>',
+      when: 'โฮสต์ส่งแพ็กเก็ตมาผิดเราเตอร์ — เราเตอร์ยังส่งต่อให้ตามปกติ แต่บอกโฮสต์ว่าคราวหน้าให้ส่งไปที่ไหน',
+      who: 'เราเตอร์ ส่งให้โฮสต์ <b>ที่อยู่ในเครือข่ายเดียวกัน</b> เท่านั้น',
+      tip: 'ถูกจัดอยู่ในหมวด error ทั้งที่จริง ๆ ไม่ใช่ error — เป็นเครื่องมือให้โฮสต์ค่อย ๆ สร้างตารางเราต์ของตัวเอง' },
+    { k: 'Echo request / reply', type: '8 / 0', code: '0', cat: 'query',
+      rest: '<b>Identifier</b> (16 บิต) + <b>Sequence number</b> (16 บิต)',
+      when: 'ต้องการทดสอบว่าปลายทางมีชีวิตและติดต่อได้ · ตรวจว่าโพรโทคอล IP ทำงานถูกต้อง',
+      who: 'โฮสต์หรือเราเตอร์ตัวใดก็ได้ ส่ง request ได้ · ผู้ที่ได้รับ request เป็นผู้ส่ง reply',
+      tip: 'เป็นหัวใจของคำสั่ง <b>ping</b> · ข้อมูลที่ส่งไปใน request จะถูกคัดลอกกลับมาใน reply ทั้งหมด' },
+    { k: 'Timestamp request / reply', type: '13 / 14', code: '0', cat: 'query',
+      rest: 'Identifier + Sequence number · ตามด้วยเวลาสามค่า: original / receive / transmit timestamp',
+      when: 'ต้องการวัด round-trip time หรือซิงค์นาฬิกา',
+      who: 'โฮสต์หรือเราเตอร์',
+      tip: 'RTT = (receive − original) + (returned − transmit) · <b>ใช้ได้แม้นาฬิกาสองเครื่องไม่ตรงกัน</b> เพราะความคลาดเคลื่อนหักล้างกัน' },
+    { k: 'Router solicitation / advertisement', type: '10 / 9', code: '0', cat: 'query',
+      rest: 'solicitation: ไม่ใช้ · advertisement: จำนวนที่อยู่ + อายุของข้อมูล + รายการที่อยู่เราเตอร์',
+      when: 'โฮสต์ที่เพิ่งบูตอยากรู้ว่ามีเราเตอร์ตัวไหนอยู่ในวงบ้าง',
+      who: 'โฮสต์ส่ง solicitation · เราเตอร์ส่ง advertisement (แบบ multicast เป็นระยะ ๆ ด้วย)',
+      tip: '<b>Mobile IP นำข้อความสองตัวนี้ไปใช้ต่อ</b> โดยแนบข้อมูล agent advertisement เข้าไปท้ายข้อความ (บทที่ 10)' }
+  ];
+
+  var pills = document.getElementById('icmpPills');
+  var out = document.getElementById('icmpOut');
+  var cur = 0;
+
+  pills.innerHTML = MSGS.map(function (m, i) {
+    return '<button class="pill" type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '">' +
+      (m.cat === 'error' ? '⚠ ' : '? ') + m.k + '</button>';
+  }).join('');
+
+  function draw() {
+    var m = MSGS[cur];
+    out.innerHTML =
+      '<div class="row"><span class="k">ชื่อ</span><span class="v hi">' + m.k + '</span></div>' +
+      '<div class="row"><span class="k">หมวด</span><span class="v">' +
+        (m.cat === 'error' ? 'Error-reporting message' : 'Query message (เกิดเป็นคู่)') + '</span></div>' +
+      '<div class="row"><span class="k">Type</span><span class="v ok">' + m.type + '</span></div>' +
+      '<div class="row"><span class="k">Code</span><span class="v">' + m.code + '</span></div>' +
+      '<div class="row"><span class="k">Rest of header ใช้ทำอะไร</span><span class="v">' + m.rest + '</span></div>' +
+      '<div class="row"><span class="k">เกิดเมื่อไร</span><span class="v">' + m.when + '</span></div>' +
+      '<div class="row"><span class="k">ใครสร้างได้</span><span class="v">' + m.who + '</span></div>' +
+      '<div class="row"><span class="k">จุดที่ออกสอบ</span><span class="v hi">' + m.tip + '</span></div>';
+  }
+  pills.addEventListener('click', function (e) {
+    var b = e.target.closest('.pill'); if (!b) return;
+    cur = +b.getAttribute('data-i');
+    pills.querySelectorAll('.pill').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+    draw();
+  });
+  draw();
+})();
+
+/* ---------------- Lab 02 : traceroute simulator ---------------- */
+(function () {
+  var PATH = [
+    { ip: '192.168.1.1',   name: 'gateway',        ms: [1.2, 1.1, 1.4] },
+    { ip: '10.44.0.1',     name: 'ISP edge',       ms: [8.4, 9.1, 8.8] },
+    { ip: '203.150.18.9',  name: 'ISP core',       ms: [14.6, 15.2, 14.9] },
+    { ip: '153.18.251.4',  name: 'regional',       ms: [42.3, 41.8, 43.0] },
+    { ip: '153.18.8.1',    name: 'fhda.edu (ปลายทาง)', ms: [45.1, 44.7, 45.9], dest: true }
+  ];
+  var svg = document.getElementById('trSvg');
+  var log = document.getElementById('trLog');
+  var ttl = 0;
+
+  function draw() {
+    svg.innerHTML = '';
+    var n = PATH.length + 1;
+    var gap = 620 / n;
+
+    svg.appendChild(svgEl('circle', { cx: 46, cy: 96, r: 20, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: 46, y: 100, 'text-anchor': 'middle', class: 'mnsm' }, 'src'));
+
+    PATH.forEach(function (h, i) {
+      var x = 46 + gap * (i + 1);
+      var reached = ttl >= i + 1;
+      var isCur = ttl === i + 1;
+      svg.appendChild(svgEl(h.dest ? 'circle' : 'rect', h.dest
+        ? { cx: x, cy: 96, r: 22, fill: reached ? 'var(--ok-wash)' : 'var(--surface)', stroke: reached ? 'var(--ok)' : 'var(--rule-strong)', 'stroke-width': isCur ? 2 : 1 }
+        : { x: x - 24, y: 74, width: 48, height: 44, rx: 5, fill: isCur ? 'var(--signal-wash)' : reached ? 'var(--accent-wash)' : 'var(--surface)', stroke: isCur ? 'var(--signal)' : reached ? 'var(--accent)' : 'var(--rule-strong)', 'stroke-width': isCur ? 2 : 1 }));
+      svg.appendChild(svgEl('text', { x: x, y: 100, 'text-anchor': 'middle', class: 'mnsm' }, h.dest ? 'dst' : 'R' + (i + 1)));
+      svg.appendChild(svgEl('text', { x: x, y: 138, 'text-anchor': 'middle', class: 'mnsm', fill: reached ? 'var(--ink)' : 'var(--ink-faint)' }, reached ? h.ip : '?'));
+
+      var prev = 46 + gap * i;
+      var travelled = ttl >= i + 1;
+      svg.appendChild(svgEl('line', {
+        x1: prev + (i === 0 ? 22 : 26), y1: 96, x2: x - (h.dest ? 24 : 26), y2: 96,
+        stroke: travelled ? 'var(--signal)' : 'var(--rule)',
+        'stroke-width': travelled ? 2.2 : 1.2, 'stroke-dasharray': travelled ? '' : '4 3'
+      }));
+      if (isCur) {
+        svg.appendChild(svgEl('text', { x: x, y: 58, 'text-anchor': 'middle', class: 'mnsm', fill: h.dest ? 'var(--ok)' : 'var(--signal)', 'font-weight': 600 },
+          h.dest ? 'ICMP type 3 code 3' : 'ICMP type 11 code 0'));
+        svg.appendChild(svgEl('text', { x: x, y: 44, 'text-anchor': 'middle', class: 'mnsm', fill: h.dest ? 'var(--ok)' : 'var(--signal)' },
+          h.dest ? 'port unreachable' : 'time exceeded'));
+        svg.appendChild(svgEl('path', {
+          d: 'M' + (x - 10) + ' 118 Q' + ((x + 46) / 2) + ' 190 60 116',
+          stroke: h.dest ? 'var(--ok)' : 'var(--signal)', fill: 'none', 'stroke-dasharray': '5 4'
+        }));
+        svg.appendChild(svgEl('text', { x: 340, y: 206, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' },
+          'ข้อความ error เดินทางกลับมาถึงต้นทาง — source address ของมันคือที่อยู่ที่เราต้องการ'));
+      }
+    });
+
+    if (ttl === 0) {
+      svg.appendChild(svgEl('text', { x: 340, y: 180, 'text-anchor': 'middle', class: 'sm', fill: 'var(--ink-faint)' },
+        'กด “ส่ง probe ถัดไป” เพื่อเริ่มด้วย TTL = 1'));
+    }
+
+    var rows = '';
+    for (var i = 0; i < ttl; i++) {
+      var h = PATH[i];
+      rows += '<div class="row"><span class="k">TTL = ' + (i + 1) + '</span><span class="v' + (h.dest ? ' ok' : '') + '">' +
+        h.ip + '   ' + h.ms.map(function (m) { return m.toFixed(1) + ' ms'; }).join('  ') +
+        '   <span style="color:var(--ink-faint)">' + (h.dest ? '← port unreachable = ถึงปลายทาง หยุด' : '← time exceeded จาก ' + h.name) + '</span></span></div>';
+    }
+    log.innerHTML = (rows || '<div class="row"><span class="k">ยังไม่มีผลลัพธ์</span><span class="v">—</span></div>') +
+      (ttl >= PATH.length
+        ? '<div class="row"><span class="k">สรุป</span><span class="v ok">เส้นทางมี ' + PATH.length + ' ฮอป · หยุดเมื่อได้ ICMP type 3 code 3 แทน type 11</span></div>'
+        : '');
+
+    document.getElementById('trNext').textContent = ttl >= PATH.length ? '↻ เริ่มใหม่' : '▶ ส่ง probe TTL = ' + (ttl + 1);
+  }
+
+  document.getElementById('trNext').addEventListener('click', function () {
+    ttl = ttl >= PATH.length ? 0 : ttl + 1; draw();
+  });
+  document.getElementById('trReset').addEventListener('click', function () { ttl = 0; draw(); });
+  draw();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ข้อความ ICMP ถูกส่งกลับไปยังใคร',
+    a: ['เราเตอร์ตัวก่อนหน้า', 'ต้นทางเดิม (original source) ของแพ็กเก็ตที่มีปัญหา', 'เราเตอร์ทุกตัวบนเส้นทาง', 'ปลายทางสุดท้าย'],
+    c: 1,
+    why: 'เฮดเดอร์ IP ไม่ได้บันทึกเส้นทางที่ผ่านมา มีเพียง source address เท่านั้นที่ระบุเจ้าของแพ็กเก็ตได้ ICMP จึงส่งกลับไปหาต้นทางเดิมเสมอ'
+  },
+  {
+    q: 'ส่วน data ของข้อความ ICMP แบบ error ประกอบด้วยอะไร และเพราะเหตุใด',
+    a: ['ข้อมูลทั้งหมดของแพ็กเก็ตเดิม เพื่อให้ส่งใหม่ได้', 'IP header เดิม + 8 ไบต์แรกของข้อมูล เพื่อให้รู้หมายเลขพอร์ตว่าโปรเซสไหนมีปัญหา', 'เฉพาะ IP header เดิม', 'ข้อความอธิบายเป็นตัวอักษร'],
+    c: 1,
+    why: '8 ไบต์แรกของข้อมูลคือเฮดเดอร์ UDP ทั้งอัน หรือ 8 ไบต์แรกของ TCP ซึ่งมี source port และ destination port อยู่ ต้นทางจึงระบุได้ว่าโปรเซสใดของตัวเองที่ส่งแพ็กเก็ตนั้นออกไป'
+  },
+  {
+    q: 'ข้อความ destination unreachable ที่มี code 3 (port unreachable) ถูกสร้างโดยใคร',
+    a: ['เราเตอร์ตัวใดก็ได้', 'โฮสต์ปลายทางเท่านั้น', 'โฮสต์ต้นทาง', 'เราเตอร์ตัวสุดท้าย'],
+    c: 1,
+    why: 'เราเตอร์ไม่รู้ว่าโฮสต์ปลายทางเปิดพอร์ตอะไรไว้บ้าง มีเพียงโฮสต์ปลายทางเท่านั้นที่รู้ ดังนั้น code 2 (protocol unreachable) และ code 3 (port unreachable) จึงสร้างได้โดยปลายทางเท่านั้น'
+  },
+  {
+    q: 'ในข้อความ time-exceeded ค่า code 0 กับ code 1 ต่างกันอย่างไร',
+    a: ['ทั้งคู่หมายถึง TTL หมด', 'code 0 = TTL เป็นศูนย์ (สร้างโดยเราเตอร์) · code 1 = fragment มาไม่ครบในเวลาที่กำหนด (สร้างโดยปลายทาง)', 'code 0 = fragment ไม่ครบ · code 1 = TTL หมด', 'code 0 ใช้กับ TCP · code 1 ใช้กับ UDP'],
+    c: 1,
+    why: 'สองกรณีนี้เกิดคนละที่: TTL ถูกลดโดยเราเตอร์เท่านั้น ส่วนการรอ fragment ให้ครบเกิดที่ปลายทางเท่านั้น (เพราะการประกอบกลับทำที่ปลายทาง)'
+  },
+  {
+    q: 'traceroute รู้ได้อย่างไรว่าแพ็กเก็ตไปถึงปลายทางแล้วและควรหยุด',
+    a: ['เมื่อ TTL ถึงค่าสูงสุด 255', 'เมื่อได้รับ ICMP destination unreachable code 3 (port unreachable) แทนที่จะเป็น time-exceeded', 'เมื่อได้รับ echo reply', 'เมื่อไม่ได้รับคำตอบ 3 ครั้งติดกัน'],
+    c: 1,
+    why: 'traceroute ส่ง UDP ไปยังพอร์ตแปลก ๆ ที่ไม่มีใครใช้ ระหว่างทางจะได้ time-exceeded จากเราเตอร์ แต่เมื่อถึงปลายทางจริง TTL ยังไม่หมด ปลายทางจึงตอบ port unreachable แทน — ข้อความคนละชนิดนี้คือสัญญาณหยุด'
+  },
+  {
+    q: 'ข้อใด "ไม่ใช่" กรณีที่ห้ามสร้างข้อความ ICMP error',
+    a: ['แพ็กเก็ตที่เป็นข้อความ ICMP error อยู่แล้ว', 'fragment ชิ้นแรกของ datagram', 'แพ็กเก็ตที่มีปลายทางเป็น multicast address', 'แพ็กเก็ตที่มี source address เป็น broadcast'],
+    c: 1,
+    why: 'fragment ชิ้นแรก "สร้างได้" — กฎห้ามใช้กับ fragment ชิ้นที่ไม่ใช่ชิ้นแรก เพื่อไม่ให้ datagram เดียวสร้างข้อความ error หลายอัน ส่วนอีกสามข้อเป็นกรณีต้องห้ามจริง'
+  },
+  {
+    q: 'ICMP checksum ต่างจาก IP checksum อย่างไร',
+    a: ['ICMP checksum ครอบเฉพาะ header', 'ICMP checksum ครอบทั้งข้อความ (header + data) ขณะที่ IP checksum ครอบเฉพาะ header', 'ICMP ไม่มี checksum', 'ICMP ใช้ CRC แทน checksum'],
+    c: 1,
+    why: 'IP ไม่ครอบ data เพราะมีชั้นอื่นช่วยตรวจอยู่แล้วและ header เปลี่ยนทุกฮอป แต่ ICMP ไม่มีใครช่วยตรวจ data ให้ จึงต้องครอบทั้งข้อความ'
+  },
+  {
+    q: 'ข้อความ redirection ถูกส่งโดยใครไปยังใคร',
+    a: ['จากโฮสต์ไปยังเราเตอร์', 'จากเราเตอร์ไปยังโฮสต์ที่อยู่ในเครือข่ายเดียวกัน', 'จากเราเตอร์ไปยังเราเตอร์อีกตัว', 'จากปลายทางไปยังต้นทาง'],
+    c: 1,
+    why: 'เมื่อโฮสต์ส่งแพ็กเก็ตมาผิดเราเตอร์ เราเตอร์นั้นยังส่งต่อให้ตามปกติ แต่ส่ง redirection กลับไปบอกโฮสต์ว่าคราวหน้าควรใช้เราเตอร์ตัวไหน — ทำได้เฉพาะกับโฮสต์ในวงเดียวกันเพราะต้องรู้จักกันในระดับ data link'
+  },
+  {
+    q: 'ข้อความ source quench มีจำนวนเท่าใดเมื่อเทียบกับแพ็กเก็ตที่ถูกทิ้ง',
+    a: ['หนึ่งข้อความต่อหนึ่งการเชื่อมต่อ', 'หนึ่งข้อความต่อหนึ่งแพ็กเก็ตที่ถูกทิ้ง', 'หนึ่งข้อความต่อวินาที', 'ส่งเพียงครั้งเดียวตอนเริ่มคับคั่ง'],
+    c: 1,
+    why: 'ทุกแพ็กเก็ตที่ถูกทิ้งเพราะความคับคั่ง จะทำให้เกิด source quench หนึ่งข้อความ — ยิ่งทิ้งมาก ต้นทางยิ่งได้รับข้อความมาก จึงรู้ว่าต้องชะลอมากขึ้น'
+  },
+  {
+    q: 'timestamp request/reply สามารถคำนวณ round-trip time ได้ถูกต้องแม้นาฬิกาสองเครื่องไม่ตรงกัน เพราะเหตุใด',
+    a: ['เพราะใช้นาฬิกาอะตอมกลาง', 'เพราะ RTT = (receive − original) + (returned − transmit) ความคลาดเคลื่อนของนาฬิกาหักล้างกันเอง', 'เพราะปลายทางปรับนาฬิกาก่อนตอบ', 'เพราะใช้เวลาของ GPS'],
+    c: 1,
+    why: 'ถ้านาฬิกาปลายทางเร็วกว่า d หน่วย ค่านี้จะบวกเข้าใน sending time แต่ลบออกจาก receiving time พอบวกสองค่าเข้าด้วยกันจึงหักล้างกันพอดี ส่วนการซิงค์นาฬิกาต้องรู้เวลาเดินทางทางเดียวจริง ๆ ก่อน'
+  },
+  {
+    q: 'ค่าในฟิลด์ protocol ของ IP header เท่ากับเท่าใดเมื่อข้างในเป็นข้อความ ICMP',
+    a: ['1', '2', '6', '17'],
+    c: 0,
+    why: 'ICMP = 1, IGMP = 2, TCP = 6, UDP = 17 · แม้ ICMP จะถือว่าอยู่ในชั้น network เดียวกับ IP แต่ข้อความของมันต้องถูกห่อใน IP datagram เพื่อเดินทาง'
+  }
+]);
+</script>
+</body>
+</html>

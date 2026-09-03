@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แผนที่ความคิด TCP/IP</title>
+<meta name="description" content="ภาพรวมทั้ง 13 บทของ TCP/IP ในสองแผนที่ความคิด — Network Layer และ Transport Layer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="page--map">
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content content--wide">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Overview · Chapter 4 – 16</div>
+          <h1>แผนที่ความคิด</h1>
+          <div class="chead__en">Two mindmaps · Network Layer &amp; Transport Layer</div>
+          <p class="chead__lede">สองแผ่นสำหรับทบทวนรอบสุดท้าย — แผ่นแรกคือ <em>Network Layer</em> (บทที่ 4–12)
+             แผ่นที่สองคือ <em>Transport Layer</em> (บทที่ 13–16)
+             แต่ละบทถูกย่อเหลือกิ่งละหนึ่งประเด็นหลัก จบครบในหน้าจอเดียว</p>
+
+          <div class="goals">
+            <h2>วิธีใช้</h2>
+            <ul>
+              <li>ไล่ตาม <strong>หมายเลขบทในวงกลม</strong> — ฝั่งขวาจากบนลงล่างก่อน แล้วต่อฝั่งซ้าย</li>
+              <li><strong>ชื่อบททุกอันคลิกได้</strong> พาไปหน้าเนื้อหาเต็มของบทนั้นทันที</li>
+              <li>เริ่มต้นแผนที่จะย่อ <strong>พอดีความกว้างจอ</strong> ให้เห็นโครงทั้งหมด · กด <span class="term">+</span> เพื่อขยายอ่านรายละเอียด และ <span class="term">⤢</span> เพื่อกลับมาพอดีจอ</li>
+              <li>กด <strong>พิมพ์ / บันทึกเป็น PDF</strong> ด้านล่าง แล้วตั้งค่าเป็น <strong>แนวนอน</strong> จะได้แผ่นละหนึ่งหน้ากระดาษพอดี</li>
+            </ul>
+          </div>
+        </header>
+
+        <section class="sec">
+          <h2 id="mm1"><span class="tag">แผ่นที่ 1</span> Network Layer · บทที่ 4 – 12</h2>
+          <div class="sec__rule"></div>
+          <p>เก้าบทนี้ตอบคำถามเดียวกัน คือ <strong>“แพ็กเก็ตเดินทางจากเครื่องหนึ่งไปถึงอีกเครื่องหนึ่งได้อย่างไร”</strong> —
+             ตั้งแต่การตัดสินใจเลือกพอร์ตขาออก (บทที่ 4) ระบบที่อยู่ (บทที่ 5) การเดินตารางเราต์ (บทที่ 6)
+             รูปแบบแพ็กเก็ตจริง (บทที่ 7) โพรโทคอลช่วยเหลือ (บทที่ 8–10)
+             ไปจนถึงการสร้างตารางเราต์และการส่งแบบกลุ่ม (บทที่ 11–12)</p>
+
+          <div class="mm">
+            <div class="mm__head">
+              <span class="k">Mindmap 01</span>
+              <span class="t">Network Layer</span>
+              <span class="sub">ส่งจาก “เครื่อง” ถึง “เครื่อง” · 9 บท</span>
+              <span class="mm__zoom">
+                <button type="button" data-zoom="mm1svg" data-dir="-1" aria-label="ย่อ">−</button>
+                <button type="button" data-zoom="mm1svg" data-dir="fit">⤢</button>
+                <span class="lvl" id="mm1lvl">พอดีจอ</span>
+                <button type="button" data-zoom="mm1svg" data-dir="1" aria-label="ขยาย">+</button>
+              </span>
+            </div>
+            <div class="mm__scroll"><svg id="mm1svg" role="img" aria-label="แผนที่ความคิด Network Layer บทที่ 4 ถึง 12"></svg></div>
+            <div class="mm__foot">หนึ่งสี = หนึ่งบท · แต่ละบทมี 5 กิ่ง คือ 5 ประเด็นที่ต้องตอบให้ได้ · ตัวเลขทุกตัวในกิ่งคือค่าที่ออกสอบบ่อย</div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <h2 id="mm2"><span class="tag">แผ่นที่ 2</span> Transport Layer · บทที่ 13 – 16</h2>
+          <div class="sec__rule"></div>
+          <p>สี่บทนี้ต่อยอดจากแผ่นแรก — เมื่อ Network Layer ไม่รับประกันอะไรเลย
+             <strong>งาน “ทำให้เชื่อถือได้” ทั้งหมดจึงมาอยู่ที่ชั้นนี้</strong>
+             บทที่ 13 คือกล่องเครื่องมือ ส่วนบทที่ 14–16 คือโพรโทคอลสามตัวที่หยิบเครื่องมือไปใช้คนละชุด</p>
+
+          <div class="mm">
+            <div class="mm__head">
+              <span class="k">Mindmap 02</span>
+              <span class="t">Transport Layer</span>
+              <span class="sub">ส่งจาก “โปรเซส” ถึง “โปรเซส” · 4 บท</span>
+              <span class="mm__zoom">
+                <button type="button" data-zoom="mm2svg" data-dir="-1" aria-label="ย่อ">−</button>
+                <button type="button" data-zoom="mm2svg" data-dir="fit">⤢</button>
+                <span class="lvl" id="mm2lvl">พอดีจอ</span>
+                <button type="button" data-zoom="mm2svg" data-dir="1" aria-label="ขยาย">+</button>
+              </span>
+            </div>
+            <div class="mm__scroll"><svg id="mm2svg" role="img" aria-label="แผนที่ความคิด Transport Layer บทที่ 13 ถึง 16"></svg></div>
+            <div class="mm__foot">UDP หยิบไปแค่ port + checksum · TCP หยิบไปทั้งหมด · SCTP หยิบทั้งหมดแล้วเพิ่ม multiple streams กับ multihoming</div>
+          </div>
+
+          <div class="ctrls" style="margin-top:8px">
+            <button class="btn btn--primary" id="printBtn" type="button">🖨 พิมพ์ / บันทึกเป็น PDF</button>
+            <span class="lab__hint" style="margin:0">ตั้งค่าการพิมพ์เป็น <strong>แนวนอน (landscape)</strong> เพื่อให้แผนที่เต็มหน้ากระดาษ</span>
+          </div>
+        </section>
+
+        <section class="sec">
+          <h2 id="thread">เส้นเรื่องที่ร้อยทั้ง 13 บทเข้าด้วยกัน</h2>
+          <div class="sec__rule"></div>
+          <p>ถ้าจำได้แค่อย่างเดียวก่อนเข้าห้องสอบ ให้จำเส้นเรื่องนี้ — คำถามส่วนใหญ่ตอบได้จากตรงนี้</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบ</th><th class="num">บทที่</th></tr></thead>
+              <tbody>
+                <tr><td>IP รับประกันอะไรบ้าง</td><td><strong>ไม่รับประกันอะไรเลย</strong> — best-effort · ไม่เรียงลำดับ · ไม่มี flow control</td><td class="num">4, 7</td></tr>
+                <tr><td>แล้วใครทำให้เชื่อถือได้</td><td>Transport Layer — TCP และ SCTP</td><td class="num">13, 15, 16</td></tr>
+                <tr><td>เราเตอร์รู้ได้อย่างไรว่าจะส่งไปไหน</td><td>ตารางเราต์ + longest mask matching</td><td class="num">6</td></tr>
+                <tr><td>ตารางเราต์มาจากไหน</td><td>โพรโทคอลหาเส้นทาง — RIP, OSPF, BGP</td><td class="num">11</td></tr>
+                <tr><td>รู้ IP แล้วส่งบนสายจริงได้เลยไหม</td><td>ไม่ได้ — ต้องใช้ ARP หา MAC ของ next hop ก่อน</td><td class="num">8</td></tr>
+                <tr><td>ถ้าส่งไม่ถึงจะรู้ได้อย่างไร</td><td>ICMP ส่งข้อความ error กลับไปยังต้นทางเดิม</td><td class="num">9</td></tr>
+                <tr><td>ที่อยู่ไม่พอทำอย่างไร</td><td>Classless addressing + NAT (ระยะสั้น) · IPv6 (ระยะยาว)</td><td class="num">5</td></tr>
+                <tr><td>ถ้าเครื่องย้ายที่ล่ะ</td><td>Mobile IP — home address + care-of address + tunneling</td><td class="num">10</td></tr>
+                <tr><td>ส่งถึงคนหลายคนพร้อมกันทำอย่างไร</td><td>Multicast + IGMP + ต้นไม้เส้นทาง (RPM หรือ CBT)</td><td class="num">12</td></tr>
+                <tr><td>ส่งถึงโปรเซสไหนในเครื่อง</td><td>หมายเลขพอร์ต · socket address = IP + port</td><td class="num">13</td></tr>
+                <tr><td>เมื่อไรใช้ UDP เมื่อไรใช้ TCP</td><td>สั้น หรือ เรียลไทม์ → UDP · ยาว หรือ ต้องครบถ้วน → TCP</td><td class="num">14, 15</td></tr>
+                <tr><td>SCTP มาแก้อะไร</td><td>head-of-line blocking · SYN flooding · การมีหลาย IP address</td><td class="num">16</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* ==========================================================================
+   Mindmap renderer — root in the middle, chapter branches on both sides
+   ========================================================================== */
+var NS = 'http://www.w3.org/2000/svg';
+function el(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+function drawMindmap(svgId, cfg) {
+  var svg = document.getElementById(svgId);
+  var W = 1740, cx = 870;
+  var ROOT_W = 260, ROOT_H = 86;
+  var CH_W = 200, CH_H = 50;
+  var LF_W = 452, LINE_H = 15, LF_PAD = 8, LF_GAP = 5, CH_GAP = 18, MARGIN = 26;
+  var GAP_ROOT = 32, GAP_CH = 32;
+
+  function leafH(l) { return LF_PAD * 2 + l.length * LINE_H; }
+  function blockH(c) {
+    var h = 0;
+    c.leaves.forEach(function (l, i) { h += leafH(l) + (i ? LF_GAP : 0); });
+    return Math.max(h, CH_H + 6);
+  }
+  function sideH(list) {
+    var h = 0;
+    list.forEach(function (c, i) { h += blockH(c) + (i ? CH_GAP : 0); });
+    return h;
+  }
+
+  var H = Math.max(sideH(cfg.right), sideH(cfg.left)) + MARGIN * 2;
+  var rootCy = H / 2;
+
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('width', W);
+  svg.setAttribute('height', H);
+  svg.dataset.baseW = W;
+  svg.dataset.baseH = H;
+  svg.innerHTML = '';
+
+  /* --- root --- */
+  svg.appendChild(el('rect', {
+    x: cx - ROOT_W / 2, y: rootCy - ROOT_H / 2, width: ROOT_W, height: ROOT_H, rx: 10,
+    fill: 'var(--ink)', stroke: 'var(--ink)'
+  }));
+  svg.appendChild(el('text', {
+    x: cx, y: rootCy - 22, 'text-anchor': 'middle',
+    'font-family': 'var(--font-display)', 'font-size': 10.5, 'font-weight': 600,
+    'letter-spacing': 1.8, fill: 'var(--signal)'
+  }, cfg.root.kicker));
+  cfg.root.lines.forEach(function (t, i) {
+    svg.appendChild(el('text', {
+      x: cx, y: rootCy - 2 + i * 17, 'text-anchor': 'middle',
+      'font-family': 'var(--font-display)', 'font-size': i === 0 ? 15 : 11,
+      'font-weight': i === 0 ? 700 : 400, fill: 'var(--paper)',
+      opacity: i === 0 ? 1 : 0.78
+    }, t));
+  });
+
+  /* --- one side --- */
+  function side(list, dir) {                 /* dir: 1 = right, -1 = left */
+    var y = (H - sideH(list)) / 2;
+    var chX = dir === 1 ? cx + ROOT_W / 2 + GAP_ROOT : cx - ROOT_W / 2 - GAP_ROOT - CH_W;
+    var lfX = dir === 1 ? chX + CH_W + GAP_CH : chX - GAP_CH - LF_W;
+    var rootEdgeX = cx + dir * (ROOT_W / 2);
+
+    list.forEach(function (c, ci) {
+      var bh = blockH(c);
+      var chCy = y + bh / 2;
+      var col = 'var(--b' + c.color + ')';
+      var wash = 'var(--b' + c.color + 'w)';
+      var chIn = dir === 1 ? chX : chX + CH_W;
+      var chOut = dir === 1 ? chX + CH_W : chX;
+
+      /* root → chapter */
+      svg.appendChild(el('path', {
+        d: 'M' + rootEdgeX + ' ' + rootCy +
+           ' C' + (rootEdgeX + dir * 20) + ' ' + rootCy + ' ' +
+           (chIn - dir * 20) + ' ' + chCy + ' ' + chIn + ' ' + chCy,
+        fill: 'none', stroke: col, 'stroke-width': 2.4, opacity: 0.85
+      }));
+
+      /* chapter node — clickable */
+      var a = el('a', { href: c.href });
+      a.setAttributeNS('http://www.w3.org/1999/xlink', 'href', c.href);
+      a.setAttribute('style', 'cursor:pointer');
+      a.appendChild(el('rect', {
+        x: chX, y: chCy - CH_H / 2, width: CH_W, height: CH_H, rx: 7,
+        fill: wash, stroke: col, 'stroke-width': 1.8
+      }));
+      var badgeX = dir === 1 ? chX + 23 : chX + CH_W - 23;
+      var textX = dir === 1 ? chX + 46 : chX + CH_W - 46;
+      a.appendChild(el('circle', { cx: badgeX, cy: chCy, r: 14.5, fill: col }));
+      a.appendChild(el('text', {
+        x: badgeX, y: chCy + 5, 'text-anchor': 'middle',
+        'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 500,
+        fill: 'var(--surface)'
+      }, c.n));
+      a.appendChild(el('text', {
+        x: textX, y: chCy - 3, 'text-anchor': dir === 1 ? 'start' : 'end',
+        'font-family': 'var(--font-display)', 'font-size': 13, 'font-weight': 700, fill: col
+      }, c.title));
+      a.appendChild(el('text', {
+        x: textX, y: chCy + 12, 'text-anchor': dir === 1 ? 'start' : 'end',
+        'font-family': 'var(--font-mono)', 'font-size': 9, fill: 'var(--ink-faint)'
+      }, c.en));
+      svg.appendChild(a);
+
+      /* leaves */
+      var ly = y;
+      c.leaves.forEach(function (lines) {
+        var lh = leafH(lines);
+        var lcy = ly + lh / 2;
+        var lfIn = dir === 1 ? lfX : lfX + LF_W;
+
+        svg.appendChild(el('path', {
+          d: 'M' + chOut + ' ' + chCy +
+             ' C' + (chOut + dir * 18) + ' ' + chCy + ' ' +
+             (lfIn - dir * 18) + ' ' + lcy + ' ' + lfIn + ' ' + lcy,
+          fill: 'none', stroke: col, 'stroke-width': 1.3, opacity: 0.5
+        }));
+        svg.appendChild(el('rect', {
+          x: lfX, y: ly, width: LF_W, height: lh, rx: 5,
+          fill: 'var(--surface)', stroke: col, 'stroke-width': 1, 'stroke-opacity': 0.55
+        }));
+        svg.appendChild(el('rect', {
+          x: dir === 1 ? lfX : lfX + LF_W - 3.5, y: ly, width: 3.5, height: lh,
+          rx: 1.75, fill: col
+        }));
+        lines.forEach(function (t, li) {
+          svg.appendChild(el('text', {
+            x: lfX + 13, y: ly + LF_PAD + 11 + li * LINE_H,
+            'font-family': li === 0 ? 'var(--font-display)' : 'var(--font-body)',
+            'font-size': li === 0 ? 12.5 : 11.4, 'font-weight': li === 0 ? 600 : 400,
+            fill: li === 0 ? 'var(--ink)' : 'var(--ink-soft)'
+          }, t));
+        });
+        ly += lh + LF_GAP;
+      });
+
+      y += bh + CH_GAP;
+    });
+  }
+
+  side(cfg.right, 1);
+  side(cfg.left, -1);
+}
+
+/* ================= Mindmap 1 · Network Layer (บทที่ 4–12) ================= */
+drawMindmap('mm1svg', {
+  root: {
+    kicker: 'NETWORK LAYER',
+    lines: ['บทที่ 4 – 12', 'ส่งจาก “เครื่อง” ถึง “เครื่อง”', 'best-effort · ไม่รับประกันอะไรเลย']
+  },
+  right: [
+    {
+      n: '4', color: 1, href: 'ch04.html', title: 'บทนำ Network Layer', en: 'Switching',
+      leaves: [
+        ['Circuit switching', 'จองวงจรทั้งเส้นก่อน แล้วส่งทั้งข้อความ ไม่หั่นเป็นแพ็กเก็ต'],
+        ['Packet switching — สิ่งที่ Network Layer ใช้', 'หั่นเป็น datagram · ใช้สายร่วมกับคนอื่น · ประกอบกลับที่ปลายทาง'],
+        ['Connectionless → ตัดสินใจจาก destination address', 'แต่ละแพ็กเก็ตอิสระ · อาจมาไม่เรียงลำดับ · อาจหายโดยไม่มีใครแจ้ง'],
+        ['Connection-oriented → ตัดสินใจจาก label', 'label สลับทุกฮอป · 3 เฟส setup → transfer → teardown'],
+        ['สิ่งที่ IP ไม่มี', 'flow control · congestion control · security · checksum ครอบแค่ header']
+      ]
+    },
+    {
+      n: '5', color: 2, href: 'ch05.html', title: 'IPv4 Addresses', en: 'Addressing · NAT',
+      leaves: [
+        ['32 บิต · 2³² = 4,294,967,296 ที่อยู่', 'เป็นที่อยู่ของ “อินเทอร์เฟซ” ไม่ใช่ของเครื่อง'],
+        ['Classful — ดูคลาสจากไบต์แรก', 'A 0–127 · B 128–191 · C 192–223 · D 224–239 · E 240–255'],
+        ['สามสูตรที่ทำโจทย์ได้ทั้งบท', 'N = 2^(32−n) · first = addr AND mask · last = addr OR ~mask'],
+        ['Subnetting และกฎการจัดสรร', 'n ใหม่ = n เดิม + log₂(จำนวน) · ขนาดเป็น 2^k · แจกใหญ่ก่อนเล็ก'],
+        ['Special address และ NAT', '0.0.0.0 · 255.255.255.255 · 127/8 · NAT ต้องใช้ IP + port จึงไม่ชนกัน']
+      ]
+    },
+    {
+      n: '6', color: 3, href: 'ch06.html', title: 'Delivery & Forwarding', en: 'Routing table · MPLS',
+      leaves: [
+        ['Direct กับ Indirect delivery', 'วงเดียวกัน = direct · ต่างวง = ผ่านเราเตอร์ · ฮอปสุดท้าย direct เสมอ'],
+        ['4 เทคนิคย่อขนาดตาราง', 'next-hop · network-specific · host-specific · default 0.0.0.0/0'],
+        ['Longest mask matching', 'เรียง mask ยาว→สั้น · เจอแถวแรกที่ตรงแล้วหยุด · classless ≥ 4 คอลัมน์'],
+        ['Address aggregation และ MPLS', 'ยุบหลายแถวเหลือแถวเดียว · MPLS 32 บิต แทรกใต้ IP · ค้นด้วย index'],
+        ['โครงสร้างเราเตอร์', 'input/output port + fabric: crossbar n² · banyan k ชั้น · Batcher']
+      ]
+    },
+    {
+      n: '7', color: 4, href: 'ch07.html', title: 'โพรโทคอล IPv4', en: 'Datagram · Fragmentation',
+      leaves: [
+        ['Header 20–60 ไบต์', 'header = HLEN × 4 · data = total length − HLEN × 4'],
+        ['Fragmentation', 'offset = เลขไบต์แรก ÷ 8 · M = 1 ยังมีต่อ · ID เหมือนกันทุกชิ้น'],
+        ['หั่นเฉพาะ data · ประกอบกลับที่ปลายทางเท่านั้น', 'header ถูกคัดลอกไปทุกชิ้น แล้วแก้ length / flags / offset / checksum'],
+        ['Options 6 ชนิด — ดู copy bit (บิตซ้ายสุด)', 'source route ถูกคัดลอกทุกชิ้น · timestamp เท่านั้นที่เป็น debugging'],
+        ['Checksum one’s complement 16 บิต', 'ครอบเฉพาะ header · ต้องคิดใหม่ทุกฮอปเพราะ TTL เปลี่ยน']
+      ]
+    },
+    {
+      n: '8', color: 5, href: 'ch08.html', title: 'ARP', en: 'Address Resolution',
+      leaves: [
+        ['แปลง IP (logical) → MAC (physical)', 'ห่อในเฟรมโดยตรง · type = 0x0806 · ขนาด 28 ไบต์'],
+        ['Request = broadcast · Reply = unicast', 'target hardware address ใน request เป็นศูนย์ทั้งหมด'],
+        ['ARP หา MAC ของ next hop เสมอ', 'ไม่ใช่ของปลายทางสุดท้าย · แยกได้ 4 กรณีตามผู้ส่งและปลายทาง'],
+        ['IP คงเดิมตลอดทาง · MAC เปลี่ยนทุกฮอป', 'เพราะเฟรมถูกแกะทิ้งและสร้างใหม่ที่เราเตอร์ทุกตัว'],
+        ['Proxy ARP และ cache table', 'เราเตอร์ตอบแทน = สร้าง subnet เทียม · FREE / PENDING / RESOLVED']
+      ]
+    }
+  ],
+  left: [
+    {
+      n: '9', color: 6, href: 'ch09.html', title: 'ICMPv4', en: 'Error & Query',
+      leaves: [
+        ['ห่อใน IP · protocol = 1 · ตอบกลับต้นทางเดิม', 'data = IP header เดิม + 8 ไบต์แรก จึงรู้ว่าโปรเซสไหนมีปัญหา'],
+        ['Error message 5 ชนิด', '3 unreachable · 4 source quench · 5 redirect · 11 time exceeded'],
+        ['ใครสร้างข้อความได้บ้าง', 'code 2,3 ของ type 3 → ปลายทาง · type 11 code 0 → เราเตอร์'],
+        ['Query message', '8/0 echo · 13/14 timestamp · checksum ครอบทั้งข้อความ (ต่างจาก IP)'],
+        ['ping และ traceroute', 'ไล่ TTL 1,2,3… หยุดเมื่อได้ port unreachable แทน time exceeded']
+      ]
+    },
+    {
+      n: '10', color: 1, href: 'ch10.html', title: 'Mobile IP', en: 'Home & Care-of address',
+      leaves: [
+        ['สองที่อยู่', 'home address ถาวร (โลกภายนอกใช้ค่านี้) + care-of address ชั่วคราว'],
+        ['สอง agent', 'home agent (บ้าน) + foreign agent (ที่ไปเยือน) · colocated = เป็นเอง'],
+        ['สามเฟส', 'discovery (ICMP router adv) → registration (UDP 434) → transfer'],
+        ['ขาไปทำ tunnel · ขากลับส่งตรง', 'ห่อแพ็กเก็ตเดิมไว้ในแพ็กเก็ตใหม่ ปลายทาง = care-of address'],
+        ['ความไม่มีประสิทธิภาพ', 'double crossing (รุนแรง) · triangle routing · แก้ด้วย binding update']
+      ]
+    },
+    {
+      n: '11', color: 2, href: 'ch11.html', title: 'Unicast Routing', en: 'RIP · OSPF · BGP',
+      leaves: [
+        ['แบ่งเป็น Autonomous System', 'intra-domain: RIP, OSPF · inter-domain: BGP'],
+        ['Distance Vector (Bellman-Ford)', 'count to infinity → ∞ = 16 · split horizon + poison reverse'],
+        ['RIP: UDP 520 · metric = hop count', 'timer 30 (periodic) / 180 (expiration) / 120 (garbage collection)'],
+        ['Link State และ OSPF: IP protocol 89', 'LSP → flooding → Dijkstra · area + backbone · 5 packet · 5 LSA'],
+        ['Path Vector และ BGP: TCP 179', 'AS_PATH กัน loop และทำ policy · stub / multihomed / transit AS']
+      ]
+    },
+    {
+      n: '12', color: 3, href: 'ch12.html', title: 'Multicasting', en: 'IGMP · DVMRP · PIM',
+      leaves: [
+        ['224.0.0.0/4 (บิตนำ 1110) · group ID 28 บิต', 'multiple unicast ไม่มีประสิทธิภาพและหน่วงนานเมื่อกลุ่มใหญ่'],
+        ['แปลง IP เป็น Ethernet MAC', '01:00:5E + 23 บิตขวาสุด → ซ้ำ 32 : 1 · หลัก hex ซ้ายสุด ≥ 8 ให้ลบ 8'],
+        ['IGMP: protocol = 2 · TTL = 1 เสมอ', 'เก็บสมาชิกระดับท้องถิ่น · report suppression ช่วยลดทราฟฟิก'],
+        ['ลำดับการปรับปรุงเส้นทาง', 'Flooding → RPF (แก้ loop) → RPB (แก้สำเนาซ้ำ) → RPM (prune/graft)'],
+        ['สองแนวคิดต้นไม้', 'source-based: DVMRP, MOSPF, PIM-DM · group-shared: CBT, PIM-SM']
+      ]
+    }
+  ]
+});
+
+/* ================= Mindmap 2 · Transport Layer (บทที่ 13–16) ================= */
+drawMindmap('mm2svg', {
+  root: {
+    kicker: 'TRANSPORT LAYER',
+    lines: ['บทที่ 13 – 16', 'ส่งจาก “โปรเซส” ถึง “โปรเซส”', 'ที่นี่คือที่ที่ความน่าเชื่อถือถูกสร้าง']
+  },
+  right: [
+    {
+      n: '13', color: 1, href: 'ch13.html', title: 'หลักการ Transport', en: 'Sliding window protocols',
+      leaves: [
+        ['Process-to-process', 'network layer = host-to-host · socket address = IP + port number'],
+        ['ช่วงพอร์ตของ ICANN', 'well-known 0–1,023 · registered ถึง 49,151 · dynamic 49,152 ขึ้นไป'],
+        ['Simple protocol = UDP · Stop-and-Wait', 'SW: window 1 · seq 1 บิต · เสียประสิทธิภาพมากบนสายเร็ว'],
+        ['Go-Back-N', 'send ≤ 2^m − 1 · receive = 1 เสมอ · ACK สะสม · ส่งซ้ำทั้งหน้าต่าง'],
+        ['Selective-Repeat', 'ทั้งสองฝั่ง ≤ 2^(m−1) · ACK เฉพาะก้อน · ส่งซ้ำเฉพาะที่หาย'],
+        ['Utilization และ piggybacking', '= (window × ขนาดแพ็กเก็ต) ÷ (bandwidth × RTT)']
+      ]
+    },
+    {
+      n: '14', color: 2, href: 'ch14.html', title: 'UDP', en: 'User Datagram Protocol',
+      leaves: [
+        ['Header 8 ไบต์คงที่ · protocol = 17', 'src port · dst port · total length · checksum · data = length − 8'],
+        ['Checksum ไม่บังคับ', '0x0000 = ไม่ได้คำนวณ · ผลรวมเป็น 1 ทั้งหมด → ส่ง 0xFFFF แทน'],
+        ['Pseudoheader', 'SA · DA · 0s · protocol 17 · UDP length — คำนวณแล้วทิ้ง ไม่ส่งจริง'],
+        ['ไม่มี flow control · ไม่ส่งซ้ำ · ไม่เรียงลำดับ', 'ไม่พบพอร์ตในตาราง → ทิ้ง แล้วให้ ICMP ส่ง port unreachable'],
+        ['เหมาะกับงานแบบไหน', 'ข้อความสั้นที่ใส่ใน datagram เดียวได้ (DNS) และงานเรียลไทม์']
+      ]
+    }
+  ],
+  left: [
+    {
+      n: '15', color: 3, href: 'ch15.html', title: 'TCP', en: 'Transmission Control Protocol',
+      leaves: [
+        ['Header 20–60 · protocol = 6 · checksum บังคับ', 'ธงหกตัวเรียงตามลำดับว่า U-A-P-R-S-F'],
+        ['ระบบหมายเลขนับเป็น “ไบต์”', 'seq = ไบต์แรกใน segment · ack = ไบต์ถัดไปที่รอ (แบบสะสม)'],
+        ['Three-way handshake', 'SYN → SYN+ACK → ACK · SYN และ FIN กิน seq 1 · ACK เปล่าไม่กิน'],
+        ['การปิดการเชื่อมต่อ', 'FIN → FIN+ACK → ACK · TIME-WAIT 2MSL · half-close ได้ · RST'],
+        ['Flow control', 'หน้าต่างจริง = min(rwnd, cwnd) · ห้ามหดหน้าต่าง'],
+        ['Silly window syndrome', 'ผู้ส่ง → Nagle · ผู้รับ → Clark หรือ delayed ACK (ไม่เกิน 500 ms)'],
+        ['Error control', 'ACK ซ้ำ 3 ตัว → fast retransmission · SACK บอกช่วงไม่เรียง/ซ้ำ'],
+        ['Congestion control', 'slow start (เท่าตัว) → CA (+1) · timeout → cwnd 1 · 3 dup → ssthresh'],
+        ['RTO และไทเมอร์', 'RTO = RTT_S + 4·RTT_D (α 1/8 · β 1/4) · Karn · ไทเมอร์ 4 ตัว']
+      ]
+    },
+    {
+      n: '16', color: 4, href: 'ch16.html', title: 'SCTP', en: 'Stream Control Transmission',
+      leaves: [
+        ['message-oriented + reliable (UDP ⊕ TCP)', 'การเชื่อมต่อเรียกว่า association ไม่ใช่ connection'],
+        ['General header 12 ไบต์ · checksum 32 บิต', 'verification tag = ตัวระบุ association (สองค่า ค่าละทิศทาง)'],
+        ['สามหมายเลข', 'TSN = ควบคุมการส่ง · SI + SSN = ควบคุมการส่งมอบเข้า stream'],
+        ['สองคุณสมบัติที่ TCP ไม่มี', 'multiple streams (ไม่เกิด head-of-line) · multihoming (ทนความล้มเหลว)'],
+        ['Four-way handshake + cookie', 'จองทรัพยากรตอนแพ็กเก็ตที่สาม → SYN flooding ใช้ไม่ได้ผล'],
+        ['กฎของ chunk', 'เฉพาะ data chunk ที่กิน TSN และถูก ACK · INIT ห้ามมี chunk อื่นปน'],
+        ['การแบ่งและการปิด', 'B/E: 11 ไม่แบ่ง · 10 แรก · 00 กลาง · 01 สุดท้าย · ไม่มี half-close']
+      ]
+    }
+  ]
+});
+
+/* ---------------- zoom controls ---------------- */
+(function () {
+  function lvlOf(id) { return document.getElementById(id.replace('svg', 'lvl')); }
+
+  document.querySelectorAll('[data-zoom]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-zoom');
+      var svg = document.getElementById(id);
+      var base = +svg.dataset.baseW;
+      var mode = b.getAttribute('data-dir');
+
+      if (mode === 'fit') {
+        svg.style.width = '';
+        svg.style.maxWidth = '';
+        lvlOf(id).textContent = 'พอดีจอ';
+        return;
+      }
+      var cur = svg.getBoundingClientRect().width / base;
+      var next = Math.min(2.5, Math.max(0.35, +(cur + (+mode) * 0.15).toFixed(2)));
+      svg.style.maxWidth = 'none';
+      svg.style.width = Math.round(base * next) + 'px';
+      lvlOf(id).textContent = Math.round(next * 100) + '%';
+    });
+  });
+})();
+
+document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+</script>
+</body>
+</html>

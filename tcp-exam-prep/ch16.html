@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 16 · SCTP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 16 · Transport Layer</div>
+          <h1>SCTP</h1>
+          <div class="chead__en">Stream Control Transmission Protocol</div>
+          <p class="chead__lede">โพรโทคอลชั้น transport ตัวที่สาม ออกแบบมาเพื่อ
+             <em>รวมข้อดีของ UDP (message-oriented) เข้ากับข้อดีของ TCP (reliable)</em>
+             แล้วเติมของใหม่อีกสองอย่างที่ทั้งคู่ไม่มี — multiple streams และ multihoming</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>เทียบ SCTP กับ UDP และ TCP ได้ทุกประเด็น</li>
+              <li>อธิบาย multiple streams และ multihoming</li>
+              <li>แยกบทบาทของ TSN, SI และ SSN</li>
+              <li>อธิบาย four-way handshake และกลไก cookie ที่แก้ SYN flooding</li>
+              <li>บอกชนิดของ chunk ที่สำคัญและกฎการบรรจุลงแพ็กเก็ต</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s161"><span class="tag">16-1</span> SCTP อยู่ตรงไหนระหว่าง UDP กับ TCP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="เปรียบเทียบ UDP TCP SCTP">
+                <text class="mnsm" x="150" y="26" text-anchor="middle" fill="var(--ink-faint)">Message-oriented</text>
+                <text class="mnsm" x="150" y="42" text-anchor="middle" fill="var(--ink-faint)">(รักษาขอบเขตของข้อความ)</text>
+                <text class="mnsm" x="500" y="26" text-anchor="middle" fill="var(--ink-faint)">Byte-oriented</text>
+                <text class="mnsm" x="500" y="42" text-anchor="middle" fill="var(--ink-faint)">(มองเป็นสายธารของไบต์)</text>
+                <line x1="325" y1="18" x2="325" y2="180" class="st-rule" stroke-dasharray="4 4"/>
+                <line x1="20" y1="104" x2="680" y2="104" class="st-rule" stroke-dasharray="4 4"/>
+                <text class="mnsm" x="26" y="72" fill="var(--ink-faint)">Unreliable</text>
+                <text class="mnsm" x="26" y="150" fill="var(--ink-faint)">Reliable</text>
+
+                <rect x="90" y="52" width="120" height="44" rx="5" class="f-surf2 st-rule"/>
+                <text class="mn" x="150" y="72" text-anchor="middle" font-weight="600">UDP</text>
+                <text class="mnsm" x="150" y="88" text-anchor="middle">message · ไม่เชื่อถือได้</text>
+
+                <rect x="440" y="118" width="120" height="44" rx="5" class="f-surf2 st-rule"/>
+                <text class="mn" x="500" y="138" text-anchor="middle" font-weight="600">TCP</text>
+                <text class="mnsm" x="500" y="154" text-anchor="middle">byte · เชื่อถือได้</text>
+
+                <rect x="90" y="118" width="120" height="44" rx="5" class="f-sigw st-sig" stroke-width="1.8"/>
+                <text class="mn" x="150" y="138" text-anchor="middle" fill="var(--signal)" font-weight="600">SCTP</text>
+                <text class="mnsm" x="150" y="154" text-anchor="middle" fill="var(--signal)">message · เชื่อถือได้</text>
+
+                <text class="sm" x="250" y="188">SCTP หยิบ “message-oriented” จาก UDP มารวมกับ “reliable” จาก TCP — แล้วเพิ่มของใหม่อีกหลายอย่าง</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>ตำแหน่งของ SCTP</b>ช่องว่างที่ UDP และ TCP เข้าไม่ถึง — ข้อความที่มีขอบเขตชัดเจน แต่ต้องส่งถึงแน่นอน</div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>SCTP เป็นโพรโทคอลแบบ <strong>message-oriented และ reliable</strong>
+               ที่ <strong>รวมข้อดีที่สุดของ UDP และ TCP เข้าด้วยกัน</strong>
+               พร้อมเพิ่มคุณสมบัติใหม่: association, multiple streams, multihoming,
+               การแยกการส่งออกจากการส่งมอบ, fragmentation, error control และ congestion control</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s162"><span class="tag">16-2</span> สองคุณสมบัติเด่นที่ TCP ไม่มี</h2>
+          <div class="sec__rule"></div>
+
+          <h3 id="streams">1 · Multiple Streams — แก้ปัญหา head-of-line blocking</h3>
+          <p>ใน TCP การเชื่อมต่อหนึ่งเส้นมีสายข้อมูลเดียว ถ้าข้อมูลตรงกลางหาย
+             <strong>ข้อมูลที่ตามมาทั้งหมดต้องรอ</strong> แม้จะมาถึงเรียบร้อยแล้วก็ตาม
+             (เพราะ TCP ต้องส่งมอบตามลำดับ) — ปัญหานี้เรียกว่า <em>head-of-line blocking</em></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 230" width="700" role="img" aria-label="เปรียบเทียบสายเดียวของ TCP กับหลายสายของ SCTP">
+                <text class="lbl" x="20" y="20" font-weight="600">TCP — การเชื่อมต่อเดียว มีสายข้อมูลเดียว</text>
+                <rect x="20" y="30" width="640" height="34" rx="4" class="f-surf2 st-rule"/>
+                <g>
+                  <rect x="40" y="38" width="34" height="18" rx="2" class="f-accw st-acc"/><text class="mnsm" x="57" y="51" text-anchor="middle">1</text>
+                  <rect x="84" y="38" width="34" height="18" rx="2" class="f-accw st-acc"/><text class="mnsm" x="101" y="51" text-anchor="middle">2</text>
+                  <rect x="128" y="38" width="34" height="18" rx="2" fill="var(--err-wash)" stroke="var(--err)"/><text class="mnsm" x="145" y="51" text-anchor="middle" fill="var(--err)">3 ✗</text>
+                  <rect x="172" y="38" width="34" height="18" rx="2" class="f-surf2 st-rule"/><text class="mnsm" x="189" y="51" text-anchor="middle" fill="var(--ink-faint)">4</text>
+                  <rect x="216" y="38" width="34" height="18" rx="2" class="f-surf2 st-rule"/><text class="mnsm" x="233" y="51" text-anchor="middle" fill="var(--ink-faint)">5</text>
+                  <text class="mnsm" x="290" y="51" fill="var(--err)">← 4 และ 5 มาถึงแล้ว แต่ต้องรอ 3 · ทั้งสายหยุดนิ่ง</text>
+                </g>
+
+                <text class="lbl" x="20" y="100" font-weight="600" fill="var(--signal)">SCTP — หนึ่ง association มีได้หลาย stream</text>
+                <rect x="20" y="110" width="640" height="34" rx="4" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="34" y="131" fill="var(--ink-faint)">SI 0</text>
+                <rect x="80" y="118" width="34" height="18" rx="2" fill="var(--err-wash)" stroke="var(--err)"/><text class="mnsm" x="97" y="131" text-anchor="middle" fill="var(--err)">✗</text>
+                <rect x="124" y="118" width="34" height="18" rx="2" class="f-surf2 st-rule"/><text class="mnsm" x="141" y="131" text-anchor="middle" fill="var(--ink-faint)">รอ</text>
+                <text class="mnsm" x="180" y="131" fill="var(--err)">สายนี้ติดขัด</text>
+
+                <rect x="20" y="148" width="640" height="34" rx="4" class="f-accw st-acc"/>
+                <text class="mnsm" x="34" y="169" fill="var(--accent-deep)">SI 1</text>
+                <rect x="80" y="156" width="34" height="18" rx="2" fill="var(--ok-wash)" stroke="var(--ok)"/><text class="mnsm" x="97" y="169" text-anchor="middle" fill="var(--ok)">✓</text>
+                <rect x="124" y="156" width="34" height="18" rx="2" fill="var(--ok-wash)" stroke="var(--ok)"/><text class="mnsm" x="141" y="169" text-anchor="middle" fill="var(--ok)">✓</text>
+                <text class="mnsm" x="180" y="169" fill="var(--ok)">ส่งมอบให้แอปพลิเคชันได้ตามปกติ ไม่ต้องรอ SI 0</text>
+
+                <rect x="20" y="186" width="640" height="34" rx="4" class="f-accw st-acc"/>
+                <text class="mnsm" x="34" y="207" fill="var(--accent-deep)">SI 2</text>
+                <rect x="80" y="194" width="34" height="18" rx="2" fill="var(--ok-wash)" stroke="var(--ok)"/><text class="mnsm" x="97" y="207" text-anchor="middle" fill="var(--ok)">✓</text>
+                <text class="mnsm" x="180" y="207" fill="var(--ok)">เช่นกัน — แต่ละสายเป็นอิสระต่อกัน</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 16.2</b>ถ้าสายหนึ่งติดขัด สายอื่นยังส่งมอบข้อมูลได้ตามปกติ — นี่คือข้อได้เปรียบหลักของ SCTP</div>
+          </div>
+
+          <h3 id="multihoming">2 · Multihoming — ปลายทางมีหลาย IP address</h3>
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>Association ของ SCTP อนุญาตให้แต่ละฝั่งมี <strong>IP address ได้หลายค่า</strong></p>
+          </div>
+          <ul>
+            <li>ที่อยู่หนึ่งค่าถูกเลือกเป็น <strong>primary address</strong> ที่เหลือเป็น <strong>alternative address</strong></li>
+            <li>ถูกกำหนดตอน <strong>สร้าง association</strong> และ <strong>ฝ่ายตรงข้ามเป็นผู้เลือก</strong>ว่าจะใช้ที่อยู่ไหนของเราเป็น primary</li>
+            <li>โปรเซสสามารถ <strong>สั่งเปลี่ยน primary address ได้อย่างชัดแจ้ง</strong> เมื่อต้องการ</li>
+            <li><strong>SACK ถูกส่งกลับไปยังที่อยู่ที่แพ็กเก็ตนั้นออกมา</strong> ไม่ใช่ที่ primary address เสมอไป</li>
+          </ul>
+          <div class="note note--warn">
+            <span class="note__k">ข้อจำกัดปัจจุบัน</span>
+            <p>SCTP <strong>ยังไม่รองรับการแบ่งภาระ (load sharing) ระหว่างเส้นทาง</strong>
+               ในปัจจุบัน multihoming มีไว้เพื่อ <strong>ความทนทานต่อความล้มเหลว (fault tolerance)</strong> เท่านั้น —
+               ถ้าเส้นทางหลักล่ม ก็สลับไปใช้เส้นทางสำรอง</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s163"><span class="tag">16-3</span> TSN · SI · SSN — สามหมายเลขที่ต้องแยกให้ออก</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note note--key">
+            <span class="note__k">Note (ออกสอบแน่)</span>
+            <p><strong>TSN</strong> เป็นหมายเลขสะสมที่ระบุ <strong>ทั้ง association</strong><br>
+               <strong>SI</strong> ระบุว่าเป็นข้อมูลของ <strong>สายไหน</strong><br>
+               <strong>SSN</strong> ระบุ <strong>ลำดับภายในสายนั้น</strong></p>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>หมายเลข</th><th>ชื่อเต็ม</th><th>ขนาด</th><th>ใช้ทำอะไร</th></tr></thead>
+              <tbody>
+                <tr><td class="num">TSN</td><td>Transmission Sequence Number</td><td class="num">32 บิต</td>
+                    <td><strong>ควบคุมการส่ง (data transfer)</strong> — ใช้กับ error control และ flow control
+                        · เทียบได้กับ sequence number ของ TCP แต่นับเป็น <strong>chunk ไม่ใช่ไบต์</strong></td></tr>
+                <tr><td class="num">SI</td><td>Stream Identifier</td><td class="num">16 บิต</td>
+                    <td><strong>ควบคุมการส่งมอบ (data delivery)</strong> — บอกว่า chunk นี้เป็นของ stream ไหน</td></tr>
+                <tr><td class="num">SSN</td><td>Stream Sequence Number</td><td class="num">16 บิต</td>
+                    <td><strong>ควบคุมการส่งมอบ</strong> — บอกลำดับภายใน stream นั้น เพื่อให้ส่งมอบตามลำดับได้</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">แนวคิดที่น่าสนใจที่สุดของ SCTP</span>
+            <p>SCTP <strong>แยก “การส่งข้อมูล” ออกจาก “การส่งมอบข้อมูล”</strong> อย่างชัดเจน<br>
+               • <strong>Data transfer</strong> — ใช้ <strong>TSN</strong> (สำหรับ error control และ flow control ระดับ association)<br>
+               • <strong>Data delivery</strong> — ใช้ <strong>SI + SSN</strong> (สำหรับส่งมอบตามลำดับภายในแต่ละสาย)<br><br>
+               ถ้าโปรเซสตั้ง <strong>ธง U (unordered)</strong> chunk นั้นจะถูกส่งมอบทันทีโดยไม่สนใจลำดับ
+               และ <strong>ไม่กิน SSN</strong> (แต่ยังกิน TSN อยู่ เพราะยังต้องถูกยืนยันการรับ)</p>
+          </div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">แกะแพ็กเก็ต SCTP — chunk ถูกส่งมอบเข้า stream ไหน</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="scNext" type="button">▶ ส่ง chunk ถัดไป</button>
+                <button class="btn" id="scReset" type="button">เริ่มใหม่</button>
+                <div class="pills" role="group" aria-label="สภาพเครือข่าย">
+                  <button class="pill" id="scLoss" type="button" aria-pressed="false">ทำให้ TSN 3 หาย</button>
+                </div>
+              </div>
+              <div class="stage">
+                <svg id="scSvg" viewBox="0 0 700 280" width="700" role="img" aria-label="การส่งมอบ chunk เข้า stream"></svg>
+              </div>
+              <div class="out" id="scTxt" style="margin-top:12px"></div>
+              <div class="lab__hint">เปิด “ทำให้ TSN 3 หาย” แล้วส่งต่อไปเรื่อย ๆ — จะเห็นว่าเฉพาะ stream ที่มี chunk นั้นเท่านั้นที่หยุดรอ สายอื่นเดินหน้าต่อได้</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s164"><span class="tag">16-4</span> รูปแบบแพ็กเก็ตและ Chunk</h2>
+          <div class="sec__rule"></div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 280" width="700" role="img" aria-label="รูปแบบแพ็กเก็ต SCTP">
+                <text class="lbl" x="30" y="18" font-weight="600" fill="var(--accent-deep)">General header — 12 ไบต์</text>
+                <rect x="30" y="26" width="320" height="30" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="45" text-anchor="middle" fill="var(--accent-deep)">Source port number (16)</text>
+                <rect x="350" y="26" width="320" height="30" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="45" text-anchor="middle" fill="var(--accent-deep)">Destination port number (16)</text>
+                <rect x="30" y="56" width="640" height="30" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="75" text-anchor="middle" fill="var(--signal)" font-weight="600">Verification tag (32) — ตัวระบุ association</text>
+                <rect x="30" y="86" width="640" height="30" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="350" y="105" text-anchor="middle">Checksum (32 บิต — ใหญ่กว่าของ TCP เท่าตัว)</text>
+
+                <text class="lbl" x="30" y="140" font-weight="600">Chunk หลายก้อนต่อท้าย</text>
+                <rect x="30" y="148" width="640" height="28" rx="3" class="f-surf st-ink" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="166" text-anchor="middle">Chunk 1  (control chunk มาก่อน data chunk เสมอ)</text>
+                <rect x="30" y="180" width="640" height="28" rx="3" class="f-surf st-ink" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="198" text-anchor="middle">Chunk 2 … Chunk N</text>
+
+                <text class="lbl" x="30" y="232" font-weight="600">โครงร่างของ chunk หนึ่งก้อน</text>
+                <rect x="30" y="240" width="160" height="28" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="110" y="258" text-anchor="middle">Type (8)</text>
+                <rect x="190" y="240" width="160" height="28" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="270" y="258" text-anchor="middle">Flag (8)</text>
+                <rect x="350" y="240" width="320" height="28" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="258" text-anchor="middle">Length (16) — ไม่นับ padding</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 16.6 · 16.7</b>สังเกตว่า general header ไม่มีที่เก็บ sequence number หรือ window size เลย — ของพวกนั้นอยู่ใน chunk</div>
+          </div>
+
+          <h3 id="vstcp">SCTP เทียบ TCP — ตารางที่ออกสอบบ่อยที่สุดของบทนี้</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ประเด็น</th><th>TCP</th><th>SCTP</th></tr></thead>
+              <tbody>
+                <tr><td>หน่วยของแพ็กเก็ต</td><td>เรียกว่า <strong>segment</strong></td><td>เรียกว่า <strong>packet</strong></td></tr>
+                <tr><td>ข้อมูลควบคุม</td><td>อยู่ในเฮดเดอร์</td><td>อยู่ใน <strong>control chunk หลายชนิด</strong> แยกจากเฮดเดอร์</td></tr>
+                <tr><td>ข้อมูลจริง</td><td>มีก้อนเดียวต่อหนึ่ง segment</td><td>มีได้ <strong>หลาย data chunk ในหนึ่งแพ็กเก็ต</strong></td></tr>
+                <tr><td>Option</td><td>อยู่ในเฮดเดอร์</td><td>จัดการโดย <strong>นิยาม chunk ชนิดใหม่</strong> ขึ้นมา</td></tr>
+                <tr><td>ขนาดเฮดเดอร์บังคับ</td><td>20 ไบต์</td><td><strong>12 ไบต์</strong> — เล็กกว่าเพราะ (1) TSN อยู่ในเฮดเดอร์ของ data chunk
+                    (2) ack number และ window size อยู่ใน control chunk (3) ไม่ต้องมีฟิลด์ header length เพราะไม่มี option
+                    (4) ไม่ต้องมี urgent pointer</td></tr>
+                <tr><td>Checksum</td><td>16 บิต</td><td><strong>32 บิต</strong> — ตรวจจับความผิดพลาดได้ดีกว่า</td></tr>
+                <tr><td>ตัวระบุการเชื่อมต่อ</td><td>ไม่มี (ใช้คู่ IP + port)</td><td><strong>Verification tag</strong> — มีสองค่า ค่าละทิศทาง</td></tr>
+                <tr><td>Multihoming</td><td>ไม่รองรับ</td><td><strong>รองรับ</strong></td></tr>
+                <tr><td>หมายเลขลำดับ</td><td>มีค่าเดียวในเฮดเดอร์ นับเป็นไบต์</td>
+                    <td><strong>TSN + SI + SSN</strong> ร่วมกันระบุ chunk หนึ่งก้อน · นับเป็น chunk</td></tr>
+                <tr><td>อะไรกินหมายเลข</td><td>SYN และ FIN กิน sequence number ไปคนละ 1</td>
+                    <td><strong>เฉพาะ data chunk เท่านั้นที่กิน TSN</strong> · control chunk ไม่ใช้ TSN, SI หรือ SSN เลย</td></tr>
+                <tr><td>อะไรถูก acknowledge</td><td>ทุกไบต์ข้อมูล</td>
+                    <td><strong>เฉพาะ data chunk</strong> · control chunk ถูกยืนยันด้วย control chunk อื่นถ้าจำเป็น</td></tr>
+                <tr><td>การปิดครึ่งทาง</td><td><strong>อนุญาต</strong> (half-close)</td><td><strong>ไม่อนุญาต</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="chunks">Chunk ที่ต้องรู้จัก</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Chunk</th><th>หน้าที่ / จุดที่ต้องจำ</th></tr></thead>
+              <tbody>
+                <tr><td><strong>DATA</strong></td>
+                    <td>บรรจุข้อมูลจริง มี TSN, SI, SSN และธง U, B, E<br>
+                        <strong>DATA chunk หนึ่งก้อนบรรจุข้อมูลของข้อความมากกว่าหนึ่งข้อความไม่ได้</strong>
+                        แต่ข้อความหนึ่งอาจถูกแบ่งเป็นหลาย chunk ได้<br>
+                        ต้องมีข้อมูลอย่างน้อย 1 ไบต์ → <strong>ค่า length ต้องไม่น้อยกว่า 17</strong></td></tr>
+                <tr><td><strong>INIT / INIT ACK</strong></td>
+                    <td>ใช้เปิด association<br><strong>แพ็กเก็ตที่บรรจุ INIT หรือ INIT ACK ห้ามมี chunk อื่นปนอยู่เลย</strong></td></tr>
+                <tr><td><strong>COOKIE ECHO / COOKIE ACK</strong></td>
+                    <td>ก้าวที่ 3 และ 4 ของ handshake · <strong>สอง chunk นี้บรรจุ data chunk ไปด้วยได้</strong>
+                        (ต่างจาก INIT/INIT ACK)</td></tr>
+                <tr><td><strong>SACK</strong></td>
+                    <td>รายงานสถานะบัฟเฟอร์ของผู้รับ · บรรจุ <strong>cumulative TSN</strong> (chunk สุดท้ายที่ได้รับตามลำดับ),
+                        ช่วงของ chunk ที่ได้รับแบบไม่เรียงลำดับ (gap ack blocks), รายการ TSN ที่ซ้ำ และค่า rwnd</td></tr>
+                <tr><td><strong>HEARTBEAT / HEARTBEAT ACK</strong></td>
+                    <td>สำรวจสภาพของ association เป็นระยะ · บรรจุเวลาท้องถิ่นและที่อยู่ของผู้ส่ง
+                        เพื่อวัดว่าเส้นทางไปยัง alternative address ยังใช้ได้อยู่ไหม</td></tr>
+                <tr><td><strong>SHUTDOWN / SHUTDOWN ACK / SHUTDOWN COMPLETE</strong></td>
+                    <td>ปิด association อย่างสุภาพ (three-way)</td></tr>
+                <tr><td><strong>ABORT</strong></td><td>ยุติ association ทันทีโดยไม่ส่งข้อมูลที่ค้างอยู่</td></tr>
+                <tr><td><strong>ERROR</strong></td>
+                    <td>แจ้งว่าพบข้อผิดพลาดในแพ็กเก็ตที่ได้รับ (แต่ไม่ได้ระบุว่าเป็นแพ็กเก็ตไหน)</td></tr>
+                <tr><td><strong>FORWARD TSN</strong></td>
+                    <td>เพิ่มเข้ามาภายหลัง (RFC 3758) · สั่งให้ผู้รับ <strong>เลื่อนค่า cumulative TSN ไปข้างหน้า</strong>
+                        โดยไม่ต้องรอ chunk ที่หาย → ทำให้เกิด <strong>บริการแบบ partially reliable</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note">
+            <span class="note__k">กฎเรื่องขอบเขตของ chunk</span>
+            <p>Chunk ต้องจบลงที่ <strong>ขอบ 32 บิต (4 ไบต์)</strong> ถ้าไม่พอดีต้องเติม padding<br>
+               <strong>จำนวนไบต์ padding ไม่ถูกนับรวมในค่าฟิลด์ length</strong><br>
+               และในหนึ่งแพ็กเก็ต <strong>control chunk ต้องมาก่อน data chunk เสมอ</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s165"><span class="tag">16-5</span> Association: เปิด ส่ง และปิด</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>การเชื่อมต่อใน SCTP เรียกว่า <strong>association</strong> ไม่ใช่ connection
+               เพื่อเน้นว่ามันเชื่อมระหว่าง <strong>ชุดของที่อยู่</strong> ไม่ใช่ระหว่างที่อยู่เดี่ยว ๆ (multihoming)</p>
+          </div>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">Four-Way Handshake — เดินทีละก้าว พร้อมเหตุผลของ cookie</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="fwNext" type="button">▶ ขั้นถัดไป</button>
+                <button class="btn" id="fwReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage">
+                <svg id="fwSvg" viewBox="0 0 700 300" width="700" role="img" aria-label="four-way handshake ของ SCTP"></svg>
+              </div>
+              <div class="out" id="fwTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Verification Tag</span> ทำไม SCTP ถึงต้องมี แต่ TCP ไม่มี</div>
+            <div class="calc__body">
+              <p><strong>ปัญหาของ TCP:</strong> การเชื่อมต่อถูกระบุด้วย <strong>คู่ของ IP address และ port number</strong> เท่านั้น
+                 ทำให้เกิดช่องโหว่สองอย่าง</p>
+              <ol class="steps">
+                <li><strong>Blind attacker</strong> — ผู้โจมตีที่ไม่เห็นทราฟฟิกจริง สามารถสุ่มหมายเลขพอร์ต
+                    แล้วยิง segment เข้าไปรบกวนการเชื่อมต่อได้</li>
+                <li><strong>Incarnation</strong> — segment ที่ค้างอยู่จากการเชื่อมต่อรอบก่อน
+                    อาจโผล่เข้ามาในการเชื่อมต่อรอบใหม่ที่ใช้คู่พอร์ตเดิม
+                    <br><em>TCP แก้ด้วยไทเมอร์ TIME-WAIT (2MSL)</em></li>
+              </ol>
+              <p><strong>ทางแก้ของ SCTP:</strong> ใช้ <strong>verification tag สองค่า ค่าละทิศทาง</strong>
+                 ที่สุ่มขึ้นตอนสร้าง association</p>
+              <div class="eq">ทุกครั้งที่แพ็กเก็ตมาถึงโดยมี verification tag <span class="hi">ไม่ตรงกับค่าที่จำไว้</span>
+   →  <span class="ok">แพ็กเก็ตนั้นถูกทิ้งทันที</span>
+
+ผลลัพธ์ :  ผู้โจมตีที่ไม่รู้ค่า tag ยิงเข้ามาไม่ได้
+          แพ็กเก็ตค้างจาก association เก่าถูกกรองออกโดยอัตโนมัติ</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Cookie</span> กลไกที่ทำให้ SCTP ไม่ถูก SYN flooding</div>
+            <div class="calc__body">
+              <p><strong>ปัญหาของ TCP:</strong> ทุกครั้งที่เซิร์ฟเวอร์ได้รับ SYN มันจะ
+                 <strong>ตั้ง TCB และจองทรัพยากรทันที</strong> ผู้โจมตีจึงยิง SYN ปลอมจำนวนมาก
+                 เพื่อกินทรัพยากรจนเซิร์ฟเวอร์ล่มได้</p>
+              <p><strong>ทางแก้ของ SCTP:</strong> <strong>เลื่อนการจองทรัพยากรออกไปจนถึงแพ็กเก็ตที่สาม</strong>
+                 ซึ่งเป็นจุดที่ยืนยันแล้วว่าที่อยู่ของผู้ส่งเป็นของจริง</p>
+              <ol class="steps">
+                <li>ข้อมูลที่ได้จากแพ็กเก็ตแรกต้องถูกเก็บไว้จนกว่าแพ็กเก็ตที่สามจะมาถึง —
+                    แต่ถ้าเซิร์ฟเวอร์เก็บเองก็จะกลับไปเป็นปัญหาเดิม</li>
+                <li><strong>ทางออก: บรรจุข้อมูลนั้นลง cookie แล้วส่งกลับไปให้ client ถือไว้เอง</strong>
+                    เซิร์ฟเวอร์ไม่ต้องเก็บอะไรเลย</li>
+                <li>วิธีนี้จะได้ผลก็ต่อเมื่อ <strong>ไม่มีใครสามารถปลอม cookie ที่เซิร์ฟเวอร์สร้างขึ้นได้</strong></li>
+                <li>เซิร์ฟเวอร์จึงสร้าง <strong>digest จากข้อมูลนั้นโดยใช้กุญแจลับของตัวเอง</strong>
+                    ใครแก้ cookie ก็ทำให้ digest ไม่ตรง และถูกจับได้ทันที</li>
+              </ol>
+              <div class="ans"><b>สรุปสั้น:</b> cookie = ข้อมูลสถานะ + ลายเซ็นด้วยกุญแจลับของเซิร์ฟเวอร์ →
+                เซิร์ฟเวอร์ “ผลักภาระการจำ” ไปให้ผู้ขอเชื่อมต่อ จึงไม่มีอะไรให้ผู้โจมตีมาถล่มได้</div>
+            </div>
+          </div>
+
+          <h3 id="frag">Fragmentation และธง B / E</h3>
+          <p>SCTP <strong>รักษาขอบเขตของข้อความจากโปรเซสถึงโปรเซส</strong> ตราบใดที่ข้อความไม่ใหญ่เกิน
+             MTU ของเส้นทาง · ถ้าใหญ่เกินจึงต้องแบ่ง</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">B E</th><th>ความหมาย</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1 1</td><td>chunk เดียวจบ — ไม่ได้ถูกแบ่ง</td></tr>
+                <tr><td class="num">1 0</td><td>ชิ้น <strong>แรก</strong> ของข้อความที่ถูกแบ่ง</td></tr>
+                <tr><td class="num">0 0</td><td>ชิ้น <strong>กลาง</strong></td></tr>
+                <tr><td class="num">0 1</td><td>ชิ้น <strong>สุดท้าย</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="note">
+            <span class="note__k">กฎการแบ่ง</span>
+            <p>ชิ้นส่วนแต่ละชิ้น <strong>มี TSN ของตัวเอง (ต่างกันทุกชิ้น)</strong><br>
+               แต่ทุกชิ้นใช้ <strong>SI, SSN, payload protocol identifier และธง U เหมือนกันหมด</strong>
+               เพราะทุกชิ้นเป็นของข้อความเดียวกันใน stream เดียวกัน</p>
+          </div>
+
+          <h3 id="term">การปิด Association</h3>
+          <div class="note note--warn">
+            <span class="note__k">ความต่างสำคัญจาก TCP</span>
+            <p>SCTP <strong>ไม่อนุญาตให้ปิดครึ่งทาง (half-close)</strong><br>
+               เมื่อฝ่ายหนึ่งประกาศปิด อีกฝ่ายต้องหยุดรับข้อมูลใหม่จากโปรเซสของตัวเอง
+               แล้ว <strong>ทยอยส่งข้อมูลที่ค้างอยู่ให้หมด (flush)</strong> ก่อนจึงตอบ SHUTDOWN ACK<br>
+               ลำดับคือ <strong>SHUTDOWN → SHUTDOWN ACK → SHUTDOWN COMPLETE</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s167"><span class="tag">16-7</span> Flow Control และ Error Control</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note note--key">
+            <span class="note__k">หน่วยที่ใช้ — จุดที่พลาดกันบ่อย</span>
+            <p><strong>rwnd และ cwnd มีหน่วยเป็น “ไบต์”</strong><br>
+               <strong>TSN และค่า acknowledgment มีหน่วยเป็น “chunk”</strong><br>
+               SCTP จึงต้องจัดการข้อมูลสองหน่วยพร้อมกัน ต่างจาก TCP ที่ใช้ไบต์อย่างเดียว</p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">กฎฝั่งผู้ส่ง</span> สองข้อที่ต้องจำ</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>chunk ที่ curTSN ชี้อยู่จะส่งได้ <strong>ก็ต่อเมื่อขนาดข้อมูลของมันไม่เกิน (rwnd − inTransit)</strong>
+                  <div class="eq">inTransit = จำนวนไบต์ที่ <span class="hi">ส่งออกไปแล้วแต่ยังไม่ได้รับการยืนยัน</span>
+
+ส่งได้เมื่อ :  ขนาด chunk  ≤  rwnd − inTransit</div>
+                </li>
+                <li>เมื่อได้รับ SACK → <strong>ลบ chunk ที่มี TSN น้อยกว่าหรือเท่ากับ cumulative TSN ออกจากคิว</strong>
+                    แล้วปรับค่า rwnd และ inTransit ให้ตรงกับสถานะใหม่</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- ============ LAB 3 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 03</span><span class="t">เครื่องคิดเลข Flow Control ฝั่งผู้ส่ง</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="fcRwnd">rwnd ที่ผู้รับประกาศ (ไบต์)</label>
+                  <input type="number" id="fcRwnd" value="1000" min="0" step="100" style="width:170px"></div>
+                <div class="field"><label for="fcTransit">inTransit (ไบต์)</label>
+                  <input type="number" id="fcTransit" value="400" min="0" step="100" style="width:150px"></div>
+                <div class="field"><label for="fcChunk">ขนาด chunk ต่อก้อน (ไบต์)</label>
+                  <input type="number" id="fcChunk" value="100" min="1" step="10" style="width:180px"></div>
+                <div class="field"><label for="fcQueue">chunk ที่รออยู่ในคิว</label>
+                  <input type="number" id="fcQueue" value="8" min="0" step="1" style="width:150px"></div>
+              </div>
+              <div class="out" id="fcOut"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Figure 16.32</span> สถานะฝั่งผู้ส่งหลังได้รับ SACK</div>
+            <div class="calc__body">
+              <p>สมมติ chunk ละ 100 ไบต์ · ได้รับ SACK ที่มี cumulative TSN = 28 และ gap ack blocks ครอบ 31–34</p>
+              <ol class="steps">
+                <li>chunk <strong>26, 27, 28</strong> ถูกลบออกจากคิว เพราะ TSN ≤ cumulative TSN (28)</li>
+                <li>chunk <strong>31, 32, 33, 34</strong> ก็ถูกลบด้วย เพราะถูกระบุใน gap ack blocks ว่าได้รับแล้ว</li>
+                <li>ค่า rwnd ถูกปรับเป็น <strong>1000</strong> ตามที่ประกาศมาใน SACK chunk</li>
+                <li>chunk <strong>24 และ 25 ไม่อยู่ในรายการที่ถูกยืนยัน</strong> และไทเมอร์ของมันหมดเวลาพอดี →
+                    ตั้งค่าไทเมอร์ใหม่ตามกฎ <strong>exponential backoff</strong> แล้วส่งซ้ำ<br>
+                    <em>chunk ในคิวส่งซ้ำ (retransmission queue) มีสิทธิ์ถูกส่งก่อน chunk ใหม่เสมอ</em></li>
+                <li>เหลือ chunk ที่กำลังเดินทางอยู่ 4 ก้อน →
+                  <div class="eq">inTransit = 4 × 100 = <span class="ok">400 ไบต์</span></div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <h3 id="sack">กฎการสร้าง SACK chunk</h3>
+          <ul>
+            <li>ใช้ <strong>piggybacking</strong> แนบไปกับข้อมูลได้</li>
+            <li>หน่วงการส่ง SACK ได้ <strong>ไม่เกิน 500 ms</strong></li>
+            <li>ต้องส่ง SACK <strong>อย่างน้อยหนึ่งครั้งต่อทุก ๆ สองแพ็กเก็ตที่รับเข้ามา</strong></li>
+            <li>ต้องส่ง SACK <strong>ทันที</strong> เมื่อ
+              <br>— แพ็กเก็ตมาถึงโดยมี data chunk ที่ <strong>ไม่เรียงลำดับ</strong>
+              <br>— แพ็กเก็ตมาถึงโดยมี data chunk ที่ <strong>ซ้ำ</strong> และไม่มี chunk ใหม่เลย</li>
+          </ul>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s169"><span class="tag">16-9</span> Congestion Control</h2>
+          <div class="sec__rule"></div>
+
+          <p>SCTP ใช้กลยุทธ์ <strong>เดียวกับ TCP ทุกประการ</strong> — slow start, congestion avoidance,
+             congestion detection รวมถึง fast retransmission และ fast recovery
+             แต่มีข้อแตกต่างสองอย่างที่มาจากคุณสมบัติเฉพาะของ SCTP</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ประเด็น</th><th>รายละเอียด</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Congestion control กับ multihoming</strong></td>
+                    <td>เพราะปลายทางมีหลาย IP address และแต่ละเส้นทางมีสภาพต่างกัน
+                        SCTP จึงต้องเก็บ <strong>ค่า cwnd แยกกันสำหรับแต่ละ IP address ปลายทาง</strong></td></tr>
+                <tr><td><strong>ECN</strong><br>Explicit Congestion Notification</td>
+                    <td>กระบวนการที่ทำให้ <strong>ผู้รับแจ้งความคับคั่งที่ตัวเองพบเจอกลับไปยังผู้ส่งได้อย่างชัดแจ้ง</strong>
+                        เช่นเมื่อพบว่าแพ็กเก็ตล่าช้าหรือสูญหายจำนวนมาก<br>
+                        ใช้ chunk ชนิด <strong>ECNE</strong> (แจ้งเตือน) และ <strong>CWR</strong> (ตอบรับว่าลด window แล้ว)<br>
+                        <em>ต่างจากวิธีเดิมที่ผู้ส่งต้อง “เดา” เอาเองจาก timeout หรือ ACK ซ้ำ</em></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>SCTP รวมข้อดีของอะไร</td><td>message-oriented จาก UDP + reliable จาก TCP</td></tr>
+                <tr><td>การเชื่อมต่อของ SCTP เรียกว่าอะไร</td><td><strong>Association</strong></td></tr>
+                <tr><td>ขนาด general header</td><td><strong>12 ไบต์</strong> (TCP = 20)</td></tr>
+                <tr><td>ขนาด checksum</td><td><strong>32 บิต</strong> (TCP = 16)</td></tr>
+                <tr><td>ตัวระบุ association</td><td>Verification tag (32 บิต · มีสองค่า ค่าละทิศทาง)</td></tr>
+                <tr><td>TSN ใช้ทำอะไร</td><td>ควบคุมการ <strong>ส่ง</strong> (error/flow control) · นับเป็น chunk</td></tr>
+                <tr><td>SI ใช้ทำอะไร</td><td>บอกว่าเป็นข้อมูลของ stream ไหน</td></tr>
+                <tr><td>SSN ใช้ทำอะไร</td><td>บอกลำดับภายใน stream นั้น</td></tr>
+                <tr><td>อะไรกิน TSN</td><td><strong>เฉพาะ data chunk</strong> · control chunk ไม่กิน</td></tr>
+                <tr><td>อะไรถูก acknowledge</td><td><strong>เฉพาะ data chunk</strong></td></tr>
+                <tr><td>ธง U ทำอะไร</td><td>ส่งมอบแบบไม่เรียงลำดับ · <strong>ไม่กิน SSN</strong> (แต่ยังกิน TSN)</td></tr>
+                <tr><td>ธง B/E</td><td>11 ไม่แบ่ง · 10 ชิ้นแรก · 00 ชิ้นกลาง · 01 ชิ้นสุดท้าย</td></tr>
+                <tr><td>Handshake กี่ก้าว</td><td><strong>สี่ก้าว</strong>: INIT → INIT ACK → COOKIE ECHO → COOKIE ACK</td></tr>
+                <tr><td>Cookie แก้ปัญหาอะไร</td><td>SYN flooding — เลื่อนการจองทรัพยากรไปถึงแพ็กเก็ตที่สาม</td></tr>
+                <tr><td>Cookie ปลอมไม่ได้เพราะ</td><td>เซิร์ฟเวอร์สร้าง digest ด้วยกุญแจลับของตัวเอง</td></tr>
+                <tr><td>chunk ไหนห้ามมีอะไรปนในแพ็กเก็ต</td><td>INIT และ INIT ACK</td></tr>
+                <tr><td>chunk ไหนพก data chunk ไปด้วยได้</td><td>COOKIE ECHO และ COOKIE ACK</td></tr>
+                <tr><td>ค่า length ต่ำสุดของ DATA chunk</td><td>17 (เฮดเดอร์ 16 + ข้อมูลอย่างน้อย 1 ไบต์)</td></tr>
+                <tr><td>SCTP ปิดครึ่งทางได้ไหม</td><td><strong>ไม่ได้</strong> (TCP ได้)</td></tr>
+                <tr><td>ลำดับการปิด</td><td>SHUTDOWN → SHUTDOWN ACK → SHUTDOWN COMPLETE</td></tr>
+                <tr><td>หน่วยของ rwnd / cwnd</td><td><strong>ไบต์</strong></td></tr>
+                <tr><td>หน่วยของ TSN / acknowledgment</td><td><strong>chunk</strong></td></tr>
+                <tr><td>Multihoming ใช้ทำอะไรได้ตอนนี้</td><td>fault tolerance เท่านั้น ยังไม่รองรับ load sharing</td></tr>
+                <tr><td>cwnd ในกรณี multihoming</td><td>เก็บแยกกันสำหรับแต่ละ IP address ปลายทาง</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ---------------- Lab 01 : multi-stream delivery ---------------- */
+(function () {
+  /* chunks in transmission order: TSN, SI, SSN */
+  var CHUNKS = [
+    { tsn: 1, si: 0, ssn: 0 }, { tsn: 2, si: 1, ssn: 0 }, { tsn: 3, si: 0, ssn: 1 },
+    { tsn: 4, si: 2, ssn: 0 }, { tsn: 5, si: 1, ssn: 1 }, { tsn: 6, si: 0, ssn: 2 },
+    { tsn: 7, si: 2, ssn: 1 }, { tsn: 8, si: 1, ssn: 2 }
+  ];
+  var svg = document.getElementById('scSvg');
+  var txt = document.getElementById('scTxt');
+  var sent = 0, dropTsn3 = false;
+
+  function state() {
+    var arrived = CHUNKS.slice(0, sent).filter(function (c) { return !(dropTsn3 && c.tsn === 3); });
+    var streams = [[], [], []];
+    arrived.forEach(function (c) { streams[c.si].push(c); });
+    var delivered = [[], [], []], buffered = [[], [], []];
+    streams.forEach(function (list, si) {
+      list.sort(function (a, b) { return a.ssn - b.ssn; });
+      var next = 0;
+      list.forEach(function (c) {
+        if (c.ssn === next) { delivered[si].push(c); next++; }
+      });
+      list.forEach(function (c) {
+        if (delivered[si].indexOf(c) < 0) buffered[si].push(c);
+      });
+    });
+    var lost = dropTsn3 && sent >= 3;
+    var cumTsn = 0;
+    for (var i = 1; i <= sent; i++) {
+      if (dropTsn3 && i === 3) break;
+      cumTsn = i;
+    }
+    return { delivered: delivered, buffered: buffered, lost: lost, cumTsn: cumTsn, arrived: arrived };
+  }
+
+  function draw() {
+    var st = state();
+    svg.innerHTML = '';
+    svg.appendChild(svgEl('text', { x: 30, y: 20, class: 'lbl', 'font-weight': 600 }, 'สายส่ง (เรียงตาม TSN)'));
+
+    CHUNKS.forEach(function (c, i) {
+      var x = 30 + i * 80, isSent = i < sent;
+      var isLost = dropTsn3 && c.tsn === 3 && isSent;
+      var col = !isSent ? 'var(--rule)' : isLost ? 'var(--err)' : 'var(--accent)';
+      var fill = !isSent ? 'var(--surface)' : isLost ? 'var(--err-wash)' : 'var(--accent-wash)';
+      svg.appendChild(svgEl('rect', { x: x, y: 30, width: 66, height: 46, rx: 4, fill: fill, stroke: col, 'stroke-width': i === sent - 1 ? 2 : 1 }));
+      svg.appendChild(svgEl('text', { x: x + 33, y: 46, 'text-anchor': 'middle', class: 'mnsm', fill: col, 'font-weight': 600 }, 'TSN ' + c.tsn));
+      svg.appendChild(svgEl('text', { x: x + 33, y: 60, 'text-anchor': 'middle', class: 'mnsm' }, 'SI ' + c.si));
+      svg.appendChild(svgEl('text', { x: x + 33, y: 72, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'SSN ' + c.ssn));
+      if (isLost) svg.appendChild(svgEl('text', { x: x + 33, y: 92, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--err)', 'font-weight': 600 }, '✗ หาย'));
+    });
+
+    ['SI 0', 'SI 1', 'SI 2'].forEach(function (name, si) {
+      var y = 126 + si * 52;
+      var blocked = st.buffered[si].length > 0;
+      svg.appendChild(svgEl('rect', { x: 30, y: y, width: 640, height: 42, rx: 4,
+        fill: blocked ? 'var(--warn-wash)' : 'var(--surface)', stroke: blocked ? 'var(--warn)' : 'var(--rule-strong)' }));
+      svg.appendChild(svgEl('text', { x: 44, y: y + 25, class: 'mn', 'font-weight': 600 }, name));
+      var cx = 100;
+      st.delivered[si].forEach(function (c) {
+        svg.appendChild(svgEl('rect', { x: cx, y: y + 10, width: 58, height: 22, rx: 3, fill: 'var(--ok-wash)', stroke: 'var(--ok)' }));
+        svg.appendChild(svgEl('text', { x: cx + 29, y: y + 25, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ok)' }, 'SSN ' + c.ssn));
+        cx += 64;
+      });
+      st.buffered[si].forEach(function (c) {
+        svg.appendChild(svgEl('rect', { x: cx, y: y + 10, width: 58, height: 22, rx: 3, fill: 'var(--warn-wash)', stroke: 'var(--warn)', 'stroke-dasharray': '4 3' }));
+        svg.appendChild(svgEl('text', { x: cx + 29, y: y + 25, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--warn)' }, 'SSN ' + c.ssn));
+        cx += 64;
+      });
+      svg.appendChild(svgEl('text', { x: cx + 8, y: y + 26, class: 'mnsm', fill: blocked ? 'var(--warn)' : 'var(--ink-faint)' },
+        blocked ? '← ค้างในบัฟเฟอร์ รอ SSN ที่หายไป' : (st.delivered[si].length ? 'ส่งมอบให้แอปพลิเคชันแล้ว' : 'ยังไม่มีข้อมูล')));
+    });
+
+    txt.innerHTML =
+      '<div class="row"><span class="k">ส่งไปแล้ว</span><span class="v">' + sent + ' / ' + CHUNKS.length + ' chunk</span></div>' +
+      '<div class="row"><span class="k">Cumulative TSN ที่ผู้รับยืนยันได้</span><span class="v hi">' + st.cumTsn + '</span></div>' +
+      '<div class="row"><span class="k">ส่งมอบให้แอปพลิเคชันแล้ว</span><span class="v ok">' +
+        [0, 1, 2].map(function (si) { return 'SI ' + si + ': ' + (st.delivered[si].length ? st.delivered[si].map(function (c) { return 'SSN ' + c.ssn; }).join(', ') : '—'); }).join('  ·  ') + '</span></div>' +
+      '<div class="row"><span class="k">ค้างในบัฟเฟอร์</span><span class="v">' +
+        ([0, 1, 2].some(function (si) { return st.buffered[si].length; })
+          ? [0, 1, 2].filter(function (si) { return st.buffered[si].length; })
+              .map(function (si) { return 'SI ' + si + ': ' + st.buffered[si].map(function (c) { return 'SSN ' + c.ssn; }).join(', '); }).join('  ·  ')
+          : 'ไม่มี') + '</span></div>' +
+      '<div class="row"><span class="k">ข้อสังเกต</span><span class="v">' +
+        (st.lost
+          ? 'TSN 3 (SI 0, SSN 1) หายไป → <b style="color:var(--warn)">เฉพาะ SI 0 เท่านั้นที่ต้องหยุดรอ</b> · SI 1 และ SI 2 ส่งมอบข้อมูลต่อได้ตามปกติ — ถ้าเป็น TCP ทั้งสายจะติดขัดหมด'
+          : 'ทุก chunk มาถึงตามลำดับ แต่ละ stream ส่งมอบข้อมูลได้ทันที') + '</span></div>';
+  }
+
+  document.getElementById('scNext').addEventListener('click', function () {
+    sent = sent >= CHUNKS.length ? 0 : sent + 1; draw();
+  });
+  document.getElementById('scReset').addEventListener('click', function () { sent = 0; draw(); });
+  document.getElementById('scLoss').addEventListener('click', function () {
+    dropTsn3 = !dropTsn3;
+    this.setAttribute('aria-pressed', dropTsn3);
+    draw();
+  });
+  draw();
+})();
+
+/* ---------------- Lab 02 : four-way handshake ---------------- */
+(function () {
+  var svg = document.getElementById('fwSvg');
+  var txt = document.getElementById('fwTxt');
+  var step = 0;
+
+  var MSG = [
+    { dir: 1, name: 'INIT', lines: ['verification tag = 0', 'initiate tag = 1200', 'rwnd, TSN เริ่มต้น, รายการ IP'],
+      t: 'ก้าวที่ 1 — client ส่ง INIT chunk',
+      d: 'client บอกค่า <b>initiate tag</b> ของตัวเอง (server จะนำไปใช้เป็น verification tag ตอนส่งกลับมา) พร้อมรายการ IP address ทั้งหมดของตน (สำหรับ multihoming) · <b>ฟิลด์ verification tag ในแพ็กเก็ตนี้เป็น 0</b> เพราะยังไม่มี association · <b>แพ็กเก็ตที่บรรจุ INIT ห้ามมี chunk อื่นปนเลย</b> · <b style="color:var(--ok)">server ยังไม่จองทรัพยากรใด ๆ</b>' },
+    { dir: -1, name: 'INIT ACK', lines: ['verification tag = 1200', 'initiate tag = 5000', '+ COOKIE'],
+      t: 'ก้าวที่ 2 — server ตอบ INIT ACK พร้อม cookie',
+      d: 'server ใส่ verification tag = 1200 (ค่าที่ client บอกมา) และประกาศ initiate tag ของตัวเอง = 5000 · <b>server บรรจุข้อมูลสถานะทั้งหมดลงใน cookie แล้วส่งกลับไปให้ client ถือไว้</b> พร้อม digest ที่เซ็นด้วยกุญแจลับของ server · <b style="color:var(--ok)">server ยังคงไม่จองทรัพยากรใด ๆ อยู่ดี — นี่คือหัวใจที่ทำให้ SYN flooding ใช้ไม่ได้ผล</b>' },
+    { dir: 1, name: 'COOKIE ECHO', lines: ['verification tag = 5000', 'ส่ง cookie กลับคืน', '(พก data chunk ไปด้วยได้)'],
+      t: 'ก้าวที่ 3 — client ส่ง cookie กลับคืน',
+      d: 'client ส่ง cookie ที่ได้รับมากลับไปทั้งอันโดยไม่แก้ไข · <b>server ตรวจ digest ด้วยกุญแจลับของตัวเอง</b> ถ้าตรงแสดงว่า cookie เป็นของจริงและที่อยู่ของ client มีตัวตนจริง (เพราะมันได้รับแพ็กเก็ตที่สองไปแล้ว) → <b style="color:var(--signal)">ถึงตอนนี้ server จึงค่อยจองทรัพยากรและสร้าง association</b> · chunk นี้บรรจุ data chunk ไปด้วยได้' },
+    { dir: -1, name: 'COOKIE ACK', lines: ['verification tag = 1200', '(พก data chunk ไปด้วยได้)'],
+      t: 'ก้าวที่ 4 — server ตอบ COOKIE ACK · association เปิดแล้ว',
+      d: 'ยืนยันว่า association ถูกสร้างเรียบร้อย · ทั้งสองฝ่ายจำ verification tag ของกันและกันไว้ · จากนี้ไป <b>แพ็กเก็ตใดที่มี verification tag ไม่ตรง จะถูกทิ้งทันที</b> · chunk นี้บรรจุ data chunk ไปด้วยได้เช่นกัน' }
+  ];
+
+  function draw() {
+    svg.innerHTML = '';
+    var XC = 130, XS = 570, TOP = 60;
+    var defs = svgEl('defs', {});
+    [['fR', 'var(--accent)'], ['fL', 'var(--signal)']].forEach(function (p) {
+      var m = svgEl('marker', { id: p[0], markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' });
+      m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: p[1] }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl('text', { x: XC, y: 22, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'Client'));
+    svg.appendChild(svgEl('text', { x: XS, y: 22, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'Server'));
+    svg.appendChild(svgEl('line', { x1: XC, y1: 32, x2: XC, y2: 276, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('line', { x1: XS, y1: 32, x2: XS, y2: 276, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+
+    /* resource allocation marker on server side */
+    var allocY = TOP + 2 * 52 + 26;
+    svg.appendChild(svgEl('rect', { x: XS + 12, y: 40, width: 116, height: 34, rx: 4,
+      fill: step >= 3 ? 'var(--signal-wash)' : 'var(--ok-wash)', stroke: step >= 3 ? 'var(--signal)' : 'var(--ok)' }));
+    svg.appendChild(svgEl('text', { x: XS + 70, y: 54, 'text-anchor': 'middle', class: 'mnsm', 'font-weight': 600,
+      fill: step >= 3 ? 'var(--signal)' : 'var(--ok)' }, step >= 3 ? 'จองทรัพยากรแล้ว' : 'ยังไม่จอง'));
+    svg.appendChild(svgEl('text', { x: XS + 70, y: 68, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' },
+      step >= 3 ? '(หลังตรวจ cookie)' : 'ทรัพยากร'));
+
+    for (var i = 0; i < Math.min(step, MSG.length); i++) {
+      var m = MSG[i];
+      var y = TOP + i * 52;
+      var isRight = m.dir === 1;
+      var col = isRight ? 'var(--accent)' : 'var(--signal)';
+      svg.appendChild(svgEl('line', {
+        x1: isRight ? XC : XS, y1: y, x2: isRight ? XS : XC, y2: y + 22,
+        stroke: col, 'stroke-width': i === step - 1 ? 2.6 : 1.5,
+        'marker-end': isRight ? 'url(#fR)' : 'url(#fL)'
+      }));
+      svg.appendChild(svgEl('rect', {
+        x: 252, y: y - 12, width: 196, height: 24, rx: 3,
+        fill: i === step - 1 ? (isRight ? 'var(--accent-wash)' : 'var(--signal-wash)') : 'var(--surface)', stroke: col
+      }));
+      svg.appendChild(svgEl('text', { x: 350, y: y + 4, 'text-anchor': 'middle', class: 'mnsm', fill: col, 'font-weight': 600 }, m.name));
+      m.lines.forEach(function (l, k) {
+        svg.appendChild(svgEl('text', {
+          x: isRight ? XC + 8 : XS - 8, y: y + 20 + k * 12, class: 'mnsm',
+          'text-anchor': isRight ? 'start' : 'end', fill: 'var(--ink-faint)'
+        }, l));
+      });
+    }
+
+    var cur = MSG[Math.max(0, Math.min(step - 1, MSG.length - 1))];
+    txt.innerHTML = step === 0
+      ? '<div class="row"><span class="k">เริ่มต้น</span><span class="v">กด “ขั้นถัดไป” เพื่อเริ่ม four-way handshake ของ SCTP</span></div>' +
+        '<div class="row"><span class="k">เทียบกับ TCP</span><span class="v">TCP ใช้ three-way handshake และ <b>จองทรัพยากรตั้งแต่ได้รับ SYN</b> ซึ่งเป็นช่องโหว่ให้เกิด SYN flooding · SCTP เพิ่มก้าวที่สี่และใช้ cookie เพื่อเลื่อนการจองทรัพยากรออกไป</span></div>'
+      : '<div class="row"><span class="k">ก้าวที่ ' + step + ' / 4</span><span class="v hi">' + cur.t + '</span></div>' +
+        '<div class="row"><span class="k">รายละเอียด</span><span class="v">' + cur.d + '</span></div>';
+    document.getElementById('fwNext').textContent = step >= MSG.length ? '↻ เริ่มใหม่' : '▶ ขั้นถัดไป';
+  }
+  document.getElementById('fwNext').addEventListener('click', function () { step = step >= MSG.length ? 0 : step + 1; draw(); });
+  document.getElementById('fwReset').addEventListener('click', function () { step = 0; draw(); });
+  draw();
+})();
+
+/* ---------------- Lab 03 : flow control calculator ---------------- */
+(function () {
+  var ids = ['fcRwnd', 'fcTransit', 'fcChunk', 'fcQueue'];
+  var out = document.getElementById('fcOut');
+  function run() {
+    var rwnd = +document.getElementById('fcRwnd').value || 0;
+    var inT = +document.getElementById('fcTransit').value || 0;
+    var sz = Math.max(1, +document.getElementById('fcChunk').value || 1);
+    var q = +document.getElementById('fcQueue').value || 0;
+
+    var avail = rwnd - inT;
+    var canSend = Math.max(0, Math.floor(avail / sz));
+    var willSend = Math.min(canSend, q);
+
+    out.innerHTML =
+      '<div class="row"><span class="k">พื้นที่ที่ใช้ได้</span><span class="v hi">rwnd − inTransit = ' +
+        rwnd + ' − ' + inT + ' = <b>' + avail + ' ไบต์</b></span></div>' +
+      '<div class="row"><span class="k">กฎข้อ 1</span><span class="v">chunk ที่ curTSN ชี้อยู่จะส่งได้ก็ต่อเมื่อ ขนาดข้อมูล (' + sz +
+        ') ≤ ' + avail + '  →  <b style="color:' + (sz <= avail ? 'var(--ok)' : 'var(--err)') + '">' +
+        (sz <= avail ? 'ส่งได้ ✓' : 'ส่งไม่ได้ ต้องรอ SACK ก่อน ✗') + '</b></span></div>' +
+      '<div class="row"><span class="k">ส่งได้สูงสุดกี่ก้อน</span><span class="v">⌊' + avail + ' ÷ ' + sz + '⌋ = <b>' + canSend + ' ก้อน</b></span></div>' +
+      '<div class="row"><span class="k">มีในคิว ' + q + ' ก้อน</span><span class="v ok">จึงส่งได้จริง ' + willSend + ' ก้อน · เหลือรอในคิว ' + (q - willSend) + ' ก้อน</span></div>' +
+      '<div class="row"><span class="k">inTransit หลังส่ง</span><span class="v">' + inT + ' + (' + willSend + ' × ' + sz + ') = <b>' + (inT + willSend * sz) + ' ไบต์</b></span></div>' +
+      '<div class="row"><span class="k">กฎข้อ 2</span><span class="v">เมื่อได้รับ SACK → ลบ chunk ที่มี TSN ≤ cumulative TSN ออกจากคิว แล้วปรับ rwnd และ inTransit ใหม่</span></div>' +
+      '<div class="row"><span class="k">อย่าลืมหน่วย</span><span class="v"><b>rwnd และ inTransit เป็นไบต์</b> · <b>TSN และ acknowledgment เป็น chunk</b></span></div>' +
+      (avail <= 0 ? '<div class="row"><span class="k">สถานการณ์พิเศษ</span><span class="v" style="color:var(--err)">พื้นที่หมด — ผู้ส่งต้องหยุดจนกว่าจะได้ SACK ที่ประกาศ rwnd ใหม่ (เช่นเดียวกับ TCP ที่ต้องใช้ persistence timer ป้องกัน deadlock)</span></div>' : '');
+  }
+  ids.forEach(function (i) { document.getElementById(i).addEventListener('input', run); });
+  run();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'SCTP รวมคุณสมบัติใดของ UDP และ TCP เข้าด้วยกัน',
+    a: ['byte-oriented จาก UDP + unreliable จาก TCP', 'message-oriented จาก UDP + reliable จาก TCP', 'connectionless จาก UDP + byte-oriented จาก TCP', 'ทั้งหมดเหมือน TCP ทุกประการ'],
+    c: 1,
+    why: 'UDP เป็น message-oriented แต่ไม่เชื่อถือได้ · TCP เชื่อถือได้แต่เป็น byte-oriented (ขอบเขตข้อความหายไป) · SCTP หยิบข้อดีของทั้งสองมารวมกัน แล้วเพิ่ม multiple streams และ multihoming เข้าไปอีก'
+  },
+  {
+    q: 'ประโยชน์หลักของ multiple streams ใน SCTP คืออะไร',
+    a: ['เพิ่มความเร็วของสายสัญญาณ', 'ถ้าสายหนึ่งติดขัดเพราะข้อมูลหาย สายอื่นยังส่งมอบข้อมูลให้แอปพลิเคชันได้ตามปกติ', 'ลดขนาดของเฮดเดอร์', 'ทำให้ไม่ต้องใช้ checksum'],
+    c: 1,
+    why: 'ใน TCP การเชื่อมต่อมีสายเดียว ถ้าข้อมูลตรงกลางหาย ข้อมูลที่ตามมาทั้งหมดต้องรอ (head-of-line blocking) แม้จะมาถึงแล้ว · SCTP แยกเป็นหลาย stream ที่เป็นอิสระต่อกัน ปัญหาจึงจำกัดอยู่แค่สายเดียว'
+  },
+  {
+    q: 'ปัจจุบัน multihoming ใน SCTP ใช้เพื่ออะไร',
+    a: ['แบ่งภาระ (load sharing) ระหว่างหลายเส้นทาง', 'ความทนทานต่อความล้มเหลว (fault tolerance) เท่านั้น', 'เพิ่มแบนด์วิดท์รวม', 'เข้ารหัสข้อมูล'],
+    c: 1,
+    why: 'แม้ association จะมี IP address ได้หลายค่า แต่ปัจจุบัน SCTP ยังไม่รองรับ load sharing มีที่อยู่หนึ่งค่าเป็น primary ที่เหลือเป็นสำรอง ใช้สลับไปเมื่อเส้นทางหลักล่ม'
+  },
+  {
+    q: 'TSN, SI และ SSN ทำหน้าที่ต่างกันอย่างไร',
+    a: ['ทั้งสามใช้ระบุลำดับของไบต์', 'TSN ควบคุมการส่ง (error/flow control) · SI บอกว่าเป็น stream ไหน · SSN บอกลำดับภายใน stream นั้น', 'TSN บอก stream · SI บอกลำดับ · SSN บอกขนาด', 'ทั้งสามทำหน้าที่เดียวกัน แค่ขนาดต่างกัน'],
+    c: 1,
+    why: 'นี่คือแนวคิดสำคัญที่สุดของ SCTP — การแยก “การส่งข้อมูล (data transfer)” ที่ใช้ TSN ออกจาก “การส่งมอบข้อมูล (data delivery)” ที่ใช้ SI + SSN'
+  },
+  {
+    q: 'อะไรที่กิน TSN ใน SCTP',
+    a: ['ทุก chunk', 'เฉพาะ data chunk เท่านั้น', 'เฉพาะ control chunk', 'INIT และ SHUTDOWN'],
+    c: 1,
+    why: 'เฉพาะ data chunk เท่านั้นที่กิน TSN และเป็น chunk ชนิดเดียวที่ถูก acknowledge · control chunk ไม่ใช้ TSN, SI หรือ SSN เลย · ต่างจาก TCP ที่ SYN และ FIN กิน sequence number ไปคนละ 1'
+  },
+  {
+    q: 'เฮดเดอร์บังคับของ SCTP มีขนาดเล็กกว่า TCP เพราะเหตุใด',
+    a: ['เพราะไม่มีหมายเลขพอร์ต', 'เพราะ TSN อยู่ในเฮดเดอร์ของ data chunk · ack number และ window size อยู่ใน control chunk · ไม่มีฟิลด์ header length และ urgent pointer', 'เพราะไม่มี checksum', 'เพราะใช้ที่อยู่ IP แทน'],
+    c: 1,
+    why: 'SCTP general header มี 12 ไบต์ (TCP มี 20) เพราะย้ายข้อมูลควบคุมไปไว้ใน chunk แยกต่างหาก · ไม่ต้องมี header length เพราะไม่มี option (ใช้วิธีนิยาม chunk ชนิดใหม่แทน) และไม่ต้องมี urgent pointer'
+  },
+  {
+    q: 'Verification tag ใน SCTP มีไว้ทำอะไร',
+    a: ['ตรวจสอบความถูกต้องของข้อมูล', 'ระบุ association — แพ็กเก็ตที่มี tag ไม่ตรงจะถูกทิ้งทันที ป้องกันทั้ง blind attacker และแพ็กเก็ตค้างจาก association เก่า', 'บอกขนาดของ chunk', 'ใช้แทน port number'],
+    c: 1,
+    why: 'TCP ระบุการเชื่อมต่อด้วยคู่ IP + port เท่านั้น ผู้โจมตีที่สุ่มพอร์ตจึงยิงเข้ามารบกวนได้ และ segment ค้างจากรอบก่อนอาจปะปนเข้ามา (TCP แก้ด้วย TIME-WAIT) · SCTP ใช้ verification tag สองค่า ค่าละทิศทาง ซึ่งแก้ทั้งสองปัญหาพร้อมกัน'
+  },
+  {
+    q: 'กลไก cookie ใน SCTP แก้ปัญหาอะไร และแก้อย่างไร',
+    a: ['แก้ปัญหา checksum ผิด ด้วยการเข้ารหัส', 'แก้ปัญหา SYN flooding ด้วยการเลื่อนการจองทรัพยากรไปจนถึงแพ็กเก็ตที่สาม โดยส่งข้อมูลสถานะกลับไปให้ client ถือไว้เอง', 'แก้ปัญหา head-of-line blocking', 'แก้ปัญหาแพ็กเก็ตมาไม่เรียงลำดับ'],
+    c: 1,
+    why: 'TCP จอง TCB ตั้งแต่ได้รับ SYN ผู้โจมตีจึงยิง SYN ปลอมถล่มทรัพยากรได้ · SCTP บรรจุข้อมูลสถานะลง cookie แล้วส่งกลับให้ client เก็บ เซิร์ฟเวอร์จึงไม่ต้องจำอะไรเลย และจะจองทรัพยากรก็ต่อเมื่อได้รับ cookie กลับคืนมาในแพ็กเก็ตที่สาม'
+  },
+  {
+    q: 'ทำไม cookie ที่เซิร์ฟเวอร์สร้างจึงปลอมแปลงไม่ได้',
+    a: ['เพราะมันถูกเข้ารหัสด้วยกุญแจสาธารณะของ client', 'เพราะเซิร์ฟเวอร์สร้าง digest จากข้อมูลโดยใช้กุญแจลับของตัวเอง ใครแก้ก็ทำให้ digest ไม่ตรง', 'เพราะ cookie มีขนาดใหญ่มาก', 'เพราะ cookie ถูกส่งผ่านช่องทางแยก'],
+    c: 1,
+    why: 'กลไกนี้ทำงานได้ก็ต่อเมื่อไม่มีใคร "กิน cookie ที่เซิร์ฟเวอร์อบ" ได้ · เซิร์ฟเวอร์จึงเซ็นด้วยกุญแจลับที่มีแต่ตัวเองรู้ เมื่อ cookie กลับมาก็ตรวจ digest ซ้ำ ถ้าไม่ตรงแปลว่าถูกแก้ไข'
+  },
+  {
+    q: 'แพ็กเก็ตที่บรรจุ chunk ชนิดใดที่ห้ามมี chunk อื่นปนอยู่',
+    a: ['DATA และ SACK', 'INIT และ INIT ACK', 'COOKIE ECHO และ COOKIE ACK', 'HEARTBEAT และ ABORT'],
+    c: 1,
+    why: 'แพ็กเก็ตที่บรรจุ INIT หรือ INIT ACK ต้องมี chunk เดียวเท่านั้น · ในทางกลับกัน COOKIE ECHO และ COOKIE ACK สามารถพก data chunk ไปด้วยได้ ทำให้เริ่มส่งข้อมูลได้เร็วขึ้น'
+  },
+  {
+    q: 'ธง B และ E ที่มีค่า 1 0 หมายความว่าอย่างไร',
+    a: ['เป็น chunk เดียวจบ ไม่ได้ถูกแบ่ง', 'เป็นชิ้นแรกของข้อความที่ถูกแบ่ง', 'เป็นชิ้นกลาง', 'เป็นชิ้นสุดท้าย'],
+    c: 1,
+    why: 'B = Beginning, E = Ending · 11 = ไม่แบ่ง (เป็นทั้งชิ้นแรกและชิ้นสุดท้าย) · 10 = ชิ้นแรก · 00 = ชิ้นกลาง · 01 = ชิ้นสุดท้าย · ทุกชิ้นมี TSN ต่างกัน แต่ใช้ SI, SSN และธง U เหมือนกันหมด'
+  },
+  {
+    q: 'ข้อใดถูกต้องเกี่ยวกับการปิด association ของ SCTP',
+    a: ['อนุญาตให้ปิดครึ่งทางเหมือน TCP', 'ไม่อนุญาตให้ปิดครึ่งทาง — เมื่อฝ่ายหนึ่งประกาศปิด อีกฝ่ายต้องทยอยส่งข้อมูลที่ค้างให้หมดก่อน', 'ปิดได้ทันทีโดยไม่ต้องส่งข้อมูลที่ค้าง', 'ต้องรอ 2MSL เหมือน TCP'],
+    c: 1,
+    why: 'SCTP ไม่มี half-close · ลำดับคือ SHUTDOWN → SHUTDOWN ACK → SHUTDOWN COMPLETE โดยฝ่ายที่ได้รับ SHUTDOWN ต้อง flush ข้อมูลที่ค้างอยู่ให้หมดก่อนจึงตอบกลับ · ส่วน ABORT ใช้เมื่อต้องการยุติทันทีโดยไม่ส่งข้อมูลที่ค้าง'
+  },
+  {
+    q: 'หน่วยของ rwnd และ TSN ใน SCTP คืออะไรตามลำดับ',
+    a: ['ไบต์ และ ไบต์', 'chunk และ chunk', 'ไบต์ และ chunk', 'chunk และ ไบต์'],
+    c: 2,
+    why: 'rwnd และ cwnd มีหน่วยเป็นไบต์ ส่วน TSN และค่า acknowledgment มีหน่วยเป็น chunk · SCTP จึงต้องจัดการข้อมูลสองหน่วยพร้อมกัน ต่างจาก TCP ที่ใช้ไบต์อย่างเดียว'
+  },
+  {
+    q: 'ในกรณี multihoming SCTP ต้องจัดการ congestion window อย่างไร',
+    a: ['ใช้ค่า cwnd ค่าเดียวสำหรับทุกเส้นทาง', 'เก็บค่า cwnd แยกกันสำหรับแต่ละ IP address ปลายทาง', 'ไม่ต้องใช้ congestion control', 'ใช้ค่า cwnd ของเส้นทางที่ช้าที่สุด'],
+    c: 1,
+    why: 'แต่ละเส้นทางไปยัง IP address ปลายทางแต่ละค่ามีสภาพความคับคั่งต่างกัน การใช้ค่าเดียวจึงไม่สมเหตุสมผล SCTP จึงต้องประเมินและเก็บ cwnd แยกกันต่อหนึ่งปลายทาง'
+  },
+  {
+    q: 'ECN (Explicit Congestion Notification) ทำอะไร',
+    a: ['เข้ารหัสข้อมูลเพื่อความปลอดภัย', 'ทำให้ผู้รับแจ้งความคับคั่งที่ตัวเองพบเจอกลับไปยังผู้ส่งได้อย่างชัดแจ้ง แทนที่ผู้ส่งจะต้องเดาเอาจาก timeout', 'ลดขนาดของ chunk', 'ตรวจสอบ verification tag'],
+    c: 1,
+    why: 'วิธีดั้งเดิม ผู้ส่งต้องอนุมานความคับคั่งเอาเองจาก timeout หรือ ACK ซ้ำ ซึ่งเป็นการรู้ตัวช้า · ECN ให้ผู้รับ (ที่เห็นว่ามีแพ็กเก็ตล่าช้าหรือหายมาก) แจ้งกลับมาตรง ๆ ผ่าน chunk ชนิด ECNE และผู้ส่งตอบรับด้วย CWR'
+  }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 13 · บทนำสู่ Transport Layer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 13 · Transport Layer</div>
+          <h1>บทนำสู่ Transport Layer</h1>
+          <div class="chead__en">Introduction to the Transport Layer</div>
+          <p class="chead__lede">Network Layer พาข้อมูลจาก <em>เครื่อง</em> ถึง <em>เครื่อง</em>
+             Transport Layer พาต่อจาก <em>โปรเซส</em> ถึง <em>โปรเซส</em>
+             บทนี้คือ “กล่องเครื่องมือ” ที่ UDP, TCP และ SCTP หยิบไปใช้คนละชุด</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แยก process-to-process กับ host-to-host communication</li>
+              <li>อธิบายหมายเลขพอร์ต ช่วงของ ICANN และ socket address</li>
+              <li>อธิบาย multiplexing / demultiplexing, flow control, error control, congestion control</li>
+              <li>เดินไทม์ไลน์ของ Stop-and-Wait, Go-Back-N และ Selective-Repeat ได้</li>
+              <li>คำนวณ utilization และขนาด window สูงสุดของแต่ละโพรโทคอลได้</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s131"><span class="tag">13-1</span> Process-to-Process และหมายเลขพอร์ต</h2>
+          <div class="sec__rule"></div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 220" width="700" role="img" aria-label="เปรียบเทียบ network layer กับ transport layer">
+                <defs><marker id="a13" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/></marker>
+                <marker id="a13b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+
+                <rect x="30" y="24" width="180" height="70" rx="5" class="f-surf st-rule"/>
+                <circle cx="70" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="70" y="52" text-anchor="middle">P1</text>
+                <circle cx="120" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="120" y="52" text-anchor="middle">P2</text>
+                <circle cx="170" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="170" y="52" text-anchor="middle">P3</text>
+                <text class="mnsm" x="120" y="82" text-anchor="middle" fill="var(--ink-faint)">เครื่อง A</text>
+
+                <rect x="490" y="24" width="180" height="70" rx="5" class="f-surf st-rule"/>
+                <circle cx="530" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="530" y="52" text-anchor="middle">P4</text>
+                <circle cx="580" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="580" y="52" text-anchor="middle">P5</text>
+                <circle cx="630" cy="48" r="12" class="f-accw st-acc"/><text class="mnsm" x="630" y="52" text-anchor="middle">P6</text>
+                <text class="mnsm" x="580" y="82" text-anchor="middle" fill="var(--ink-faint)">เครื่อง B</text>
+
+                <path d="M132 48 Q350 -6 568 48" class="st-sig" stroke-dasharray="5 4" marker-end="url(#a13)"/>
+                <text class="mnsm" x="350" y="16" text-anchor="middle" fill="var(--signal)" font-weight="600">Transport Layer — process-to-process</text>
+
+                <path d="M120 100 Q350 156 580 100" class="st-acc" marker-end="url(#a13b)"/>
+                <text class="mnsm" x="350" y="150" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Network Layer — host-to-host</text>
+                <text class="mnsm" x="350" y="168" text-anchor="middle" fill="var(--ink-faint)">พาถึงประตูบ้านได้ แต่ไม่รู้ว่าจดหมายเป็นของใครในบ้าน</text>
+
+                <text class="sm" x="30" y="200">IP address พาแพ็กเก็ตไปถึง <tspan font-weight="600">เครื่องที่ถูกต้อง</tspan></text>
+                <text class="sm" x="30" y="216" fill="var(--signal)">Port number พาข้อมูลไปถึง <tspan font-weight="600">โปรเซสที่ถูกต้อง</tspan> ในเครื่องนั้น</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 13.1 · 13.3</b>สองชั้นทำงานคนละระดับ — และนี่คือเหตุผลที่ต้องมีหมายเลขพอร์ต</div>
+          </div>
+
+          <h3 id="ports">ช่วงหมายเลขพอร์ตตามที่ ICANN กำหนด</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 150" width="700" role="img" aria-label="ช่วงหมายเลขพอร์ตของ ICANN">
+                <rect x="20" y="34" width="110" height="42" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="75" y="52" text-anchor="middle" fill="var(--signal)" font-weight="600">Well-known</text>
+                <text class="mnsm" x="75" y="68" text-anchor="middle">0 – 1,023</text>
+                <rect x="130" y="34" width="270" height="42" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="265" y="52" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Registered</text>
+                <text class="mnsm" x="265" y="68" text-anchor="middle">1,024 – 49,151</text>
+                <rect x="400" y="34" width="280" height="42" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="540" y="52" text-anchor="middle" font-weight="600">Dynamic / Ephemeral</text>
+                <text class="mnsm" x="540" y="68" text-anchor="middle">49,152 – 65,535</text>
+
+                <text class="sm" x="20" y="100">ICANN ควบคุมและกำหนดให้บริการมาตรฐาน — เซิร์ฟเวอร์ใช้ช่วงนี้</text>
+                <text class="sm" x="20" y="118">ไม่ได้ควบคุมโดย ICANN แต่ลงทะเบียนไว้กันชนกัน</text>
+                <text class="sm" x="20" y="136">ไม่ควบคุมและไม่ลงทะเบียน — <tspan fill="var(--signal)">ระบบปฏิบัติการสุ่มให้ฝั่ง client ใช้ชั่วคราว</tspan></text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 13.4</b>หมายเลขพอร์ตยาว 16 บิต → มีทั้งหมด 65,536 ค่า</div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>หมายเลขพอร์ตแบบ <strong>well-known มีค่าน้อยกว่า 1,024</strong> เสมอ<br>
+               ในระบบ UNIX รายชื่อพอร์ตเหล่านี้เก็บอยู่ในไฟล์ <span class="term">/etc/services</span></p>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">พอร์ต</th><th>บริการ</th><th class="num">พอร์ต</th><th>บริการ</th></tr></thead>
+              <tbody>
+                <tr><td class="num">7</td><td>Echo</td><td class="num">53</td><td>DNS</td></tr>
+                <tr><td class="num">13</td><td>Daytime</td><td class="num">69</td><td>TFTP (ใช้ได้ทั้ง UDP และ TCP)</td></tr>
+                <tr><td class="num">20, 21</td><td>FTP (data, control)</td><td class="num">80</td><td>HTTP</td></tr>
+                <tr><td class="num">23</td><td>TELNET</td><td class="num">161, 162</td><td>SNMP (สองพอร์ต คนละหน้าที่)</td></tr>
+                <tr><td class="num">25</td><td>SMTP</td><td class="num">434</td><td>Mobile IP registration</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="socket">Socket address</h3>
+          <div class="eq">Socket address = <span class="hi">IP address</span> + <span class="hi">Port number</span>
+
+ตัวอย่าง :  200.23.56.8 : 69
+
+การเชื่อมต่อหนึ่งเส้นต้องใช้ <span class="ok">socket address สองค่า</span> — ของฝั่งส่งและฝั่งรับ
+ซึ่งอยู่ในเฮดเดอร์คนละชั้น:
+   IP address   อยู่ในเฮดเดอร์ของ <span class="p">IP</span>
+   Port number  อยู่ในเฮดเดอร์ของ <span class="sub">Transport</span></div>
+
+          <h3 id="muxdemux">Multiplexing และ Demultiplexing</h3>
+          <ul>
+            <li><strong>Multiplexing (many-to-one)</strong> — ที่ฝั่งส่ง หลายโปรเซสส่งข้อมูลลงมา
+                Transport Layer รวมทั้งหมดแล้วส่งลงชั้น IP ผ่านช่องทางเดียว</li>
+            <li><strong>Demultiplexing (one-to-many)</strong> — ที่ฝั่งรับ Transport Layer อ่าน
+                <strong>destination port number</strong> แล้วส่งข้อมูลขึ้นไปให้โปรเซสที่ถูกต้อง</li>
+          </ul>
+
+          <h3 id="flow">Flow Control — pushing กับ pulling</h3>
+          <p>ถ้าผู้ผลิตข้อมูลเร็วกว่าผู้บริโภค ข้อมูลจะล้น ต้องมีกลไกควบคุมจังหวะ</p>
+          <ul>
+            <li><strong>Pushing</strong> — ผู้ผลิตส่งเมื่อไรก็ได้ที่ตัวเองพร้อม → <strong>ต้องมี flow control</strong>
+                ไม่งั้นล้นแน่</li>
+            <li><strong>Pulling</strong> — ผู้บริโภคร้องขอเมื่อพร้อมรับ → ไม่ต้องมี flow control</li>
+          </ul>
+          <p>ในทางปฏิบัติมี <strong>buffer</strong> ทั้งฝั่งส่งและฝั่งรับ และมีสัญญาณควบคุม 4 จุด
+             (จาก transport ฝั่งรับ → transport ฝั่งส่ง, และจาก transport ฝั่งส่ง → application ฝั่งส่ง)</p>
+
+          <div class="note">
+            <span class="note__k">Example 13.2</span>
+            <p>ถ้าใช้ buffer ขนาด <strong>เพียง 1 ช่อง</strong> ทั้งสองฝั่ง การควบคุมจะง่ายมาก:
+               เมื่อช่องว่างที่ฝั่งส่ง ก็บอก application ให้ส่งชิ้นถัดไป · เมื่อช่องว่างที่ฝั่งรับ ก็ส่ง ACK กลับไป<br>
+               <strong>แต่วิธีนี้ไม่มีประสิทธิภาพอย่างยิ่ง</strong> — ซึ่งจะเห็นชัดในการคำนวณ utilization ด้านล่าง</p>
+          </div>
+
+          <h3 id="err">Error Control และ Sequence Number</h3>
+          <p>Network Layer ไม่รับประกันอะไรเลย งานทำให้เชื่อถือได้จึงตกอยู่ที่ Transport Layer ซึ่งต้องจัดการ
+             <strong>แพ็กเก็ตเสียหาย, สูญหาย, ซ้ำ และมาไม่เรียงลำดับ</strong></p>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>สำหรับ error control หมายเลขลำดับใช้เลขคณิต <strong>modulo 2<sup>m</sup></strong>
+               โดย m คือจำนวนบิตของฟิลด์ sequence number<br>
+               เช่น m = 4 → หมายเลขจะวนเป็น 0, 1, 2, …, 15, 0, 1, 2, …</p>
+          </div>
+
+          <p>Sliding window มองได้สองแบบ — แบบวงกลม (แสดงการวนของเลข) และแบบเส้นตรง (แสดงง่ายกว่า)
+             แต่หมายถึงสิ่งเดียวกัน</p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s132"><span class="tag">13-2</span> สี่โพรโทคอลพื้นฐาน</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>โพรโทคอล</th><th class="num">Send window</th><th class="num">Receive window</th><th>Flow ctrl</th><th>Error ctrl</th><th>ส่งซ้ำเมื่อ timeout</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Simple</strong></td><td class="num">—</td><td class="num">—</td><td>ไม่มี</td><td>ไม่มี</td><td>—</td></tr>
+                <tr><td><strong>Stop-and-Wait</strong></td><td class="num">1</td><td class="num">1</td><td>มี</td><td>มี</td><td>ส่งซ้ำแพ็กเก็ตเดียว</td></tr>
+                <tr><td><strong>Go-Back-N</strong></td><td class="num">≤ 2<sup>m</sup> − 1</td><td class="num"><strong>1</strong></td><td>มี</td><td>มี</td><td><strong>ส่งซ้ำทั้งหน้าต่าง</strong></td></tr>
+                <tr><td><strong>Selective-Repeat</strong></td><td class="num">≤ 2<sup>m−1</sup></td><td class="num">≤ 2<sup>m−1</sup></td><td>มี</td><td>มี</td><td><strong>ส่งซ้ำเฉพาะที่หาย</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="simple">1 · Simple Protocol</h3>
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>Simple protocol เป็นโพรโทคอลแบบ <strong>connectionless</strong> ที่
+               <strong>ไม่มีทั้ง flow control และ error control</strong><br>
+               ผู้ส่งส่งแพ็กเก็ตทีละก้อนติด ๆ กันโดยไม่สนใจผู้รับเลย — <strong>UDP คือโพรโทคอลนี้</strong>
+               (บวก checksum ที่ไม่บังคับเข้าไปอีกนิด)</p>
+          </div>
+
+          <h3 id="sw">2 · Stop-and-Wait Protocol</h3>
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>ใน Stop-and-Wait — <strong>flow control</strong> ทำได้โดยบังคับให้ผู้ส่งรอ ACK ก่อนส่งก้อนถัดไป
+               และ <strong>error control</strong> ทำได้โดยทิ้งแพ็กเก็ตที่เสียหาย แล้วให้ผู้ส่ง
+               ส่งซ้ำเมื่อ timer หมดเวลา</p>
+          </div>
+          <p>ใช้ sequence number เพียง <strong>1 บิต</strong> (modulo 2 → เลข 0 กับ 1 สลับกัน)
+             และหมายเลข ACK ประกาศ <strong>หมายเลขของแพ็กเก็ตถัดไปที่คาดว่าจะได้รับ</strong></p>
+
+          <div class="note note--exam">
+            <span class="note__k">ทำไม 1 บิตถึงพอ</span>
+            <p>เพราะมีแพ็กเก็ตค้างอยู่ในระบบได้ครั้งละหนึ่งก้อนเท่านั้น
+               ผู้รับจึงต้องแยกออกแค่ว่า “นี่คือก้อนใหม่” หรือ “นี่คือก้อนเดิมที่ถูกส่งซ้ำเพราะ ACK หาย”
+               ซึ่งเลขสลับ 0/1 ก็เพียงพอแล้ว</p>
+          </div>
+
+          <h3 id="gbn">3 · Go-Back-N Protocol</h3>
+          <p>แนวคิด: <strong>“ส่งไปหลายก้อนก่อน ค่อยรอ ACK”</strong> เพื่อให้สายไม่ว่างเปล่า</p>
+          <ul>
+            <li><strong>Send window</strong> — กล่องสมมติขนาดสูงสุด <strong>2<sup>m</sup> − 1</strong>
+                มีตัวแปรสามตัว: <span class="term">S<sub>f</sub></span> (ก้อนแรกที่ยังไม่ถูก ACK),
+                <span class="term">S<sub>n</sub></span> (ก้อนถัดไปที่จะส่ง), <span class="term">S<sub>size</sub></span></li>
+            <li><strong>Receive window ขนาด 1 เสมอ</strong> มีตัวแปรเดียวคือ <span class="term">R<sub>n</sub></span>
+                → ผู้รับ <strong>ทิ้งทุกแพ็กเก็ตที่มาไม่เรียงลำดับ</strong></li>
+            <li><strong>ACK เป็นแบบสะสม (cumulative)</strong> — ackNo บอก
+                <strong>หมายเลขของแพ็กเก็ตถัดไปที่คาดว่าจะได้รับ</strong>
+                → ACK หนึ่งตัวรับรองทุกก้อนก่อนหน้าพร้อมกัน</li>
+          </ul>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">พิสูจน์</span> ทำไม send window ต้องน้อยกว่า 2<sup>m</sup></div>
+            <div class="calc__body">
+              <p>สมมติ m = 2 → มีเลข 0, 1, 2, 3 · ถ้าเราอนุญาตให้ window = 4 (เต็ม 2<sup>m</sup>)</p>
+              <div class="eq">ผู้ส่ง : ส่ง 0, 1, 2, 3
+ผู้รับ : ได้ครบ ส่ง ACK ประกาศว่ารอ 0 (ก้อนถัดไปคือ 0 เพราะวนรอบแล้ว)
+ACK นั้น <span class="hi">หายไป</span>
+ผู้ส่ง : timeout → ส่งซ้ำ 0, 1, 2, 3
+ผู้รับ : เห็นเลข 0 เข้ามา และตัวเองก็กำลังรอเลข 0 พอดี
+        → <span class="hi">เข้าใจผิดว่าเป็นก้อนใหม่ ทั้งที่เป็นก้อนเก่าที่ส่งซ้ำ</span></div>
+              <div class="ans"><b>สรุป:</b> ถ้า window = 2<sup>m</sup> จะแยก “ก้อนใหม่” กับ “ก้อนซ้ำ” ไม่ออก
+                จึงต้องจำกัดให้ <strong>window ≤ 2<sup>m</sup> − 1</strong></div>
+            </div>
+          </div>
+
+          <h3 id="sr">4 · Selective-Repeat Protocol</h3>
+          <p>ปัญหาของ GBN: ถ้าก้อนเดียวหาย ต้องส่งซ้ำทั้งหน้าต่าง — เปลืองมากเมื่อสายมี error สูง</p>
+          <ul>
+            <li>SR ให้ <strong>receive window มีขนาดมากกว่า 1</strong> ผู้รับจึง <strong>เก็บก้อนที่มาไม่เรียงลำดับไว้ในบัฟเฟอร์ได้</strong></li>
+            <li>ACK ของ SR <strong>ไม่ใช่แบบสะสม</strong> — ackNo บอก
+                <strong>หมายเลขของแพ็กเก็ตที่ได้รับมาถูกต้อง</strong> ก้อนนั้น ๆ</li>
+            <li>มี timer แยกต่อแพ็กเก็ต → ส่งซ้ำเฉพาะก้อนที่หายจริง</li>
+            <li><strong>ขนาด window ทั้งสองฝั่งต้องไม่เกินครึ่งหนึ่งของ 2<sup>m</sup></strong> คือ ≤ 2<sup>m−1</sup></li>
+          </ul>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 13.9</span> ได้ ACK ที่มี ackNo = 3 หมายความว่าอย่างไร</div>
+            <div class="calc__body">
+              <p>ผู้ส่งส่งแพ็กเก็ต 0, 1, 2, 3, 4, 5 แล้วได้รับ ACK ที่มี ackNo = 3</p>
+              <div class="eq">ถ้าเป็น <span class="hi">Go-Back-N</span> (ACK สะสม)
+   → แพ็กเก็ต <span class="ok">0, 1, 2 ได้รับครบถูกต้องแล้ว</span>
+   → ผู้รับกำลังรอแพ็กเก็ตหมายเลข 3
+
+ถ้าเป็น <span class="hi">Selective-Repeat</span> (ACK เฉพาะก้อน)
+   → แพ็กเก็ต <span class="ok">3 ได้รับถูกต้อง</span>
+   → <span class="dim">ไม่ได้บอกอะไรเลยเกี่ยวกับก้อน 0, 1, 2, 4, 5</span></div>
+              <div class="ans"><b>นี่คือความต่างที่ออกสอบบ่อยที่สุดของบทนี้</b> — GBN บอก “ก้อนถัดไปที่รอ” · SR บอก “ก้อนที่ได้รับแล้ว”</div>
+            </div>
+          </div>
+
+          <!-- ============ LAB 1 : sliding window simulator ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">จำลองไทม์ไลน์ — Stop-and-Wait / Go-Back-N / Selective-Repeat</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกโพรโทคอล">
+                  <button class="pill" data-proto="sw" type="button" aria-pressed="false">Stop-and-Wait</button>
+                  <button class="pill" data-proto="gbn" type="button" aria-pressed="true">Go-Back-N</button>
+                  <button class="pill" data-proto="sr" type="button" aria-pressed="false">Selective-Repeat</button>
+                </div>
+              </div>
+              <div class="ctrls">
+                <div class="field"><label for="swN">จำนวนแพ็กเก็ต</label>
+                  <input type="number" id="swN" value="4" min="2" max="8" style="width:100px"></div>
+                <div class="field"><label for="swW">ขนาด send window</label>
+                  <input type="number" id="swW" value="3" min="1" max="7" style="width:120px"></div>
+                <div class="field"><label>ทำให้แพ็กเก็ตหาย (คลิกเลือก)</label>
+                  <div class="pills" id="swLoss"></div></div>
+                <div class="field"><label>ทำให้ ACK หาย</label>
+                  <div class="pills" id="swLossAck"></div></div>
+              </div>
+              <div class="stage">
+                <svg id="swSvg" width="700" role="img" aria-label="ไทม์ไลน์การส่งแพ็กเก็ต"></svg>
+              </div>
+              <div class="out" id="swOut" style="margin-top:12px"></div>
+              <div class="lab__hint">ลองทำให้แพ็กเก็ตหมายเลข 1 หาย แล้วสลับระหว่าง Go-Back-N กับ Selective-Repeat — จะเห็นความต่างชัดที่สุด</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="util">การคำนวณ Utilization และ Bandwidth-Delay Product</h2>
+          <div class="sec__rule"></div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 13.5</span> Stop-and-Wait บนสายเร็ว — ประสิทธิภาพแย่แค่ไหน</div>
+            <div class="calc__body">
+              <p>โจทย์: แบนด์วิดท์ 1 Mbps · หนึ่งบิตใช้เวลา 20 ms ในการเดินทางไปกลับ (RTT) ·
+                 แพ็กเก็ตข้อมูลยาว 1,000 บิต</p>
+              <ol class="steps">
+                <li>หา <strong>bandwidth-delay product</strong> — คือ “จำนวนบิตที่สายรับได้เต็มที่ในช่วงเวลาหนึ่ง RTT”
+                  <div class="eq">bandwidth-delay product = แบนด์วิดท์ × RTT
+                        = (1 × 10<sup>6</sup> bit/s) × (20 × 10<sup>−3</sup> s)
+                        = <span class="hi">20,000 บิต</span></div>
+                  <p style="margin:6px 0 0">แปลว่า: ในช่วงเวลาที่ข้อมูลเดินทางไปถึงผู้รับและ ACK เดินทางกลับมา
+                     ระบบ <em>สามารถ</em> ส่งได้ถึง 20,000 บิต</p>
+                </li>
+                <li>แต่ Stop-and-Wait ส่งได้เพียง <strong>1 แพ็กเก็ต = 1,000 บิต</strong> แล้วต้องหยุดรอ
+                  <div class="eq">utilization = 1,000 ÷ 20,000 = 0.05 = <span class="ok">5%</span></div>
+                </li>
+              </ol>
+              <div class="ans"><b>สรุป:</b> สาย 95% ถูกปล่อยว่างเปล่า —
+                สำหรับลิงก์ที่มีแบนด์วิดท์สูงหรือหน่วงเวลานาน Stop-and-Wait จึง <strong>สิ้นเปลืองความจุอย่างมหาศาล</strong></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 13.6</span> ถ้าส่งได้ 15 แพ็กเก็ตก่อนหยุดรอ</div>
+            <div class="calc__body">
+              <div class="eq">bandwidth-delay product ยังคงเป็น 20,000 บิตเหมือนเดิม
+ส่งได้ 15 แพ็กเก็ต × 1,000 บิต = <span class="hi">15,000 บิต</span> ต่อหนึ่ง RTT
+
+utilization = 15,000 ÷ 20,000 = 0.75 = <span class="ok">75%</span></div>
+              <div class="ans"><b>ข้อสังเกต:</b> ถ้ามีแพ็กเก็ตเสียหายด้วย utilization จะต่ำกว่านี้อีก
+                เพราะต้องเสียเวลาส่งซ้ำ — และนี่คือจุดที่ Selective-Repeat ดีกว่า Go-Back-N อย่างชัดเจน</div>
+            </div>
+          </div>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">เครื่องคิดเลข Utilization และขนาด Window</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="uBw">แบนด์วิดท์ (Mbps)</label>
+                  <input type="number" id="uBw" value="1" min="0.01" step="0.5" style="width:120px"></div>
+                <div class="field"><label for="uRtt">RTT (ms)</label>
+                  <input type="number" id="uRtt" value="20" min="0.1" step="1" style="width:100px"></div>
+                <div class="field"><label for="uPkt">ขนาดแพ็กเก็ต (บิต)</label>
+                  <input type="number" id="uPkt" value="1000" min="1" step="100" style="width:140px"></div>
+                <div class="field"><label for="uWin">ขนาด window (แพ็กเก็ต)</label>
+                  <input type="number" id="uWin" value="1" min="1" step="1" style="width:150px"></div>
+                <div class="field"><label for="uM">m (บิตของ seq number)</label>
+                  <input type="number" id="uM" value="3" min="1" max="16" style="width:160px"></div>
+              </div>
+              <div class="out" id="uOut"></div>
+            </div>
+          </div>
+
+          <h3 id="piggy">Piggybacking — การสื่อสารสองทาง</h3>
+          <p>ในความเป็นจริงข้อมูลไหลทั้งสองทาง แทนที่จะส่ง ACK เป็นแพ็กเก็ตแยกต่างหาก
+             เราสามารถ <strong>แนบ ACK ไปกับแพ็กเก็ตข้อมูลที่กำลังจะส่งกลับอยู่แล้ว</strong> ได้
+             ทำให้ประหยัดแบนด์วิดท์ไปมาก</p>
+          <p>ผลคือแต่ละฝ่ายต้องมี <strong>send window และ receive window อย่างละหนึ่งชุด</strong>
+             รวมเป็น <strong>4 หน้าต่างสำหรับการสื่อสารสองทาง</strong></p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>Transport layer สื่อสารระดับใด</td><td>Process-to-process (Network layer = host-to-host)</td></tr>
+                <tr><td>Well-known port</td><td>0 – 1,023</td></tr>
+                <tr><td>Registered port</td><td>1,024 – 49,151</td></tr>
+                <tr><td>Dynamic / ephemeral port</td><td>49,152 – 65,535</td></tr>
+                <tr><td>Socket address</td><td>IP address + port number</td></tr>
+                <tr><td>Sequence number คิดแบบไหน</td><td>modulo 2<sup>m</sup></td></tr>
+                <tr><td>GBN send window สูงสุด</td><td>2<sup>m</sup> − 1</td></tr>
+                <tr><td>GBN receive window</td><td><strong>1 เสมอ</strong></td></tr>
+                <tr><td>SR window ทั้งสองฝั่งสูงสุด</td><td>2<sup>m−1</sup> (ครึ่งหนึ่งของ 2<sup>m</sup>)</td></tr>
+                <tr><td>ACK ของ GBN หมายถึงอะไร</td><td>สะสม — “ก้อนถัดไปที่ฉันรอคือหมายเลขนี้”</td></tr>
+                <tr><td>ACK ของ SR หมายถึงอะไร</td><td>เฉพาะก้อน — “ฉันได้รับหมายเลขนี้ถูกต้อง”</td></tr>
+                <tr><td>Bandwidth-delay product</td><td>แบนด์วิดท์ × RTT (หน่วยเป็นบิต)</td></tr>
+                <tr><td>Utilization</td><td>(window × ขนาดแพ็กเก็ต) ÷ bandwidth-delay product</td></tr>
+                <tr><td>UDP ตรงกับโพรโทคอลใด</td><td>Simple protocol (+ checksum ที่ไม่บังคับ)</td></tr>
+                <tr><td>TCP ตรงกับโพรโทคอลใด</td><td>Selective-Repeat เป็นหลัก (บทที่ 15)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ---------------- Lab 01 : sliding-window timeline simulator ---------------- */
+(function () {
+  var PROP = 3, TO = 11, TMAX = 160;
+  var proto = 'gbn';
+  var lostData = {}, lostAck = {};
+  var svg = document.getElementById('swSvg');
+  var out = document.getElementById('swOut');
+
+  function paintLossPills() {
+    var n = +document.getElementById('swN').value;
+    var a = document.getElementById('swLoss'), b = document.getElementById('swLossAck');
+    var mk = function (host, store, pre) {
+      host.innerHTML = '';
+      for (var i = 0; i < n; i++) {
+        (function (i) {
+          var btn = document.createElement('button');
+          btn.className = 'pill'; btn.type = 'button';
+          btn.textContent = pre + i;
+          btn.setAttribute('aria-pressed', !!store[i]);
+          btn.addEventListener('click', function () {
+            store[i] = !store[i];
+            btn.setAttribute('aria-pressed', !!store[i]);
+            run();
+          });
+          host.appendChild(btn);
+        })(i);
+      }
+    };
+    mk(a, lostData, 'P');
+    mk(b, lostAck, 'A');
+  }
+
+  function simulate(n, win) {
+    var events = [], inflight = [];
+    var txCount = {}, ackCount = {};
+    var Sf = 0, Sn = 0, acked = {}, timers = {};
+    var Rn = 0, buf = {}, delivered = [];
+    var notes = [];
+    var W = proto === 'sw' ? 1 : win;
+
+    function sendData(seq, t) {
+      txCount[seq] = (txCount[seq] || 0) + 1;
+      var lost = !!lostData[seq] && txCount[seq] === 1;
+      events.push({ t: t, kind: 'data', seq: seq, lost: lost, retx: txCount[seq] > 1 });
+      if (!lost) inflight.push({ kind: 'data', seq: seq, at: t + PROP });
+      timers[seq] = t + TO;
+    }
+    function sendAck(no, t, forSeq) {
+      var key = forSeq === undefined ? no : forSeq;
+      ackCount[key] = (ackCount[key] || 0) + 1;
+      var lost = !!lostAck[key] && ackCount[key] === 1;
+      events.push({ t: t, kind: 'ack', seq: no, lost: lost });
+      if (!lost) inflight.push({ kind: 'ack', seq: no, at: t + PROP });
+    }
+
+    for (var t = 0; t <= TMAX; t++) {
+      /* arrivals */
+      for (var i = inflight.length - 1; i >= 0; i--) {
+        var f = inflight[i];
+        if (f.at !== t) continue;
+        inflight.splice(i, 1);
+        if (f.kind === 'data') {
+          if (proto === 'sr') {
+            if (f.seq >= Rn && f.seq < Rn + W) {
+              buf[f.seq] = 1;
+              sendAck(f.seq, t, 'a' + f.seq);
+              while (buf[Rn]) { delivered.push(Rn); Rn++; }
+            } else { sendAck(f.seq, t, 'a' + f.seq); }
+          } else {
+            if (f.seq === Rn) { delivered.push(Rn); Rn++; sendAck(Rn, t, 'a' + f.seq); }
+            else {
+              sendAck(Rn, t, 'dup' + t);
+              notes.push('t=' + t + ': ผู้รับได้แพ็กเก็ต ' + f.seq + ' แต่กำลังรอ ' + Rn + ' → ทิ้ง แล้วส่ง ACK' + Rn + ' ซ้ำ');
+            }
+          }
+        } else {
+          if (proto === 'sr') {
+            acked[f.seq] = 1; delete timers[f.seq];
+            while (acked[Sf]) Sf++;
+          } else {
+            if (f.seq > Sf) {
+              for (var s = Sf; s < f.seq; s++) delete timers[s];
+              Sf = f.seq;
+            }
+          }
+        }
+      }
+      /* timeouts */
+      var fired = null;
+      Object.keys(timers).forEach(function (k) {
+        var seq = +k;
+        if (timers[k] <= t && (proto === 'sr' ? !acked[seq] : seq >= Sf)) {
+          if (fired === null || seq < fired) fired = seq;
+        }
+      });
+      if (fired !== null) {
+        if (proto === 'gbn' || proto === 'sw') {
+          notes.push('t=' + t + ': timeout ของแพ็กเก็ต ' + fired +
+            (proto === 'gbn' ? ' → <b style="color:var(--signal)">ส่งซ้ำทั้งหน้าต่าง (' + fired + ' ถึง ' + (Sn - 1) + ')</b>' : ' → ส่งซ้ำ'));
+          for (var q = fired; q < Sn; q++) sendData(q, t + (q - fired));
+        } else {
+          notes.push('t=' + t + ': timeout ของแพ็กเก็ต ' + fired + ' → <b style="color:var(--ok)">ส่งซ้ำเฉพาะก้อนนี้ก้อนเดียว</b>');
+          sendData(fired, t);
+        }
+      }
+      /* send new */
+      while (Sn < n && Sn < Sf + W) {
+        var busy = events.some(function (e) { return e.t === t && e.kind === 'data'; });
+        if (busy) break;
+        sendData(Sn, t); Sn++;
+      }
+      if (Sf >= n && inflight.length === 0) { var END = t; break; }
+    }
+    return { events: events, notes: notes, delivered: delivered, end: t, W: W };
+  }
+
+  function run() {
+    var n = Math.max(2, Math.min(8, +document.getElementById('swN').value || 4));
+    var win = Math.max(1, Math.min(7, +document.getElementById('swW').value || 3));
+    Object.keys(lostData).forEach(function (k) { if (+k >= n) delete lostData[k]; });
+    Object.keys(lostAck).forEach(function (k) { if (+k >= n) delete lostAck[k]; });
+
+    var r = simulate(n, win);
+    var maxT = Math.max.apply(null, r.events.map(function (e) { return e.t + PROP; }).concat([10]));
+    var SCALE = 15, TOP = 46, H = TOP + maxT * SCALE + 40;
+    var XS = 130, XR = 560;
+
+    svg.setAttribute('viewBox', '0 0 700 ' + H);
+    svg.setAttribute('height', H);
+    svg.innerHTML = '';
+
+    svg.appendChild(svgEl('text', { x: XS, y: 20, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'ผู้ส่ง'));
+    svg.appendChild(svgEl('text', { x: XR, y: 20, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'ผู้รับ'));
+    svg.appendChild(svgEl('text', { x: XS, y: 36, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' },
+      'window = ' + r.W));
+    svg.appendChild(svgEl('text', { x: XR, y: 36, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' },
+      'receive window = ' + (proto === 'sr' ? r.W : 1)));
+    svg.appendChild(svgEl('line', { x1: XS, y1: TOP, x2: XS, y2: H - 26, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('line', { x1: XR, y1: TOP, x2: XR, y2: H - 26, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x: XS, y: H - 10, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'เวลา ↓'));
+
+    var defs = svgEl('defs', {});
+    [['sD', 'var(--accent)'], ['sA', 'var(--ok)']].forEach(function (p) {
+      var m = svgEl('marker', { id: p[0], markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' });
+      m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: p[1] }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+
+    r.events.forEach(function (e) {
+      var y0 = TOP + e.t * SCALE, y1 = TOP + (e.t + PROP) * SCALE;
+      var isData = e.kind === 'data';
+      var x0 = isData ? XS : XR, x1 = isData ? XR : XS;
+      var color = isData ? 'var(--accent)' : 'var(--ok)';
+      if (e.lost) {
+        var mx = x0 + (x1 - x0) * 0.5, my = y0 + (y1 - y0) * 0.5;
+        svg.appendChild(svgEl('line', { x1: x0, y1: y0, x2: mx, y2: my, stroke: 'var(--err)', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }));
+        svg.appendChild(svgEl('text', { x: mx + 8, y: my + 4, class: 'mnsm', fill: 'var(--err)', 'font-weight': 600 }, '✗ หาย'));
+      } else {
+        svg.appendChild(svgEl('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: color, 'stroke-width': e.retx ? 2.2 : 1.5, 'marker-end': isData ? 'url(#sD)' : 'url(#sA)', 'stroke-dasharray': e.retx ? '6 3' : '' }));
+      }
+      var lx = isData ? XS + 12 : XR - 12;
+      svg.appendChild(svgEl('text', {
+        x: lx, y: y0 - 3, class: 'mnsm', 'text-anchor': isData ? 'start' : 'end',
+        fill: e.lost ? 'var(--err)' : color, 'font-weight': e.retx ? 600 : 400
+      }, (isData ? 'pkt ' + e.seq + (e.retx ? ' (ส่งซ้ำ)' : '') : 'ACK ' + e.seq)));
+    });
+
+    var totalData = r.events.filter(function (e) { return e.kind === 'data'; }).length;
+    var retx = r.events.filter(function (e) { return e.kind === 'data' && e.retx; }).length;
+    var name = proto === 'sw' ? 'Stop-and-Wait' : proto === 'gbn' ? 'Go-Back-N' : 'Selective-Repeat';
+
+    out.innerHTML =
+      '<div class="row"><span class="k">โพรโทคอล</span><span class="v hi">' + name + '</span></div>' +
+      '<div class="row"><span class="k">ขนาด send window</span><span class="v">' + r.W +
+        (proto === 'sw' ? '  (Stop-and-Wait บังคับให้เป็น 1 เสมอ)' : '') + '</span></div>' +
+      '<div class="row"><span class="k">ขนาด receive window</span><span class="v">' +
+        (proto === 'sr' ? r.W + '  → เก็บแพ็กเก็ตที่มาไม่เรียงลำดับไว้ในบัฟเฟอร์ได้' : '1  → ทิ้งทุกแพ็กเก็ตที่มาไม่เรียงลำดับ') + '</span></div>' +
+      '<div class="row"><span class="k">การส่งข้อมูลทั้งหมด</span><span class="v">' + totalData + ' ครั้ง (ในจำนวนนี้เป็นการส่งซ้ำ <b style="color:var(--signal)">' + retx + '</b> ครั้ง)</span></div>' +
+      '<div class="row"><span class="k">ลำดับที่ผู้รับส่งขึ้นให้แอปพลิเคชัน</span><span class="v ok">' + r.delivered.join(' → ') + '</span></div>' +
+      (r.notes.length ? r.notes.map(function (nt) {
+        return '<div class="row"><span class="k">เหตุการณ์</span><span class="v">' + nt + '</span></div>';
+      }).join('') : '<div class="row"><span class="k">เหตุการณ์</span><span class="v">ไม่มีการสูญหาย — ส่งครบในครั้งเดียว</span></div>');
+  }
+
+  document.querySelectorAll('[data-proto]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      proto = b.getAttribute('data-proto');
+      document.querySelectorAll('[data-proto]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      run();
+    });
+  });
+  ['swN', 'swW'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () { paintLossPills(); run(); });
+  });
+  lostData[1] = true;
+  paintLossPills();
+  run();
+})();
+
+/* ---------------- Lab 02 : utilization ---------------- */
+(function () {
+  var ids = ['uBw', 'uRtt', 'uPkt', 'uWin', 'uM'];
+  var out = document.getElementById('uOut');
+  function run() {
+    var bw = +document.getElementById('uBw').value * 1e6;
+    var rtt = +document.getElementById('uRtt').value / 1000;
+    var pkt = +document.getElementById('uPkt').value;
+    var win = +document.getElementById('uWin').value;
+    var m = +document.getElementById('uM').value;
+
+    var bdp = bw * rtt;
+    var sent = win * pkt;
+    var util = Math.min(1, sent / bdp);
+    var maxPkts = Math.ceil(bdp / pkt);
+
+    out.innerHTML =
+      '<div class="row"><span class="k">Bandwidth-delay product</span><span class="v hi">' +
+        (bw / 1e6) + ' Mbps × ' + (rtt * 1000) + ' ms = ' + Math.round(bdp).toLocaleString('en-US') + ' บิต</span></div>' +
+      '<div class="row"><span class="k">ความหมาย</span><span class="v">สายรับข้อมูลได้ถึง ' +
+        Math.round(bdp).toLocaleString('en-US') + ' บิต ในช่วงเวลาหนึ่ง RTT</span></div>' +
+      '<div class="row"><span class="k">ส่งจริงต่อหนึ่ง RTT</span><span class="v">' +
+        win + ' แพ็กเก็ต × ' + pkt.toLocaleString('en-US') + ' บิต = ' + sent.toLocaleString('en-US') + ' บิต</span></div>' +
+      '<div class="row"><span class="k">Utilization</span><span class="v ' + (util >= 0.9 ? 'ok' : 'hi') + '">' +
+        sent.toLocaleString('en-US') + ' ÷ ' + Math.round(bdp).toLocaleString('en-US') + ' = ' +
+        (util * 100).toFixed(1) + '%</span></div>' +
+      '<div class="row"><span class="k">window ที่ทำให้เต็มสาย</span><span class="v ok">อย่างน้อย ' +
+        maxPkts.toLocaleString('en-US') + ' แพ็กเก็ต</span></div>' +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      '<div class="row"><span class="k">ถ้าใช้ sequence number ' + m + ' บิต</span><span class="v">มีหมายเลข 0 ถึง ' +
+        (Math.pow(2, m) - 1) + ' (modulo ' + Math.pow(2, m) + ')</span></div>' +
+      '<div class="row"><span class="k">Go-Back-N: send window สูงสุด</span><span class="v hi">2^' + m + ' − 1 = ' +
+        (Math.pow(2, m) - 1) + '   (receive window = 1 เสมอ)</span></div>' +
+      '<div class="row"><span class="k">Selective-Repeat: window สูงสุด</span><span class="v hi">2^' + (m - 1) + ' = ' +
+        Math.pow(2, m - 1) + '   (ทั้งสองฝั่งเท่ากัน)</span></div>' +
+      '<div class="row"><span class="k">window ที่ตั้งไว้ (' + win + ')</span><span class="v ' +
+        (win <= Math.pow(2, m - 1) ? 'ok' : win <= Math.pow(2, m) - 1 ? 'hi' : '') + '">' +
+        (win > Math.pow(2, m) - 1 ? '<span style="color:var(--err)">เกินขีดจำกัดของทั้ง GBN และ SR</span>'
+          : win > Math.pow(2, m - 1) ? 'ใช้กับ GBN ได้ แต่<span style="color:var(--err)">เกินขีดจำกัดของ SR</span>'
+          : 'ใช้ได้ทั้ง GBN และ SR ✓') + '</span></div>';
+  }
+  ids.forEach(function (i) { document.getElementById(i).addEventListener('input', run); });
+  run();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ความแตกต่างระหว่างการสื่อสารของ network layer กับ transport layer คืออะไร',
+    a: ['network layer เป็น process-to-process ส่วน transport layer เป็น host-to-host', 'network layer เป็น host-to-host ส่วน transport layer เป็น process-to-process', 'ทั้งคู่เป็น process-to-process', 'ทั้งคู่เป็น host-to-host'],
+    c: 1,
+    why: 'IP address พาแพ็กเก็ตไปถึงเครื่องที่ถูกต้อง (host-to-host) แต่ในเครื่องหนึ่งมีหลายโปรเซสทำงานอยู่ port number จึงเป็นตัวชี้ว่าข้อมูลเป็นของโปรเซสไหน (process-to-process)'
+  },
+  {
+    q: 'หมายเลขพอร์ตแบบ well-known อยู่ในช่วงใด',
+    a: ['0 – 1,023', '1,024 – 49,151', '49,152 – 65,535', '0 – 255'],
+    c: 0,
+    why: 'ICANN แบ่งเป็นสามช่วง: well-known 0–1,023 (ควบคุมโดย ICANN ใช้กับบริการมาตรฐาน) · registered 1,024–49,151 (ลงทะเบียนกันชน) · dynamic/ephemeral 49,152–65,535 (ระบบปฏิบัติการสุ่มให้ client)'
+  },
+  {
+    q: 'Socket address ประกอบด้วยอะไร',
+    a: ['MAC address + port number', 'IP address + port number', 'IP address + sequence number', 'port number + protocol number'],
+    c: 1,
+    why: 'socket address ระบุ “โปรเซสหนึ่งบนเครื่องหนึ่ง” โดย IP address อยู่ในเฮดเดอร์ของ IP ส่วน port number อยู่ในเฮดเดอร์ของ transport การเชื่อมต่อหนึ่งเส้นต้องใช้ socket address สองค่า'
+  },
+  {
+    q: 'ในระบบ Stop-and-Wait ที่มีแบนด์วิดท์ 1 Mbps และ RTT 20 ms ส่งแพ็กเก็ตขนาด 1,000 บิต utilization เป็นเท่าใด',
+    a: ['5%', '20%', '50%', '75%'],
+    c: 0,
+    why: 'bandwidth-delay product = (1×10⁶) × (20×10⁻³) = 20,000 บิต แต่ระบบส่งได้เพียง 1,000 บิตต่อหนึ่ง RTT → utilization = 1,000/20,000 = 5% แปลว่าสาย 95% ถูกปล่อยว่าง'
+  },
+  {
+    q: 'ถ้าเปลี่ยนมาใช้โพรโทคอลที่ส่งได้ 15 แพ็กเก็ตก่อนหยุดรอ ACK (สภาพเดิม) utilization จะเป็นเท่าใด',
+    a: ['15%', '50%', '75%', '100%'],
+    c: 2,
+    why: 'bandwidth-delay product ยังเป็น 20,000 บิต · ส่งได้ 15 × 1,000 = 15,000 บิต → 15,000/20,000 = 75% ถ้ามีแพ็กเก็ตเสียหายด้วยจะต่ำกว่านี้อีก'
+  },
+  {
+    q: 'ในโพรโทคอล Go-Back-N ขนาดของ receive window เป็นเท่าใด',
+    a: ['เท่ากับ send window', '1 เสมอ', '2^m − 1', 'ครึ่งหนึ่งของ 2^m'],
+    c: 1,
+    why: 'receive window ของ GBN มีขนาด 1 เสมอ มีตัวแปรเดียวคือ Rn ผลคือผู้รับทิ้งทุกแพ็กเก็ตที่มาไม่เรียงลำดับ นี่เองที่ทำให้ต้องส่งซ้ำทั้งหน้าต่างเมื่อก้อนหนึ่งหาย'
+  },
+  {
+    q: 'เหตุใด send window ของ Go-Back-N ต้องมีขนาดน้อยกว่า 2^m',
+    a: ['เพื่อประหยัดหน่วยความจำ', 'เพื่อให้ผู้รับแยกออกได้ว่าแพ็กเก็ตที่เข้ามาเป็นก้อนใหม่หรือก้อนเดิมที่ถูกส่งซ้ำ', 'เพราะฮาร์ดแวร์รองรับได้เท่านั้น', 'เพื่อให้ ACK เป็นแบบสะสมได้'],
+    c: 1,
+    why: 'ถ้า window = 2^m เช่น m=2 ส่ง 0,1,2,3 แล้ว ACK หาย ผู้ส่ง timeout ส่งซ้ำ 0,1,2,3 ผู้รับที่กำลังรอเลข 0 (วนรอบแล้ว) จะเข้าใจผิดว่าเป็นก้อนใหม่ จึงต้องจำกัดที่ 2^m − 1'
+  },
+  {
+    q: 'ผู้ส่งส่งแพ็กเก็ต 0–5 แล้วได้รับ ACK ที่มี ackNo = 3 ถ้าใช้ Go-Back-N หมายความว่าอย่างไร',
+    a: ['แพ็กเก็ต 3 ได้รับถูกต้อง', 'แพ็กเก็ต 0, 1, 2 ได้รับครบถูกต้อง และผู้รับกำลังรอแพ็กเก็ต 3', 'แพ็กเก็ต 0–3 ได้รับครบ', 'แพ็กเก็ต 3 สูญหาย'],
+    c: 1,
+    why: 'ACK ของ GBN เป็นแบบสะสม ackNo บอก “หมายเลขก้อนถัดไปที่ผู้รับรออยู่” ดังนั้น ackNo = 3 แปลว่าได้รับ 0, 1, 2 ครบแล้ว · ถ้าเป็น SR จะหมายความว่าได้รับก้อนที่ 3 มาถูกต้อง โดยไม่บอกอะไรเกี่ยวกับก้อนอื่น'
+  },
+  {
+    q: 'ในโพรโทคอล Selective-Repeat ขนาดของ window ทั้งสองฝั่งต้องไม่เกินเท่าใด',
+    a: ['2^m − 1', '2^m', '2^(m−1) คือครึ่งหนึ่งของ 2^m', '1'],
+    c: 2,
+    why: 'เพราะ receive window ของ SR มีขนาดมากกว่า 1 ช่วงหมายเลขของ send window และ receive window จึงอาจซ้อนทับกันได้ถ้าใหญ่เกินครึ่ง ทำให้ผู้รับสับสนระหว่างก้อนใหม่กับก้อนเก่าที่ส่งซ้ำ'
+  },
+  {
+    q: 'เมื่อเกิด timeout ในโพรโทคอล Go-Back-N ผู้ส่งจะทำอย่างไร',
+    a: ['ส่งซ้ำเฉพาะแพ็กเก็ตที่หาย', 'ส่งซ้ำทุกแพ็กเก็ตที่ยังไม่ได้รับ ACK ทั้งหน้าต่าง', 'ปิดการเชื่อมต่อ', 'ลดขนาด window ลงครึ่งหนึ่ง'],
+    c: 1,
+    why: 'เพราะ receive window มีขนาด 1 ผู้รับได้ทิ้งแพ็กเก็ตที่ตามหลังก้อนที่หายไปหมดแล้ว ผู้ส่งจึงต้องส่งซ้ำตั้งแต่ก้อนที่หายเป็นต้นไป — นี่คือที่มาของชื่อ “Go-Back-N” และเป็นจุดอ่อนที่ SR เข้ามาแก้'
+  },
+  {
+    q: 'Piggybacking หมายถึงอะไร',
+    a: ['การส่งแพ็กเก็ตซ้ำหลายครั้ง', 'การแนบ ACK ไปกับแพ็กเก็ตข้อมูลที่กำลังจะส่งกลับอยู่แล้ว', 'การแบ่งข้อมูลเป็นชิ้นเล็ก', 'การใช้ window ขนาดใหญ่'],
+    c: 1,
+    why: 'ในการสื่อสารสองทาง แทนที่จะส่ง ACK เป็นแพ็กเก็ตแยก ก็แนบไปกับข้อมูลที่กำลังจะส่งกลับ ประหยัดแบนด์วิดท์ ผลคือแต่ละฝ่ายต้องมี send window และ receive window อย่างละชุด รวม 4 หน้าต่าง'
+  },
+  {
+    q: 'UDP ตรงกับโพรโทคอลพื้นฐานตัวใดในบทนี้',
+    a: ['Stop-and-Wait', 'Go-Back-N', 'Simple protocol (บวก checksum ที่ไม่บังคับ)', 'Selective-Repeat'],
+    c: 2,
+    why: 'UDP เป็นโพรโทคอลแบบ connectionless ที่ไม่มีทั้ง flow control และ error control เหมือน simple protocol ทุกประการ ต่างเพียงมี checksum แบบไม่บังคับเพิ่มเข้ามาเพื่อตรวจจับความเสียหาย'
+  }
+]);
+</script>
+</body>
+</html>

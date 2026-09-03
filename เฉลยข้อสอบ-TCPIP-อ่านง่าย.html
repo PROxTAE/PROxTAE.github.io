@@ -88,7 +88,11 @@ td:first-child{font-weight:600;white-space:nowrap}
 /* mapping table */
 .map td:first-child{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:13.5px}
 
-.back{display:inline-block;margin-top:6px;font-size:13.5px;color:var(--accent);text-decoration:none}
+.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;font-size:14px;flex-wrap:wrap;gap:10px}
+.top-bar a{color:var(--accent);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:8px;transition:all .15s}
+.top-bar a:hover{border-color:var(--accent);background:var(--accent-soft)}
+.top-bar a.suite{background:var(--accent);color:#fff;border-color:var(--accent)}
+.top-bar a.suite:hover{opacity:.9}
 footer{color:var(--muted);font-size:14px;text-align:center;margin-top:40px}
 
 @media(max-width:520px){
@@ -101,6 +105,11 @@ footer{color:var(--muted);font-size:14px;text-align:center;margin-top:40px}
 </head>
 <body>
 <div class="wrap" id="top">
+
+<div class="top-bar">
+  <a href="index.html">← กลับหน้าหลัก Study Hub</a>
+  <a href="tcp-exam-prep/index.html" class="suite">📖 คู่มือติว TCP/IP 13 บท (ใหม่) ↗</a>
+</div>
 
 <div class="hero">
   <div class="kicker">TCP/IP Protocol Suite · Forouzan บท 1–16</div>

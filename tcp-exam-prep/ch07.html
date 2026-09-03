@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 7 · โพรโทคอล IPv4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 7 · Network Layer</div>
+          <h1>โพรโทคอล IPv4</h1>
+          <div class="chead__en">Internet Protocol Version 4</div>
+          <p class="chead__lede">บทนี้คือการผ่าเฮดเดอร์ IP ออกดูทีละฟิลด์ ข้อสอบมักถามสามแบบ —
+             <em>ฟิลด์นี้มีไว้ทำอะไร</em>, <em>ให้ค่า hex มาแล้วถอดออกมาเป็นอะไร</em>, และ
+             <em>ให้ datagram กับ MTU มาแล้วแบ่ง fragment อย่างไร</em></p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>บอกความหมายและขนาดของทุกฟิลด์ในเฮดเดอร์ IPv4</li>
+              <li>คำนวณ HLEN, total length, จำนวนไบต์ของ option และของ data ได้</li>
+              <li>แบ่ง fragment และคำนวณ offset กับ flag M ได้</li>
+              <li>อธิบาย option ทั้ง 6 ชนิด และบอกได้ว่าอันไหนถูกคัดลอกไปทุก fragment</li>
+              <li>คำนวณ checksum ทั้งฝั่งส่งและฝั่งรับได้</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s72"><span class="tag">7-2</span> รูปแบบ Datagram</h2>
+          <div class="sec__rule"></div>
+
+          <p>แพ็กเก็ตของ Network Layer เรียกว่า <strong>datagram</strong> เป็นแพ็กเก็ตความยาวไม่คงที่ ประกอบด้วยสองส่วน:
+             <strong>header</strong> ยาว <strong>20 ถึง 60 ไบต์</strong> และ <strong>data</strong>
+             โดยธรรมเนียมของ TCP/IP จะวาดเฮดเดอร์เป็นแถว ๆ ละ 4 ไบต์ (32 บิต)</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 330" width="700" role="img" aria-label="รูปแบบเฮดเดอร์ IPv4 32 บิตต่อแถว">
+                <!-- bit ruler -->
+                <text class="mnsm" x="30" y="20">0</text>
+                <text class="mnsm" x="180" y="20">8</text>
+                <text class="mnsm" x="340" y="20">16</text>
+                <text class="mnsm" x="500" y="20">24</text>
+                <text class="mnsm" x="650" y="20">31</text>
+                <line x1="30" y1="26" x2="670" y2="26" class="st-rule"/>
+
+                <!-- row 1 -->
+                <rect x="30" y="32" width="80" height="38" class="f-accw st-acc"/>
+                <text class="mnsm" x="70" y="50" text-anchor="middle" fill="var(--accent-deep)">Version</text>
+                <text class="mnsm" x="70" y="64" text-anchor="middle">4 บิต</text>
+                <rect x="110" y="32" width="80" height="38" class="f-accw st-acc"/>
+                <text class="mnsm" x="150" y="50" text-anchor="middle" fill="var(--accent-deep)">HLEN</text>
+                <text class="mnsm" x="150" y="64" text-anchor="middle">4 บิต</text>
+                <rect x="190" y="32" width="160" height="38" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="270" y="50" text-anchor="middle">Service type / DiffServ</text>
+                <text class="mnsm" x="270" y="64" text-anchor="middle">8 บิต</text>
+                <rect x="350" y="32" width="320" height="38" class="f-sigw st-sig"/>
+                <text class="mnsm" x="510" y="50" text-anchor="middle" fill="var(--signal)">Total length</text>
+                <text class="mnsm" x="510" y="64" text-anchor="middle">16 บิต (header + data)</text>
+
+                <!-- row 2 -->
+                <rect x="30" y="70" width="320" height="38" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="190" y="88" text-anchor="middle">Identification</text>
+                <text class="mnsm" x="190" y="102" text-anchor="middle">16 บิต</text>
+                <rect x="350" y="70" width="60" height="38" class="f-sigw st-sig"/>
+                <text class="mnsm" x="380" y="88" text-anchor="middle" fill="var(--signal)">Flags</text>
+                <text class="mnsm" x="380" y="102" text-anchor="middle">3</text>
+                <rect x="410" y="70" width="260" height="38" class="f-sigw st-sig"/>
+                <text class="mnsm" x="540" y="88" text-anchor="middle" fill="var(--signal)">Fragmentation offset</text>
+                <text class="mnsm" x="540" y="102" text-anchor="middle">13 บิต</text>
+
+                <!-- row 3 -->
+                <rect x="30" y="108" width="160" height="38" class="f-accw st-acc"/>
+                <text class="mnsm" x="110" y="126" text-anchor="middle" fill="var(--accent-deep)">Time to live</text>
+                <text class="mnsm" x="110" y="140" text-anchor="middle">8 บิต</text>
+                <rect x="190" y="108" width="160" height="38" class="f-accw st-acc"/>
+                <text class="mnsm" x="270" y="126" text-anchor="middle" fill="var(--accent-deep)">Protocol</text>
+                <text class="mnsm" x="270" y="140" text-anchor="middle">8 บิต</text>
+                <rect x="350" y="108" width="320" height="38" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="126" text-anchor="middle">Header checksum</text>
+                <text class="mnsm" x="510" y="140" text-anchor="middle">16 บิต</text>
+
+                <!-- row 4/5 -->
+                <rect x="30" y="146" width="640" height="34" class="f-surf st-ink"/>
+                <text class="mnsm" x="350" y="167" text-anchor="middle" font-weight="600">Source IP address (32 บิต)</text>
+                <rect x="30" y="180" width="640" height="34" class="f-surf st-ink"/>
+                <text class="mnsm" x="350" y="201" text-anchor="middle" font-weight="600">Destination IP address (32 บิต)</text>
+
+                <!-- options -->
+                <rect x="30" y="214" width="640" height="34" class="f-surf2 st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="235" text-anchor="middle">Option + Padding (0 – 40 ไบต์ · ไม่บังคับ)</text>
+
+                <!-- payload -->
+                <rect x="30" y="256" width="640" height="40" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="350" y="280" text-anchor="middle" fill="var(--ink-faint)">Data (payload) — ส่วนนี้ไม่ถูกครอบด้วย checksum</text>
+
+                <line x1="14" y1="32" x2="14" y2="248" class="st-acc" stroke-width="2"/>
+                <text class="mnsm" x="6" y="146" text-anchor="middle" transform="rotate(-90 6 146)" fill="var(--accent)">Header 20–60 ไบต์</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 7.2</b>เฮดเดอร์ 20 ไบต์แรกเป็นส่วนคงที่ · อีก 0–40 ไบต์เป็น option</div>
+          </div>
+
+          <h3 id="fields">คำอธิบายทีละฟิลด์</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ฟิลด์</th><th class="num">ขนาด</th><th>หน้าที่ / จุดที่ต้องจำ</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Version</strong></td><td class="num">4 บิต</td>
+                    <td>เลขเวอร์ชัน = 4 สำหรับ IPv4 (0100₂) ถ้าไม่ใช่ 4 เครื่องจะทิ้งแพ็กเก็ตทันที</td></tr>
+                <tr><td><strong>HLEN</strong></td><td class="num">4 บิต</td>
+                    <td>ความยาวเฮดเดอร์ นับเป็น <strong>หน่วยละ 4 ไบต์</strong> →
+                        ค่าจริง = HLEN × 4<br>ต่ำสุด 5 (20 ไบต์) สูงสุด 15 (60 ไบต์)</td></tr>
+                <tr><td><strong>Service type</strong></td><td class="num">8 บิต</td>
+                    <td>ตีความได้ 2 แบบ<br>
+                        • <em>เดิม</em>: precedence 3 บิต + TOS 4 บิต + unused 1 บิต<br>
+                        • <em>DiffServ</em>: DSCP 6 บิต + ECN 2 บิต</td></tr>
+                <tr><td><strong>Total length</strong></td><td class="num">16 บิต</td>
+                    <td>ความยาว <strong>ทั้ง datagram (header + data)</strong> หน่วยเป็นไบต์ สูงสุด 65,535<br>
+                        <strong>ความยาวของ data = total length − (HLEN × 4)</strong></td></tr>
+                <tr><td><strong>Identification</strong></td><td class="num">16 บิต</td>
+                    <td>เลขประจำ datagram ต้นฉบับ — fragment ทุกชิ้นของ datagram เดียวกันใช้ค่านี้เหมือนกัน
+                        เพื่อให้ปลายทางประกอบกลับถูก</td></tr>
+                <tr><td><strong>Flags</strong></td><td class="num">3 บิต</td>
+                    <td>บิต 0 = สงวน (ต้องเป็น 0)<br>
+                        บิต 1 = <strong>D (Do not fragment)</strong> — ถ้า 1 ห้ามหั่น ถ้าใหญ่เกิน MTU ให้ทิ้งแล้วส่ง ICMP กลับ<br>
+                        บิต 2 = <strong>M (More fragments)</strong> — 1 = ยังมีชิ้นถัดไป, 0 = เป็นชิ้นสุดท้าย</td></tr>
+                <tr><td><strong>Fragmentation offset</strong></td><td class="num">13 บิต</td>
+                    <td>ตำแหน่งของข้อมูลชิ้นนี้ใน datagram เดิม นับเป็น <strong>หน่วยละ 8 ไบต์</strong><br>
+                        เลขไบต์แรก = offset × 8</td></tr>
+                <tr><td><strong>Time to live</strong></td><td class="num">8 บิต</td>
+                    <td>จำนวนฮอปสูงสุด เราเตอร์ลด 1 ทุกตัว เมื่อเป็น 0 ให้ทิ้งแล้วส่ง ICMP time-exceeded
+                        — ป้องกันแพ็กเก็ตวนไม่รู้จบ</td></tr>
+                <tr><td><strong>Protocol</strong></td><td class="num">8 บิต</td>
+                    <td>บอกว่าข้อมูลข้างในเป็นของโพรโทคอลชั้นบนตัวไหน (ทำ demultiplexing)</td></tr>
+                <tr><td><strong>Header checksum</strong></td><td class="num">16 บิต</td>
+                    <td>ครอบเฉพาะเฮดเดอร์ ต้องคำนวณใหม่ทุกฮอปเพราะ TTL เปลี่ยน</td></tr>
+                <tr><td><strong>Source / Destination</strong></td><td class="num">32 บิต ×2</td>
+                    <td>ที่อยู่ IP ต้นทางและปลายทาง เราเตอร์ธรรมดา <strong>ไม่แก้ไข</strong> สองฟิลด์นี้</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="protonum">หมายเลข Protocol ที่ต้องจำ</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">ค่า</th><th>โพรโทคอล</th><th class="num">ค่า</th><th>โพรโทคอล</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1</td><td>ICMP</td><td class="num">17</td><td>UDP</td></tr>
+                <tr><td class="num">2</td><td>IGMP</td><td class="num">89</td><td>OSPF</td></tr>
+                <tr><td class="num">6</td><td>TCP</td><td class="num">132</td><td>SCTP</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- ============ LAB 1 : header decoder ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">ถอดรหัสเฮดเดอร์ IPv4 จากค่าฐานสิบหก</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field" style="flex:1;min-width:280px"><label for="hdrHex">ค่า hex (เว้นวรรคหรือไม่ก็ได้)</label>
+                  <input type="text" id="hdrHex" value="45 00 00 54 00 03 58 50 20 06 00 00 7C 4E 03 02 B4 0E 0F 02" style="width:100%"></div>
+                <button class="btn" id="hdrEx1" type="button">Ex 7.4</button>
+                <button class="btn" id="hdrEx2" type="button">มี option</button>
+              </div>
+              <div class="out" id="hdrOut"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.1</span> ทำไมผู้รับจึงทิ้งแพ็กเก็ตนี้</div>
+            <div class="calc__body">
+              <p>8 บิตแรกคือ <span class="mono">0100 0010</span></p>
+              <ol class="steps">
+                <li>4 บิตซ้าย = <span class="mono">0100</span> = 4 → version ถูกต้อง ✓</li>
+                <li>4 บิตขวา = <span class="mono">0010</span> = 2 → HLEN = 2
+                  <div class="eq">ความยาวเฮดเดอร์ = 2 × 4 = <span class="hi">8 ไบต์</span>
+แต่เฮดเดอร์ขั้นต่ำต้อง <span class="ok">20 ไบต์</span>  (HLEN ต่ำสุด = 5)</div>
+                </li>
+                <li>ค่าเป็นไปไม่ได้ → แพ็กเก็ตถูกทำให้เสียหายระหว่างส่ง → ผู้รับทิ้งทิ้ง</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.2 · 7.3</span> คำนวณขนาด option และ data</div>
+            <div class="calc__body">
+              <p><strong>7.2</strong> HLEN = 1000₂ แสดงว่ามี option กี่ไบต์</p>
+              <div class="eq">HLEN = 1000₂ = 8
+ความยาวเฮดเดอร์ทั้งหมด = 8 × 4 = <span class="hi">32 ไบต์</span>
+20 ไบต์แรก = base header
+option      = 32 − 20 = <span class="ok">12 ไบต์</span></div>
+              <p><strong>7.3</strong> HLEN = 5₁₆ และ total length = 0028₁₆ ข้อมูลมีกี่ไบต์</p>
+              <div class="eq">HLEN = 5   → header = 5 × 4 = <span class="hi">20 ไบต์</span> (ไม่มี option)
+total length = 0028₁₆ = 2×16 + 8 = <span class="hi">40 ไบต์</span>
+data = 40 − 20 = <span class="ok">20 ไบต์</span></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.4</span> อ่าน TTL และ protocol จาก hex dump</div>
+            <div class="calc__body">
+              <p>ค่าที่ให้มา (บางส่วน): <span class="mono">45 00 00 28 00 01 00 00 <b style="color:var(--signal)">01</b> <b style="color:var(--signal)">02</b> …</span></p>
+              <ol class="steps">
+                <li>TTL อยู่ที่ <strong>ไบต์ที่ 9</strong> (ข้าม 8 ไบต์แรก = 16 หลัก hex)
+                  <div class="eq">ไบต์ที่ 9 = <span class="hi">01</span>  →  TTL = 1  →  แพ็กเก็ตเดินได้อีก <span class="ok">1 ฮอปเท่านั้น</span></div>
+                </li>
+                <li>Protocol อยู่ที่ <strong>ไบต์ถัดไป (ไบต์ที่ 10)</strong>
+                  <div class="eq">ไบต์ที่ 10 = <span class="hi">02</span>  →  protocol 2 = <span class="ok">IGMP</span></div>
+                </li>
+              </ol>
+              <div class="note note--exam" style="margin-bottom:0">
+                <span class="note__k">เทคนิคจำตำแหน่งไบต์</span>
+                <p>ไบต์ 1–2 version+HLEN+service · 3–4 total length · 5–6 identification · 7–8 flags+offset ·
+                   <strong>9 TTL · 10 protocol</strong> · 11–12 checksum · 13–16 source · 17–20 destination</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s73"><span class="tag">7-3</span> Fragmentation — หั่นให้พอดี MTU</h2>
+          <div class="sec__rule"></div>
+
+          <p>datagram หนึ่งก้อนอาจเดินผ่านเครือข่ายหลายชนิดที่มี <strong>MTU</strong>
+             (Maximum Transfer Unit — ขนาดข้อมูลสูงสุดที่หนึ่ง frame ห่อได้) ไม่เท่ากัน
+             เมื่อ datagram ใหญ่กว่า MTU ของเครือข่ายถัดไป เราเตอร์ต้องหั่นมันออกเป็นชิ้น ๆ</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>เครือข่าย</th><th class="num">MTU (ไบต์)</th></tr></thead>
+              <tbody>
+                <tr><td>Hyperchannel</td><td class="num">65,535</td></tr>
+                <tr><td>Token Ring (16 Mbps)</td><td class="num">17,914</td></tr>
+                <tr><td>Token Ring (4 Mbps)</td><td class="num">4,464</td></tr>
+                <tr><td>FDDI</td><td class="num">4,352</td></tr>
+                <tr><td><strong>Ethernet</strong></td><td class="num"><strong>1,500</strong></td></tr>
+                <tr><td>X.25</td><td class="num">576</td></tr>
+                <tr><td>PPP</td><td class="num">296</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note (สำคัญมาก)</span>
+            <p><strong>เฉพาะส่วน data เท่านั้นที่ถูกหั่น</strong> — เฮดเดอร์ไม่ถูกหั่น แต่ถูก <strong>คัดลอก</strong> ไปติดกับทุกชิ้น
+               (โดยแก้ค่าฟิลด์ length, flags, offset และ checksum ให้ตรงกับชิ้นนั้น)</p>
+          </div>
+
+          <h3 id="fragrules">กฎที่ต้องจำเพื่อทำโจทย์</h3>
+          <ol>
+            <li><strong>Identification</strong> — เหมือนกันทุกชิ้น (คัดลอกจาก datagram เดิม)</li>
+            <li><strong>Offset</strong> = เลขไบต์แรกของชิ้นนั้น ÷ 8 →
+                ดังนั้น <strong>ขนาด data ของทุกชิ้น (ยกเว้นชิ้นสุดท้าย) ต้องหารด้วย 8 ลงตัว</strong></li>
+            <li><strong>M = 1</strong> ทุกชิ้น ยกเว้นชิ้นสุดท้ายที่ M = 0</li>
+            <li><strong>Total length</strong> ของแต่ละชิ้น = ขนาด data ของชิ้นนั้น + ขนาดเฮดเดอร์</li>
+            <li>ชิ้นที่ถูกหั่นแล้ว <strong>ยังถูกหั่นซ้ำได้อีก</strong> ถ้าเจอเครือข่ายที่ MTU เล็กกว่า</li>
+          </ol>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Figure 7.9</span> ตัวอย่างเต็มจากหนังสือ — datagram 4,020 ไบต์</div>
+            <div class="calc__body">
+              <p>datagram เดิม: ID = 14,567 · total length = 4,020 · offset = 0 · M = 0<br>
+                 เฮดเดอร์ 20 ไบต์ → data = 4,020 − 20 = <strong>4,000 ไบต์</strong> (เลขไบต์ 0000 ถึง 3999)</p>
+              <p>ถูกหั่นเป็น 3 ชิ้น โดยสองชิ้นแรกมี data 1,400 ไบต์</p>
+              <div class="eq">ชิ้นที่ 1 : bytes 0000–1399   len = 1400 + 20 = <span class="hi">1420</span>   M = <span class="hi">1</span>   offset = 0000 ÷ 8 = <span class="ok">0</span>
+ชิ้นที่ 2 : bytes 1400–2799   len = 1400 + 20 = <span class="hi">1420</span>   M = <span class="hi">1</span>   offset = 1400 ÷ 8 = <span class="ok">175</span>
+ชิ้นที่ 3 : bytes 2800–3999   len = 1200 + 20 = <span class="hi">1220</span>   M = <span class="hi">0</span>   offset = 2800 ÷ 8 = <span class="ok">350</span>
+
+ID ของทั้งสามชิ้น = 14567 (เหมือนกันหมด)</div>
+              <p style="margin-top:14px"><strong>ชิ้นที่ 2 ถูกหั่นซ้ำ</strong> เมื่อเจอเครือข่ายที่ MTU เล็กลง</p>
+              <div class="eq">ชิ้น 2.1 : bytes 1400–2199   len =  800 + 20 = <span class="hi">820</span>   M = 1   offset = 1400 ÷ 8 = <span class="ok">175</span>
+ชิ้น 2.2 : bytes 2200–2799   len =  600 + 20 = <span class="hi">620</span>   M = 1   offset = 2200 ÷ 8 = <span class="ok">275</span></div>
+              <div class="ans"><b>สังเกต:</b> offset ยังคงอ้างอิงกับ <strong>datagram ต้นฉบับ</strong> เสมอ ไม่ใช่กับชิ้นที่ถูกหั่นมา —
+                นี่คือสิ่งที่ทำให้ปลายทางประกอบกลับได้แม้ fragment จะถูกหั่นซ้อนหลายชั้น</div>
+            </div>
+          </div>
+
+          <!-- ============ LAB 2 : fragmentation ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">ตัวคำนวณ Fragmentation — ปรับ MTU แล้วดูผล</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="fgTotal">Total length (ไบต์)</label>
+                  <input type="number" id="fgTotal" value="4020" min="21" max="65535" style="width:120px"></div>
+                <div class="field"><label for="fgHdr">ขนาด header (ไบต์)</label>
+                  <input type="number" id="fgHdr" value="20" min="20" max="60" step="4" style="width:120px"></div>
+                <div class="field"><label for="fgMtu">MTU ของเครือข่ายถัดไป</label>
+                  <input type="number" id="fgMtu" value="1420" min="68" max="65535" style="width:150px"></div>
+                <div class="field"><label for="fgId">Identification</label>
+                  <input type="number" id="fgId" value="14567" min="0" max="65535" style="width:120px"></div>
+              </div>
+              <div id="fgOut"></div>
+              <div class="lab__hint">ลองตั้ง MTU = 1500 (Ethernet) หรือ 576 (X.25) แล้วดูว่าจำนวนชิ้นและค่า offset เปลี่ยนอย่างไร</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.5 – 7.9</span> โจทย์อ่านค่า flag และ offset</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><strong>M = 0</strong> — เป็นชิ้นแรก กลาง หรือสุดท้าย?<br>
+                    → เป็น <strong>ชิ้นสุดท้าย</strong> แต่ <strong>บอกไม่ได้</strong>ว่า datagram เดิมถูกหั่นหรือเปล่า
+                    เพราะแพ็กเก็ตที่ไม่เคยถูกหั่นเลยก็ถือเป็น “ชิ้นสุดท้าย” เช่นกัน</li>
+                <li><strong>M = 1</strong> — เป็นชิ้นไหน?<br>
+                    → ยังมีชิ้นถัดไปแน่นอน จึงเป็นชิ้นแรกหรือชิ้นกลาง แต่ <strong>ไม่ใช่ชิ้นสุดท้าย</strong>
+                    ต้องดู offset เพิ่มจึงจะแยกออก</li>
+                <li><strong>M = 1 และ offset = 0</strong> — เป็นชิ้นไหน?<br>
+                    → offset = 0 แปลว่าเริ่มที่ไบต์ 0 ของ datagram เดิม จึงเป็น <strong>ชิ้นแรก</strong></li>
+                <li><strong>offset = 100</strong> — ไบต์แรกคือหมายเลขอะไร?
+                  <div class="eq">เลขไบต์แรก = offset × 8 = 100 × 8 = <span class="ok">800</span>
+เลขไบต์สุดท้าย: <span class="dim">ยังบอกไม่ได้ ต้องรู้ความยาวข้อมูลก่อน</span></div>
+                </li>
+                <li><strong>offset = 100, HLEN = 5, total length = 100</strong> — ไบต์แรกและไบต์สุดท้าย?
+                  <div class="eq">ไบต์แรก   = 100 × 8 = <span class="hi">800</span>
+header    = 5 × 4  = 20 ไบต์
+data      = 100 − 20 = <span class="hi">80 ไบต์</span>
+ไบต์สุดท้าย = 800 + 80 − 1 = <span class="ok">879</span></div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s74"><span class="tag">7-4</span> Options</h2>
+          <div class="sec__rule"></div>
+
+          <p>option ไม่บังคับ ใช้สำหรับทดสอบและตรวจสอบเครือข่าย ยาวได้สูงสุด <strong>40 ไบต์</strong>
+             แม้ option จะไม่บังคับ แต่ <strong>ซอฟต์แวร์ IP ทุกตัวต้องรองรับการประมวลผล option ได้</strong></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 190" width="700" role="img" aria-label="รูปแบบไบต์ Type ของ option">
+                <rect x="20" y="26" width="150" height="34" class="f-accw st-acc"/>
+                <text class="mnsm" x="95" y="47" text-anchor="middle" fill="var(--accent-deep)">Type (8 บิต)</text>
+                <rect x="170" y="26" width="150" height="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="245" y="47" text-anchor="middle">Length (8 บิต)</text>
+                <rect x="320" y="26" width="330" height="34" class="f-surf2 st-rule" stroke-dasharray="3 3"/>
+                <text class="mnsm" x="485" y="47" text-anchor="middle">Value (ความยาวไม่คงที่)</text>
+
+                <path d="M60 60 L60 84 M130 60 L130 84" class="st-acc" stroke-dasharray="3 3"/>
+                <rect x="20" y="86" width="70" height="30" class="f-sigw st-sig"/>
+                <text class="mnsm" x="55" y="105" text-anchor="middle" fill="var(--signal)">Copy (1)</text>
+                <rect x="90" y="86" width="90" height="30" class="f-accw st-acc"/>
+                <text class="mnsm" x="135" y="105" text-anchor="middle" fill="var(--accent-deep)">Class (2)</text>
+                <rect x="180" y="86" width="140" height="30" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="250" y="105" text-anchor="middle">Number (5)</text>
+
+                <text class="mnsm" x="20" y="140" fill="var(--signal)">Copy: 0 = คัดลอกเฉพาะ fragment แรก · 1 = คัดลอกไปทุก fragment</text>
+                <text class="mnsm" x="20" y="158" fill="var(--accent-deep)">Class: 00 = datagram control · 10 = debugging and management · 01, 11 = สงวน</text>
+                <text class="mnsm" x="20" y="176">Number: หมายเลขประจำชนิดของ option</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 7.10</b>ไบต์ Type แบ่งเป็น 3 ส่วน — ข้อสอบมักถามว่า option ไหนถูกคัดลอกไปทุก fragment (ดูบิตซ้ายสุด)</div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Option</th><th class="num">Type (ฐานสอง)</th><th class="num">ค่าฐานสิบ</th><th class="num">Copy</th><th class="num">Class</th><th>ทำอะไร</th></tr></thead>
+              <tbody>
+                <tr><td>End of option</td><td class="num">00000000</td><td class="num">0</td><td class="num">0 ไม่คัดลอก</td><td class="num">00 control</td>
+                    <td>ปิดท้ายส่วน option ใช้ได้ <strong>ครั้งเดียว</strong> เป็นตัวสุดท้าย</td></tr>
+                <tr><td>No operation</td><td class="num">00000001</td><td class="num">1</td><td class="num">0 ไม่คัดลอก</td><td class="num">00 control</td>
+                    <td>ไบต์เติมช่องว่าง (filler) เพื่อจัดขอบให้ตรงหน่วย 4 ไบต์ ใช้ได้หลายครั้ง</td></tr>
+                <tr><td>Record route</td><td class="num">00000111</td><td class="num">7</td><td class="num">0 ไม่คัดลอก</td><td class="num">00 control</td>
+                    <td>ให้เราเตอร์แต่ละตัวจดที่อยู่ของตัวเองลงไป (สูงสุด 9 ที่อยู่) — ใช้ตามรอยเส้นทาง</td></tr>
+                <tr><td>Strict source route</td><td class="num">10001001</td><td class="num">137</td><td class="num"><strong>1 คัดลอก</strong></td><td class="num">00 control</td>
+                    <td>บังคับให้ผ่านเราเตอร์ที่ระบุ <strong>ทั้งหมด ตามลำดับ ห้ามผ่านตัวอื่น</strong></td></tr>
+                <tr><td>Loose source route</td><td class="num">10000011</td><td class="num">131</td><td class="num"><strong>1 คัดลอก</strong></td><td class="num">00 control</td>
+                    <td>บังคับให้ผ่านเราเตอร์ที่ระบุ แต่ <strong>ผ่านตัวอื่นเพิ่มได้</strong></td></tr>
+                <tr><td>Timestamp</td><td class="num">01000100</td><td class="num">68</td><td class="num">0 ไม่คัดลอก</td><td class="num"><strong>10 debugging</strong></td>
+                    <td>ให้เราเตอร์จดเวลาที่แพ็กเก็ตผ่าน ใช้วัดหน่วงเวลาระหว่างทาง</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.10 · 7.11</span> อ่านค่า type แล้วตอบทันที</div>
+            <div class="calc__body">
+              <p><strong>7.10 option ไหนต้องถูกคัดลอกไปทุก fragment?</strong> — ดู <strong>บิตซ้ายสุด</strong></p>
+              <div class="eq">No operation      <span class="dim">0</span>0000001  →  ไม่คัดลอก
+End of option     <span class="dim">0</span>0000000  →  ไม่คัดลอก
+Record route      <span class="dim">0</span>0000111  →  ไม่คัดลอก
+Strict source rt  <span class="hi">1</span>0001001  →  <span class="ok">คัดลอก</span>
+Loose source rt   <span class="hi">1</span>0000011  →  <span class="ok">คัดลอก</span>
+Timestamp         <span class="dim">0</span>1000100  →  ไม่คัดลอก</div>
+              <p style="margin-top:8px"><strong>เหตุผลเชิงตรรกะ:</strong> source route เป็นคำสั่งเรื่อง “ต้องเดินทางไปทางไหน”
+                 ทุกชิ้นจึงต้องรู้เส้นทางเหมือนกัน ส่วน record route กับ timestamp เป็นการ “เก็บข้อมูล”
+                 ถ้าคัดลอกไปทุกชิ้นจะได้ข้อมูลซ้ำซ้อนไร้ประโยชน์</p>
+
+              <p style="margin-top:16px"><strong>7.11 option ไหนเป็น datagram control และอันไหนเป็น debugging?</strong> — ดู <strong>บิตที่ 2 และ 3</strong></p>
+              <div class="eq">No operation      0<span class="dim">00</span>00001  →  class 00 = datagram control
+End of option     0<span class="dim">00</span>00000  →  class 00 = datagram control
+Record route      0<span class="dim">00</span>00111  →  class 00 = datagram control
+Strict source rt  1<span class="dim">00</span>01001  →  class 00 = datagram control
+Loose source rt   1<span class="dim">00</span>00011  →  class 00 = datagram control
+Timestamp         0<span class="hi">10</span>00100  →  class 10 = <span class="ok">debugging and management</span></div>
+              <div class="ans"><b>สรุป:</b> มีเพียง <strong>timestamp</strong> ตัวเดียวที่เป็น debugging and management ที่เหลือเป็น datagram control ทั้งหมด</div>
+            </div>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="การทำงานของ record route option">
+                <defs><marker id="a7a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <text class="lbl" x="20" y="18" font-weight="600">Record route — แต่ละเราเตอร์เติมที่อยู่ของตัวเองลงไป</text>
+                <circle cx="50" cy="150" r="18" class="f-accw st-acc"/><text class="mnsm" x="50" y="154" text-anchor="middle">S</text>
+                <text class="mnsm" x="50" y="184" text-anchor="middle" fill="var(--ink-faint)">67.34.30.6</text>
+                <rect x="180" y="132" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="203" y="154" text-anchor="middle">R1</text>
+                <rect x="340" y="132" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="363" y="154" text-anchor="middle">R2</text>
+                <rect x="500" y="132" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="523" y="154" text-anchor="middle">R3</text>
+                <circle cx="650" cy="150" r="18" class="f-accw st-acc"/><text class="mnsm" x="650" y="154" text-anchor="middle">D</text>
+                <path d="M68 150 L176 150 M226 150 L336 150 M386 150 L496 150 M546 150 L630 150" class="st-acc" marker-end="url(#a7a)"/>
+
+                <g>
+                  <rect x="76" y="34" width="96" height="80" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="86" y="50">7 15 <tspan fill="var(--signal)">4</tspan></text>
+                  <line x1="76" y1="56" x2="172" y2="56" class="st-rule"/>
+                  <text class="mnsm" x="86" y="72" fill="var(--ink-faint)">(ว่าง)</text>
+                  <text class="mnsm" x="86" y="88" fill="var(--ink-faint)">(ว่าง)</text>
+                  <text class="mnsm" x="86" y="104" fill="var(--ink-faint)">(ว่าง)</text>
+                </g>
+                <g>
+                  <rect x="236" y="34" width="96" height="80" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="246" y="50">7 15 <tspan fill="var(--signal)">8</tspan></text>
+                  <line x1="236" y1="56" x2="332" y2="56" class="st-rule"/>
+                  <text class="mnsm" x="246" y="72" fill="var(--accent-deep)">140.10.6.3</text>
+                  <text class="mnsm" x="246" y="88" fill="var(--ink-faint)">(ว่าง)</text>
+                  <text class="mnsm" x="246" y="104" fill="var(--ink-faint)">(ว่าง)</text>
+                </g>
+                <g>
+                  <rect x="396" y="34" width="96" height="80" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="406" y="50">7 15 <tspan fill="var(--signal)">12</tspan></text>
+                  <line x1="396" y1="56" x2="492" y2="56" class="st-rule"/>
+                  <text class="mnsm" x="406" y="72" fill="var(--accent-deep)">140.10.6.3</text>
+                  <text class="mnsm" x="406" y="88" fill="var(--accent-deep)">200.14.7.9</text>
+                  <text class="mnsm" x="406" y="104" fill="var(--ink-faint)">(ว่าง)</text>
+                </g>
+                <g>
+                  <rect x="556" y="34" width="106" height="80" rx="3" class="f-accw st-acc"/>
+                  <text class="mnsm" x="566" y="50">7 15 <tspan fill="var(--signal)">16</tspan></text>
+                  <line x1="556" y1="56" x2="662" y2="56" class="st-acc"/>
+                  <text class="mnsm" x="566" y="72" fill="var(--accent-deep)">140.10.6.3</text>
+                  <text class="mnsm" x="566" y="88" fill="var(--accent-deep)">200.14.7.9</text>
+                  <text class="mnsm" x="566" y="104" fill="var(--accent-deep)">138.6.22.26</text>
+                </g>
+                <text class="sm" x="350" y="204" text-anchor="middle" fill="var(--signal)">ตัวเลขที่สาม = pointer ชี้ตำแหน่งว่างถัดไป เพิ่มทีละ 4 (ขนาดของ IP address)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 7.15</b>Record route: ต้นทางจองที่ว่างไว้ล่วงหน้า เราเตอร์เติมลงไปตามลำดับ · <span class="term">ping -R</span> ใช้ option นี้</div>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">แยกให้ออก: Strict vs Loose source route</span>
+            <p><strong>Strict</strong> — “ต้องผ่านเฉพาะเราเตอร์เหล่านี้ ตามลำดับนี้ ห้ามผ่านตัวอื่น”
+               ถ้าเส้นทางจริงไม่ตรงตามที่ระบุ แพ็กเก็ตจะถูกทิ้งและส่ง error กลับ<br>
+               <strong>Loose</strong> — “ต้องผ่านเราเตอร์เหล่านี้ตามลำดับ แต่จะแวะตัวอื่นระหว่างทางก็ได้”<br>
+               คำสั่ง traceroute: <span class="term">-G</span> = strict, <span class="term">-g</span> = loose</p>
+          </div>
+
+          <p>สังเกตในรูป Strict source route: เมื่อแพ็กเก็ตเดินทาง <strong>destination address จะถูกสลับไปมา</strong>
+             กับที่อยู่ในรายการ — เราเตอร์ตัวปัจจุบันจะเอาที่อยู่ถัดไปในรายการมาเป็น destination
+             และเอาที่อยู่ของตัวเองไปใส่แทนในรายการ</p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s75"><span class="tag">7-5</span> Checksum</h2>
+          <div class="sec__rule"></div>
+
+          <p>วิธีตรวจจับความผิดพลาดที่ TCP/IP ใช้เป็นหลักคือ <strong>checksum</strong>
+             ซึ่งเป็นเลขคณิตแบบ <strong>one's complement 16 บิต</strong></p>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>Checksum ใน IP ครอบคลุมเฉพาะ <strong>header</strong> ไม่ครอบคลุม <strong>data</strong></p>
+          </div>
+
+          <h3 id="cksender">ขั้นตอนฝั่งผู้ส่ง</h3>
+          <ol>
+            <li>ตั้งค่าฟิลด์ checksum เป็น <strong>0 ทั้งหมด</strong></li>
+            <li>แบ่งเฮดเดอร์เป็นท่อนละ <strong>16 บิต</strong></li>
+            <li>บวกทุกท่อนแบบ one's complement (ถ้ามีตัวทดเกิน 16 บิต ให้ <strong>วนเอาตัวทดมาบวกกลับ</strong>)</li>
+            <li>ทำ <strong>complement (กลับบิต)</strong> ของผลรวม</li>
+            <li>ใส่ค่าที่ได้ลงในฟิลด์ checksum</li>
+          </ol>
+
+          <h3 id="ckreceiver">ขั้นตอนฝั่งผู้รับ</h3>
+          <ol>
+            <li>แบ่งเฮดเดอร์ที่ได้รับ (<strong>รวมฟิลด์ checksum ด้วย</strong>) เป็นท่อนละ 16 บิต</li>
+            <li>บวกทุกท่อนแบบเดียวกัน แล้ว complement</li>
+            <li>ถ้าผลลัพธ์เป็น <strong>0 ทั้ง 16 บิต</strong> → รับแพ็กเก็ต<br>
+                ถ้าไม่ใช่ 0 → ทิ้งแพ็กเก็ต</li>
+          </ol>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.17</span> คำนวณ checksum ที่ฝั่งผู้ส่ง (Figure 7.24)</div>
+            <div class="calc__body">
+              <p>เฮดเดอร์: version 4, HLEN 5, service 0, total length 28, ID 1, flags/offset 0,
+                 TTL 4, protocol 17, SA 10.12.14.5, DA 12.6.7.9</p>
+              <div class="eq">แบ่งเป็นท่อนละ 16 บิต (ช่อง checksum ตั้งเป็น 0 ก่อน)
+
+  4, 5, 0        →  0100 0101 0000 0000  =  <span class="hi">4500</span>₁₆
+  28             →  0000 0000 0001 1100  =  <span class="hi">001C</span>₁₆
+  1              →  0000 0000 0000 0001  =  <span class="hi">0001</span>₁₆
+  0, 0           →  0000 0000 0000 0000  =  <span class="hi">0000</span>₁₆
+  4, 17          →  0000 0100 0001 0001  =  <span class="hi">0411</span>₁₆
+  checksum = 0   →  0000 0000 0000 0000  =  <span class="hi">0000</span>₁₆
+  10.12          →  0000 1010 0000 1100  =  <span class="hi">0A0C</span>₁₆
+  14.5           →  0000 1110 0000 0101  =  <span class="hi">0E05</span>₁₆
+  12.6           →  0000 1100 0000 0110  =  <span class="hi">0C06</span>₁₆
+  7.9            →  0000 0111 0000 1001  =  <span class="hi">0709</span>₁₆
+  ─────────────────────────────────────────
+  ผลรวม                                  =  <span class="ok">744E</span>₁₆   (ไม่มีตัวทดล้น)
+  complement (กลับทุกบิต)                 =  <span class="ok">8BB1</span>₁₆</div>
+              <div class="ans"><b>checksum ที่ใส่ลงในเฮดเดอร์ = 0x8BB1</b></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 7.18</span> ตรวจสอบที่ฝั่งผู้รับ</div>
+            <div class="calc__body">
+              <div class="eq">ผลรวมของทุกท่อน (ไม่รวม checksum) =  744E₁₆
+บวกฟิลด์ checksum ที่ได้รับมา         +  8BB1₁₆
+────────────────────────────────────────────
+                                    =  <span class="hi">FFFF</span>₁₆
+complement (กลับทุกบิต)              =  <span class="ok">0000</span>₁₆</div>
+              <div class="ans"><b>ผลลัพธ์เป็น 0 ทั้ง 16 บิต → เฮดเดอร์ไม่มีข้อผิดพลาด → รับแพ็กเก็ต ✓</b></div>
+            </div>
+          </div>
+
+          <!-- ============ LAB 3 : checksum ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 03</span><span class="t">เครื่องคำนวณ Checksum แบบ one's complement</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field" style="flex:1;min-width:280px"><label for="ckHex">เฮดเดอร์ 20 ไบต์ (hex, ช่อง checksum เป็น 0000)</label>
+                  <input type="text" id="ckHex" value="45 00 00 1C 00 01 00 00 04 11 00 00 0A 0C 0E 05 0C 06 07 09" style="width:100%"></div>
+                <button class="btn btn--primary" id="ckFill" type="button">เติม checksum ที่คำนวณได้</button>
+                <button class="btn" id="ckRun" type="button">คำนวณใหม่</button>
+              </div>
+              <div class="out" id="ckOut"></div>
+              <div class="lab__hint">ลองเปลี่ยนไบต์ใดไบต์หนึ่ง (จำลองข้อมูลเสียหาย) แล้วดูว่าการตรวจสอบฝั่งรับล้มเหลวอย่างไร</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s76"><span class="tag">7-6</span> IP over ATM และความปลอดภัย</h2>
+          <div class="sec__rule"></div>
+
+          <h3 id="atm">IP บนเครือข่าย ATM</h3>
+          <p>เมื่อเครือข่ายข้างล่างไม่ใช่ LAN หรือ WAN แบบจุดต่อจุด แต่เป็น <strong>ATM ซึ่งเป็นเครือข่ายแบบสวิตช์</strong>
+             จะมีความต่างสำคัญคือ</p>
+          <ul>
+            <li>IP packet <strong>ไม่ได้ถูกห่อในเซลล์เดียว แต่ถูกแบ่งเป็นหลายเซลล์</strong> (cell ของ ATM ยาว 53 ไบต์)</li>
+            <li>ATM มีนิยามที่อยู่ทางกายภาพของตัวเอง จึงต้องมีโพรโทคอลผูก IP address เข้ากับที่อยู่นั้น เรียกว่า <strong>ATMARP</strong> (บทที่ 8)</li>
+            <li>ชั้น AAL ที่ IP ใช้คือ <strong>AAL5</strong></li>
+            <li>เราเตอร์ที่เป็นทางเข้าเรียก <strong>entering-point router</strong> ทางออกเรียก <strong>exiting-point router</strong></li>
+          </ul>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 170" width="700" role="img" aria-label="IP packet ถูกแบ่งเป็นเซลล์ ATM">
+                <defs><marker id="a7b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <rect x="20" y="30" width="130" height="30" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="85" y="50" text-anchor="middle" fill="var(--accent-deep)">IP Packet</text>
+                <rect x="20" y="70" width="130" height="46" rx="4" class="f-surf st-ink"/>
+                <text class="mnsm" x="85" y="90" text-anchor="middle">entering-point</text>
+                <text class="mnsm" x="85" y="106" text-anchor="middle">router</text>
+                <path d="M85 60 L85 66" class="st-acc"/>
+                <path d="M152 92 L200 92" class="st-acc" marker-end="url(#a7b)"/>
+
+                <rect x="206" y="30" width="290" height="110" rx="6" class="f-surf2 st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="351" y="48" text-anchor="middle" fill="var(--ink-faint)">ATM Network</text>
+                <g>
+                  <rect x="222" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <rect x="262" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <rect x="302" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <rect x="342" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <rect x="382" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <rect x="422" y="76" width="34" height="24" rx="2" class="f-sigw st-sig"/>
+                  <text class="mnsm" x="339" y="120" text-anchor="middle" fill="var(--signal)">เซลล์ละ 53 ไบต์ (5 header + 48 payload)</text>
+                </g>
+                <path d="M500 92 L546 92" class="st-acc" marker-end="url(#a7b)"/>
+                <rect x="552" y="70" width="130" height="46" rx="4" class="f-surf st-ink"/>
+                <text class="mnsm" x="617" y="90" text-anchor="middle">exiting-point</text>
+                <text class="mnsm" x="617" y="106" text-anchor="middle">router</text>
+                <rect x="552" y="30" width="130" height="30" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="617" y="50" text-anchor="middle" fill="var(--accent-deep)">IP Packet</text>
+                <path d="M617 66 L617 60" class="st-acc"/>
+                <text class="sm" x="350" y="162" text-anchor="middle">ATMARP ทำหน้าที่หาที่อยู่ทางกายภาพของ exiting-point router จาก IP address ของมัน</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 7.27</b>เข้า ATM = แตกเป็นเซลล์ · ออกจาก ATM = ประกอบกลับเป็น IP packet</div>
+          </div>
+
+          <h3 id="security">ความปลอดภัยของ IPv4</h3>
+          <p>IPv4 ถูกออกแบบในยุคที่ผู้ใช้อินเทอร์เน็ตยังไว้ใจกัน จึง <strong>ไม่มีความปลอดภัยใด ๆ ติดมาเลย</strong>
+             ปัญหาหลักสามข้อ</p>
+          <ul>
+            <li><strong>Packet sniffing</strong> — ผู้ไม่หวังดีดักอ่านแพ็กเก็ตได้ เพราะข้อมูลไม่ถูกเข้ารหัส (ละเมิด <em>confidentiality</em>)</li>
+            <li><strong>Packet modification</strong> — แก้ไขเนื้อหาระหว่างทางได้ (ละเมิด <em>integrity</em>)</li>
+            <li><strong>IP spoofing</strong> — ปลอมที่อยู่ต้นทางได้ เพราะไม่มีการยืนยันตัวตน (ละเมิด <em>authentication</em>)</li>
+          </ul>
+          <p>ทางแก้คือ <strong>IPSec</strong> ซึ่งเป็นชุดโพรโทคอลที่เพิ่มเข้ามาภายหลัง ให้บริการสี่อย่าง:
+             defining algorithms and keys, packet encryption, data integrity, และ origin authentication</p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ต้องหา</th><th>วิธี</th></tr></thead>
+              <tbody>
+                <tr><td>ความยาวเฮดเดอร์</td><td class="num">HLEN × 4  (5 ≤ HLEN ≤ 15 → 20–60 ไบต์)</td></tr>
+                <tr><td>ความยาว option</td><td class="num">(HLEN × 4) − 20</td></tr>
+                <tr><td>ความยาว data</td><td class="num">total length − (HLEN × 4)</td></tr>
+                <tr><td>เลขไบต์แรกของ fragment</td><td class="num">offset × 8</td></tr>
+                <tr><td>เลขไบต์สุดท้ายของ fragment</td><td class="num">offset × 8 + ความยาว data − 1</td></tr>
+                <tr><td>offset ของ fragment</td><td class="num">เลขไบต์แรก ÷ 8</td></tr>
+                <tr><td>ชิ้นสุดท้ายหรือไม่</td><td class="num">M = 0 คือชิ้นสุดท้าย · M = 1 คือยังมีต่อ</td></tr>
+                <tr><td>ชิ้นแรกหรือไม่</td><td class="num">offset = 0</td></tr>
+                <tr><td>option ที่คัดลอกทุก fragment</td><td class="num">strict + loose source route (บิตซ้ายสุดเป็น 1)</td></tr>
+                <tr><td>option ที่เป็น debugging</td><td class="num">timestamp เท่านั้น (class = 10)</td></tr>
+                <tr><td>TTL อยู่ไบต์ที่เท่าไร</td><td class="num">ไบต์ที่ 9 · protocol อยู่ไบต์ที่ 10</td></tr>
+                <tr><td>checksum ผ่านหรือไม่</td><td class="num">complement ของผลรวมทั้งหมด (รวม checksum) = 0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var PROTO = { 1: 'ICMP', 2: 'IGMP', 6: 'TCP', 17: 'UDP', 41: 'IPv6', 89: 'OSPF', 132: 'SCTP' };
+
+function hexBytes(s) {
+  var t = String(s).replace(/[^0-9a-fA-F]/g, '');
+  if (t.length % 2) t = t.slice(0, -1);
+  var out = [];
+  for (var i = 0; i < t.length; i += 2) out.push(parseInt(t.substr(i, 2), 16));
+  return out;
+}
+function hx(v, w) { return ('0000' + v.toString(16).toUpperCase()).slice(-(w || 2)); }
+
+/* ---------------- Lab 01 : header decoder ---------------- */
+(function () {
+  var inp = document.getElementById('hdrHex');
+  var out = document.getElementById('hdrOut');
+  function row(k, v, cls) {
+    return '<div class="row"><span class="k">' + k + '</span><span class="v ' + (cls || '') + '">' + v + '</span></div>';
+  }
+  function run() {
+    var b = hexBytes(inp.value);
+    if (b.length < 20) { out.innerHTML = '<span style="color:var(--err)">ต้องมีอย่างน้อย 20 ไบต์ (40 หลัก hex) — ตอนนี้มี ' + b.length + ' ไบต์</span>'; return; }
+    var ver = b[0] >> 4, hlen = b[0] & 15, hbytes = hlen * 4;
+    var svc = b[1];
+    var total = (b[2] << 8) | b[3];
+    var id = (b[4] << 8) | b[5];
+    var flags = b[6] >> 5;
+    var off = (((b[6] & 31) << 8) | b[7]);
+    var ttl = b[8], proto = b[9];
+    var ck = (b[10] << 8) | b[11];
+    var sa = b.slice(12, 16).join('.');
+    var da = b.slice(16, 20).join('.');
+    var optBytes = hbytes - 20;
+    var dataLen = total - hbytes;
+
+    out.innerHTML =
+      row('Version', ver + (ver === 4 ? '  ✓ IPv4' : '  ✗ ไม่ใช่ 4 — ถูกทิ้ง'), ver === 4 ? 'ok' : 'hi') +
+      row('HLEN', hlen + '  →  ความยาวเฮดเดอร์ = ' + hlen + ' × 4 = ' + hbytes + ' ไบต์' +
+          (hlen < 5 ? '  ✗ ต่ำกว่า 20 ไบต์ — ผิดพลาด' : ''), hlen < 5 ? 'hi' : '') +
+      row('Service type / DSCP', '0x' + hx(svc) + '  (' + H.bin8(svc) + ')') +
+      row('Total length', total + ' ไบต์  (0x' + hx(total, 4) + ')', 'hi') +
+      row('Identification', id + '  (0x' + hx(id, 4) + ')') +
+      row('Flags', H.bin8(flags).slice(-3) +
+          '  →  reserved=' + ((flags >> 2) & 1) +
+          ', D=' + ((flags >> 1) & 1) + (((flags >> 1) & 1) ? ' (ห้ามหั่น)' : '') +
+          ', M=' + (flags & 1) + ((flags & 1) ? ' (ยังมีชิ้นต่อ)' : ' (ชิ้นสุดท้าย)')) +
+      row('Fragment offset', off + '  →  ไบต์แรกของชิ้นนี้คือหมายเลข ' + (off * 8)) +
+      row('Time to live', ttl + '  →  เดินได้อีก ' + ttl + ' ฮอป', ttl <= 1 ? 'hi' : '') +
+      row('Protocol', proto + '  →  ' + (PROTO[proto] || 'ไม่รู้จัก'), 'ok') +
+      row('Header checksum', '0x' + hx(ck, 4)) +
+      row('Source address', sa) +
+      row('Destination address', da) +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      row('ขนาด option', optBytes + ' ไบต์  (' + hbytes + ' − 20)') +
+      row('ขนาด data', dataLen + ' ไบต์  (' + total + ' − ' + hbytes + ')', 'ok') +
+      row('ไบต์ที่ป้อนมา', b.length + ' ไบต์');
+  }
+  inp.addEventListener('input', run);
+  document.getElementById('hdrEx1').addEventListener('click', function () {
+    inp.value = '45 00 00 28 00 01 00 00 01 02 00 00 0A 0C 0E 05 0C 06 07 09'; run();
+  });
+  document.getElementById('hdrEx2').addEventListener('click', function () {
+    inp.value = '48 00 00 54 00 03 20 06 20 06 00 00 7C 4E 03 02 B4 0E 0F 02 07 0F 04 00 00 00 00 00 00 00 00 00'; run();
+  });
+  run();
+})();
+
+/* ---------------- Lab 02 : fragmentation ---------------- */
+(function () {
+  var out = document.getElementById('fgOut');
+  var ids = ['fgTotal', 'fgHdr', 'fgMtu', 'fgId'];
+
+  function run() {
+    var total = +document.getElementById('fgTotal').value;
+    var hdr = +document.getElementById('fgHdr').value;
+    var mtu = +document.getElementById('fgMtu').value;
+    var id = +document.getElementById('fgId').value;
+
+    if (!(total > hdr) || hdr < 20 || mtu < hdr + 8) {
+      out.innerHTML = '<div class="out" style="color:var(--err)">ค่าไม่สมเหตุสมผล — total length ต้องมากกว่า header และ MTU ต้องมากกว่า header + 8</div>';
+      return;
+    }
+    var data = total - hdr;
+    if (total <= mtu) {
+      out.innerHTML = '<div class="out">' +
+        '<div class="row"><span class="k">ผลลัพธ์</span><span class="v ok">ไม่ต้องหั่น — datagram (' + total +
+        ' ไบต์) เล็กกว่าหรือเท่ากับ MTU (' + mtu + ' ไบต์)</span></div>' +
+        '<div class="row"><span class="k">ค่า M</span><span class="v">0 (ถือเป็นชิ้นสุดท้าย)</span></div>' +
+        '<div class="row"><span class="k">Offset</span><span class="v">0</span></div></div>';
+      return;
+    }
+
+    /* ขนาด data สูงสุดต่อชิ้น ต้องหารด้วย 8 ลงตัว */
+    var per = Math.floor((mtu - hdr) / 8) * 8;
+    var rows = '', pos = 0, i = 0;
+    while (pos < data) {
+      i++;
+      var len = Math.min(per, data - pos);
+      var more = (pos + len) < data ? 1 : 0;
+      rows += '<tr><td class="num">' + i + '</td>' +
+        '<td class="num">' + id + '</td>' +
+        '<td class="num">' + pos + ' – ' + (pos + len - 1) + '</td>' +
+        '<td class="num">' + len + '</td>' +
+        '<td class="num">' + (len + hdr) + '</td>' +
+        '<td class="num" style="color:' + (more ? 'var(--signal)' : 'var(--ok)') + '">' + more + '</td>' +
+        '<td class="num">' + (pos / 8) + '</td>' +
+        '<td class="num" style="color:var(--ink-faint)">' + pos + ' ÷ 8</td></tr>';
+      pos += len;
+    }
+
+    out.innerHTML =
+      '<div class="out" style="margin-bottom:12px">' +
+      '<div class="row"><span class="k">ข้อมูลของ datagram เดิม</span><span class="v">' + total + ' − ' + hdr + ' = <b>' + data + ' ไบต์</b> (เลขไบต์ 0 ถึง ' + (data - 1) + ')</span></div>' +
+      '<div class="row"><span class="k">data สูงสุดต่อชิ้น</span><span class="v hi">⌊(' + mtu + ' − ' + hdr + ') ÷ 8⌋ × 8 = ' + per + ' ไบต์</span></div>' +
+      '<div class="row"><span class="k">เหตุผลที่ต้องหารด้วย 8</span><span class="v">เพราะ fragmentation offset นับเป็นหน่วยละ 8 ไบต์</span></div>' +
+      '<div class="row"><span class="k">จำนวนชิ้น</span><span class="v ok">' + i + ' ชิ้น</span></div>' +
+      '</div>' +
+      '<div class="tbl-wrap" style="margin-top:0"><table><thead><tr>' +
+      '<th class="num">ชิ้น</th><th class="num">ID</th><th class="num">ช่วงไบต์</th><th class="num">data</th>' +
+      '<th class="num">total length</th><th class="num">M</th><th class="num">offset</th><th class="num">ที่มาของ offset</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+  ids.forEach(function (i) { document.getElementById(i).addEventListener('input', run); });
+  run();
+})();
+
+/* ---------------- Lab 03 : checksum ---------------- */
+(function () {
+  var inp = document.getElementById('ckHex');
+  var out = document.getElementById('ckOut');
+
+  function sum16(words) {
+    var s = 0;
+    words.forEach(function (w) {
+      s += w;
+      while (s > 0xFFFF) s = (s & 0xFFFF) + (s >>> 16);   /* วนตัวทดกลับมาบวก */
+    });
+    return s & 0xFFFF;
+  }
+
+  function run() {
+    var b = hexBytes(inp.value);
+    if (b.length < 20 || b.length % 2) {
+      out.innerHTML = '<span style="color:var(--err)">ต้องมีจำนวนไบต์เป็นเลขคู่ และอย่างน้อย 20 ไบต์</span>';
+      return;
+    }
+    var words = [], lines = '';
+    for (var i = 0; i < b.length; i += 2) words.push((b[i] << 8) | b[i + 1]);
+
+    words.forEach(function (w, i) {
+      var isCk = (i === 5);
+      lines += '<div class="row"><span class="k">ท่อนที่ ' + (i + 1) + (isCk ? ' (checksum)' : '') + '</span>' +
+        '<span class="v' + (isCk ? ' hi' : '') + '">0x' + hx(w, 4) + '   ' + H.bin8(w >> 8) + ' ' + H.bin8(w & 255) + '</span></div>';
+    });
+
+    var wordsNoCk = words.slice(); wordsNoCk[5] = 0;
+    var s = sum16(wordsNoCk);
+    var ck = (~s) & 0xFFFF;
+    var verify = sum16(words.slice(0, 5).concat([words[5]], words.slice(6)));
+    var vcomp = (~verify) & 0xFFFF;
+
+    out.innerHTML = lines +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      '<div class="row"><span class="k">ผลรวม (ตั้ง checksum = 0)</span><span class="v hi">0x' + hx(s, 4) + '</span></div>' +
+      '<div class="row"><span class="k">Complement → checksum</span><span class="v ok">0x' + hx(ck, 4) + '</span></div>' +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      '<div class="row"><span class="k">ตรวจฝั่งรับ: ผลรวมทุกท่อน</span><span class="v">0x' + hx(verify, 4) + '</span></div>' +
+      '<div class="row"><span class="k">Complement ของผลรวมนั้น</span><span class="v ' + (vcomp === 0 ? 'ok' : 'hi') + '">0x' + hx(vcomp, 4) +
+        (vcomp === 0 ? '  ✓ เป็นศูนย์ → รับแพ็กเก็ต'
+          : words[5] === 0
+            ? '  — ช่อง checksum ยังเป็น 0000 อยู่ ลองกด “เติม checksum ที่คำนวณได้” แล้วดูผลอีกครั้ง'
+            : '  ✗ ไม่เป็นศูนย์ → เฮดเดอร์เสียหาย ทิ้งแพ็กเก็ต') + '</span></div>';
+  }
+  inp.addEventListener('input', run);
+  document.getElementById('ckRun').addEventListener('click', run);
+  document.getElementById('ckFill').addEventListener('click', function () {
+    var b = hexBytes(inp.value);
+    if (b.length < 20) return;
+    var words = [];
+    for (var i = 0; i < b.length; i += 2) words.push((b[i] << 8) | b[i + 1]);
+    words[5] = 0;
+    var ck = (~sum16(words)) & 0xFFFF;
+    b[10] = ck >> 8; b[11] = ck & 255;
+    inp.value = b.map(function (x) { return hx(x); }).join(' ');
+    run();
+  });
+  run();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ในแพ็กเก็ต IP ค่า HLEN เป็น 1000₂ แพ็กเก็ตนี้มี option กี่ไบต์',
+    a: ['8 ไบต์', '12 ไบต์', '20 ไบต์', '32 ไบต์'],
+    c: 1,
+    why: 'HLEN = 1000₂ = 8 → ความยาวเฮดเดอร์ = 8 × 4 = 32 ไบต์ · 20 ไบต์แรกคือ base header ที่เหลือคือ option = 32 − 20 = 12 ไบต์'
+  },
+  {
+    q: 'แพ็กเก็ตมี HLEN = 5₁₆ และ total length = 0028₁₆ ข้อมูล (data) มีกี่ไบต์',
+    a: ['40 ไบต์', '28 ไบต์', '20 ไบต์', '8 ไบต์'],
+    c: 2,
+    why: 'HLEN = 5 → header = 20 ไบต์ (ไม่มี option) · total length = 0028₁₆ = 40 ไบต์ · data = 40 − 20 = 20 ไบต์'
+  },
+  {
+    q: 'แพ็กเก็ตมาถึงโดยมีค่า offset = 100, HLEN = 5, total length = 100 ไบต์สุดท้ายของข้อมูลชิ้นนี้คือหมายเลขใด',
+    a: ['800', '879', '880', '900'],
+    c: 1,
+    why: 'ไบต์แรก = offset × 8 = 800 · data = 100 − (5×4) = 80 ไบต์ · ไบต์สุดท้าย = 800 + 80 − 1 = 879'
+  },
+  {
+    q: 'แพ็กเก็ตมาถึงโดยมี M = 1 และ offset = 0 นี่คือชิ้นใด',
+    a: ['ชิ้นสุดท้าย', 'ชิ้นกลาง', 'ชิ้นแรก', 'ไม่ใช่ fragment'],
+    c: 2,
+    why: 'M = 1 บอกว่ายังมีชิ้นถัดไป จึงไม่ใช่ชิ้นสุดท้าย และ offset = 0 บอกว่าเริ่มที่ไบต์ 0 ของ datagram เดิม จึงเป็นชิ้นแรกแน่นอน'
+  },
+  {
+    q: 'เหตุใดขนาดข้อมูลของ fragment ทุกชิ้น (ยกเว้นชิ้นสุดท้าย) ต้องหารด้วย 8 ลงตัว',
+    a: ['เพราะ MTU ทุกค่าหารด้วย 8 ลงตัว', 'เพราะ fragmentation offset นับเป็นหน่วยละ 8 ไบต์', 'เพราะเฮดเดอร์ยาว 8 ไบต์', 'เพราะ checksum คิดทีละ 8 บิต'],
+    c: 1,
+    why: 'ฟิลด์ offset มีเพียง 13 บิต จึงเก็บค่าเป็นหน่วยละ 8 ไบต์เพื่อให้ครอบคลุมได้ถึง 65,536 ไบต์ ถ้าตำแหน่งเริ่มต้นไม่ใช่ตัวคูณของ 8 ก็เขียนลง offset ไม่ได้'
+  },
+  {
+    q: 'option ใดบ้างที่ต้องถูกคัดลอกไปยัง fragment ทุกชิ้น',
+    a: ['record route และ timestamp', 'strict source route และ loose source route', 'no operation และ end of option', 'ทุก option'],
+    c: 1,
+    why: 'ดูบิตซ้ายสุด (copy bit) — strict source route = 10001001 และ loose source route = 10000011 มีบิตแรกเป็น 1 เหตุผลคือคำสั่งเรื่องเส้นทางต้องติดไปกับทุกชิ้น ส่วน record route/timestamp เป็นการเก็บข้อมูล ถ้าคัดลอกจะได้ข้อมูลซ้ำซ้อน'
+  },
+  {
+    q: 'option ใดจัดอยู่ในกลุ่ม debugging and management (class = 10)',
+    a: ['record route', 'strict source route', 'timestamp', 'no operation'],
+    c: 2,
+    why: 'timestamp มี type = 01000100 บิตที่ 2–3 คือ 10 = debugging and management ส่วน option อื่นทั้งหมดมี class = 00 = datagram control'
+  },
+  {
+    q: 'ในการตรวจสอบ checksum ที่ฝั่งผู้รับ ผลลัพธ์แบบใดที่แสดงว่าเฮดเดอร์ถูกต้อง',
+    a: ['ผลรวมเป็น 0xFFFF และ complement เป็น 0 ทั้ง 16 บิต', 'ผลรวมเป็น 0 ทั้ง 16 บิต', 'ผลรวมเท่ากับค่า checksum ที่ได้รับ', 'complement ของผลรวมเป็น 0xFFFF'],
+    c: 0,
+    why: 'ผู้รับบวกทุกท่อนรวมทั้งฟิลด์ checksum จะได้ 0xFFFF (เพราะ checksum คือ complement ของผลรวมส่วนที่เหลือ) เมื่อ complement 0xFFFF จะได้ 0x0000 → รับแพ็กเก็ต'
+  },
+  {
+    q: 'เหตุใดเราเตอร์ต้องคำนวณ header checksum ใหม่ทุกครั้งที่ส่งต่อแพ็กเก็ต',
+    a: ['เพราะข้อมูลถูกเปลี่ยน', 'เพราะ TTL ถูกลดลง 1 ทำให้เนื้อในเฮดเดอร์เปลี่ยน', 'เพราะที่อยู่ต้นทางถูกเปลี่ยน', 'เพราะ checksum หมดอายุทุก 1 วินาที'],
+    c: 1,
+    why: 'เราเตอร์ลด TTL ทุกฮอป (และอาจแก้ฟิลด์ fragmentation) เมื่อเฮดเดอร์เปลี่ยน checksum เดิมย่อมใช้ไม่ได้ นี่ยังเป็นเหตุผลว่าทำไม checksum ถึงครอบเฉพาะเฮดเดอร์ — ถ้าคิดทั้งแพ็กเก็ตทุกฮอปจะช้ามาก'
+  },
+  {
+    q: 'datagram ขนาด 4,020 ไบต์ (header 20 ไบต์) ถูกส่งผ่านเครือข่ายที่มี MTU = 1,420 ไบต์ ชิ้นที่สองจะมี offset เท่าใด',
+    a: ['0', '175', '350', '1400'],
+    c: 1,
+    why: 'ข้อมูลสูงสุดต่อชิ้น = ⌊(1420 − 20) ÷ 8⌋ × 8 = 1,400 ไบต์ ชิ้นที่สองจึงเริ่มที่ไบต์ 1400 → offset = 1400 ÷ 8 = 175'
+  },
+  {
+    q: 'ค่าในฟิลด์ protocol เท่ากับ 17 หมายความว่าอย่างไร',
+    a: ['ข้อมูลข้างในเป็นของ TCP', 'ข้อมูลข้างในเป็นของ UDP', 'ข้อมูลข้างในเป็นของ ICMP', 'ข้อมูลข้างในเป็นของ IGMP'],
+    c: 1,
+    why: 'ค่าที่ต้องจำ: 1 = ICMP, 2 = IGMP, 6 = TCP, 17 = UDP, 89 = OSPF, 132 = SCTP ฟิลด์นี้ทำหน้าที่ demultiplexing คือบอกว่าจะส่งข้อมูลขึ้นให้โพรโทคอลไหน'
+  },
+  {
+    q: 'ข้อความใดถูกต้องเกี่ยวกับการหั่น fragment',
+    a: ['เฮดเดอร์ถูกหั่นและกระจายไปตามชิ้นต่าง ๆ', 'เฉพาะ data เท่านั้นที่ถูกหั่น เฮดเดอร์ถูกคัดลอกไปติดทุกชิ้น', 'fragment ที่ถูกหั่นแล้วจะหั่นซ้ำไม่ได้', 'เราเตอร์เป็นผู้ประกอบ fragment กลับ'],
+    c: 1,
+    why: 'เฮดเดอร์ถูกคัดลอกไปติดทุกชิ้นโดยแก้ค่า total length, flags, offset, checksum ให้ตรงกับชิ้นนั้น · fragment หั่นซ้ำได้ถ้าเจอ MTU เล็กกว่า · การประกอบกลับทำที่ปลายทางสุดท้ายเท่านั้น'
+  }
+]);
+</script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 12 · Multicasting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 12 · Network Layer</div>
+          <h1>Multicasting และ Multicast Routing</h1>
+          <div class="chead__en">IGMP · DVMRP · MOSPF · CBT · PIM · MBONE</div>
+          <p class="chead__lede">จนถึงบทที่ 11 แพ็กเก็ตหนึ่งก้อนมีปลายทางเดียว บทนี้เปลี่ยนกติกา —
+             แพ็กเก็ตก้อนเดียวต้องไปถึง <em>ผู้รับหลายคนพร้อมกัน</em>
+             ซึ่งเปลี่ยนทั้งวิธีตั้งที่อยู่ วิธีจัดการสมาชิก และวิธีหาเส้นทางไปหมด</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แยก unicast / multicast / broadcast และอธิบายว่าทำไม multiple unicast ไม่ดีพอ</li>
+              <li>แปลง multicast IP address เป็น Ethernet multicast address ได้</li>
+              <li>อธิบายหน้าที่ของ IGMP และชนิดของข้อความ</li>
+              <li>แยก source-based tree กับ group-shared tree</li>
+              <li>อธิบาย flooding → RPF → RPB → RPM เป็นลำดับขั้นการปรับปรุง</li>
+              <li>เทียบ MOSPF, DVMRP, CBT, PIM-DM, PIM-SM ได้</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s121"><span class="tag">12-1</span> Unicast · Multicast · Broadcast</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Unicast</th><th>Multicast</th><th>Broadcast</th></tr></thead>
+              <tbody>
+                <tr><td>ความสัมพันธ์</td><td>one-to-one</td><td><strong>one-to-many</strong></td><td>one-to-all</td></tr>
+                <tr><td>Destination address</td><td>ที่อยู่ของเครื่องเดียว</td><td><strong>ที่อยู่ของกลุ่ม (class D)</strong></td><td>ที่อยู่ broadcast</td></tr>
+                <tr><td>เราเตอร์ทำอะไร</td><td>ส่งออก <strong>อินเทอร์เฟซเดียว</strong></td>
+                    <td>อาจ <strong>ทำสำเนาแล้วส่งออกหลายอินเทอร์เฟซ</strong></td><td>ส่งออกทุกอินเทอร์เฟซ</td></tr>
+                <tr><td>สถานะบนอินเทอร์เน็ต</td><td>ใช้งานทั่วไป</td><td>รองรับแต่ไม่แพร่หลาย</td>
+                    <td><strong>ไม่รองรับบนอินเทอร์เน็ต</strong> (จะทำให้เครือข่ายล่ม)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="vs">Multicasting เทียบกับ Multiple Unicasting</h3>
+          <p>ทั้งสองอย่างส่งข้อมูลถึงคนหลายคนเหมือนกัน แต่คนละเรื่องกันโดยสิ้นเชิง</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="เปรียบเทียบ multicasting กับ multiple unicasting">
+                <text class="lbl" x="20" y="20" font-weight="600" fill="var(--ok)">a. Multicasting — ส่งครั้งเดียว เราเตอร์ทำสำเนาให้</text>
+                <circle cx="60" cy="60" r="16" class="f-accw st-acc"/><text class="mnsm" x="60" y="64" text-anchor="middle">S1</text>
+                <rect x="150" y="42" width="40" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="170" y="64" text-anchor="middle">R</text>
+                <line x1="76" y1="60" x2="146" y2="60" stroke="var(--ok)" stroke-width="3"/>
+                <text class="mnsm" x="111" y="52" text-anchor="middle" fill="var(--ok)">1 แพ็กเก็ต</text>
+                <rect x="250" y="42" width="40" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="270" y="64" text-anchor="middle">R</text>
+                <line x1="190" y1="60" x2="246" y2="60" stroke="var(--ok)" stroke-width="3"/>
+                <line x1="290" y1="60" x2="360" y2="30" stroke="var(--ok)" stroke-width="2"/>
+                <line x1="290" y1="60" x2="360" y2="60" stroke="var(--ok)" stroke-width="2"/>
+                <line x1="290" y1="60" x2="360" y2="90" stroke="var(--ok)" stroke-width="2"/>
+                <circle cx="376" cy="30" r="14" class="f-accw st-acc"/><text class="mnsm" x="376" y="34" text-anchor="middle">G1</text>
+                <circle cx="376" cy="60" r="14" class="f-accw st-acc"/><text class="mnsm" x="376" y="64" text-anchor="middle">G1</text>
+                <circle cx="376" cy="90" r="14" class="f-accw st-acc"/><text class="mnsm" x="376" y="94" text-anchor="middle">G1</text>
+                <text class="sm" x="420" y="52">ต้นทางส่ง <tspan font-weight="600">แพ็กเก็ตเดียว</tspan></text>
+                <text class="sm" x="420" y="70">เราเตอร์ทำสำเนาเมื่อจำเป็นเท่านั้น</text>
+                <text class="sm" x="420" y="88" fill="var(--ok)">สายช่วงต้นทางไม่หนัก</text>
+
+                <line x1="20" y1="120" x2="680" y2="120" class="st-rule"/>
+
+                <text class="lbl" x="20" y="146" font-weight="600" fill="var(--err)">b. Multiple unicasting — ส่งซ้ำ ๆ ทีละคน</text>
+                <circle cx="60" cy="190" r="16" class="f-accw st-acc"/><text class="mnsm" x="60" y="194" text-anchor="middle">S1</text>
+                <rect x="200" y="172" width="40" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="220" y="194" text-anchor="middle">R</text>
+                <line x1="76" y1="182" x2="196" y2="182" stroke="var(--err)" stroke-width="1.6"/>
+                <line x1="76" y1="188" x2="196" y2="188" stroke="var(--err)" stroke-width="1.6"/>
+                <line x1="76" y1="194" x2="196" y2="194" stroke="var(--err)" stroke-width="1.6"/>
+                <line x1="76" y1="200" x2="196" y2="200" stroke="var(--err)" stroke-width="1.6"/>
+                <text class="mnsm" x="136" y="172" text-anchor="middle" fill="var(--err)">4 แพ็กเก็ต (เนื้อหาเดียวกัน)</text>
+                <line x1="240" y1="190" x2="330" y2="160" stroke="var(--err)" stroke-width="1.4"/>
+                <line x1="240" y1="190" x2="330" y2="180" stroke="var(--err)" stroke-width="1.4"/>
+                <line x1="240" y1="190" x2="330" y2="200" stroke="var(--err)" stroke-width="1.4"/>
+                <line x1="240" y1="190" x2="330" y2="220" stroke="var(--err)" stroke-width="1.4"/>
+                <circle cx="346" cy="160" r="13" class="f-surf2 st-rule"/><text class="mnsm" x="346" y="164" text-anchor="middle">D1</text>
+                <circle cx="346" cy="180" r="13" class="f-surf2 st-rule"/><text class="mnsm" x="346" y="184" text-anchor="middle">D2</text>
+                <circle cx="346" cy="200" r="13" class="f-surf2 st-rule"/><text class="mnsm" x="346" y="204" text-anchor="middle">D3</text>
+                <circle cx="346" cy="220" r="13" class="f-surf2 st-rule"/><text class="mnsm" x="346" y="224" text-anchor="middle">D4</text>
+                <text class="sm" x="400" y="176">ต้นทางต้องสร้างและส่งแพ็กเก็ต <tspan font-weight="600">n ก้อน</tspan></text>
+                <text class="sm" x="400" y="194" fill="var(--err)">สายช่วงต้นทางแบกภาระ n เท่า</text>
+                <text class="sm" x="400" y="212" fill="var(--err)">เกิดหน่วงเวลายาว โดยเฉพาะกลุ่มใหญ่</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 12.3</b>Multiple unicasting ต้องส่งซ้ำ n ครั้ง และคนที่ได้รับก่อนกับได้รับหลังต่างเวลากันมาก</div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>การจำลอง multicasting ด้วย multiple unicasting <strong>ไม่มีประสิทธิภาพ</strong> และอาจสร้าง
+               <strong>ความหน่วงที่ยาวนาน โดยเฉพาะเมื่อกลุ่มมีขนาดใหญ่</strong><br>
+               ข้อแตกต่างสำคัญอีกข้อ: ใน multicast ต้นทางใช้ <strong>ที่อยู่กลุ่มเดียว</strong>
+               ส่วน multiple unicast ต้องรู้ <strong>ที่อยู่ของทุกคนในรายชื่อ</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s122"><span class="tag">12-2</span> Multicast Addresses</h2>
+          <div class="sec__rule"></div>
+
+          <p>IPv4 ใช้ <strong>Class D เดิม</strong> ทั้งบล็อกเป็นที่อยู่ multicast</p>
+          <div class="eq">บล็อก : <span class="hi">224.0.0.0 ถึง 239.255.255.255</span>   หรือเขียนเป็น 224.0.0.0/4
+โครงสร้าง : บิตซ้ายสุด 4 บิตคือ <span class="p">1110</span> ที่เหลือ 28 บิตคือ <span class="s">group ID</span>
+จำนวนที่อยู่ = 2<sup>28</sup> = 268,435,456</div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>บล็อกย่อย</th><th>ชื่อ</th><th>ใช้ทำอะไร</th></tr></thead>
+              <tbody>
+                <tr><td class="num">224.0.0.0/24</td><td>Local network control block</td>
+                    <td>ใช้ในเครือข่ายท้องถิ่นเท่านั้น TTL = 1 เสมอ · เช่น 224.0.0.1 = ทุกโฮสต์ในวง,
+                        224.0.0.2 = ทุกเราเตอร์, 224.0.0.5/6 = OSPF, <strong>224.0.0.9 = RIPv2</strong></td></tr>
+                <tr><td class="num">224.0.1.0/24</td><td>Internetwork control block</td>
+                    <td>ใช้ข้ามเครือข่ายได้ทั้งอินเทอร์เน็ต · เช่น 224.0.1.1 = NTP</td></tr>
+                <tr><td class="num">232.0.0.0/8</td><td>SSM block</td><td>Source-specific multicast — ผู้รับระบุได้ว่าจะรับจากต้นทางใด</td></tr>
+                <tr><td class="num">233.0.0.0/8</td><td>GLOP block</td><td>จัดสรรให้แต่ละ AS โดยฝังหมายเลข AS ลงในที่อยู่</td></tr>
+                <tr><td class="num">239.0.0.0/8</td><td>Administratively scoped</td>
+                    <td>ใช้ภายในองค์กรเท่านั้น ห้ามออกนอกขอบเขตที่กำหนด (คล้าย private address ของ unicast)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="tomac">การส่งที่ชั้น Data Link: แปลง Class D เป็น Ethernet MAC</h3>
+          <p>Ethernet มีที่อยู่ multicast ของตัวเอง ต้องมีวิธีจับคู่ IP multicast address เข้ากับ MAC ให้ได้</p>
+
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>ที่อยู่ Ethernet แบบ multicast อยู่ในช่วง <strong>01:00:5E:00:00:00</strong> ถึง <strong>01:00:5E:7F:FF:FF</strong></p>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="การแปลง multicast IP เป็น Ethernet MAC">
+                <text class="sm" x="20" y="20">IP multicast address — 32 บิต</text>
+                <rect x="20" y="28" width="80" height="30" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="60" y="47" text-anchor="middle" fill="var(--accent-deep)">1110</text>
+                <rect x="100" y="28" width="120" height="30" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="160" y="47" text-anchor="middle">5 บิต (ถูกทิ้ง)</text>
+                <rect x="220" y="28" width="430" height="30" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="435" y="47" text-anchor="middle" fill="var(--signal)">23 บิตขวาสุด — ส่วนที่ถูกนำไปใช้</text>
+
+                <path d="M435 58 L435 96" class="st-sig" stroke-dasharray="4 3"/>
+                <text class="sm" x="20" y="112">Ethernet multicast address — 48 บิต</text>
+                <rect x="20" y="120" width="230" height="30" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="135" y="139" text-anchor="middle" fill="var(--accent-deep)">01:00:5E + บิต 0  (25 บิตคงที่)</text>
+                <rect x="250" y="120" width="400" height="30" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="450" y="139" text-anchor="middle" fill="var(--signal)">23 บิตที่คัดลอกมาจาก IP address</text>
+
+                <text class="sm" x="20" y="176" fill="var(--err)">เพราะ 5 บิตถูกทิ้งไป → IP multicast address ที่ต่างกันถึง 2<tspan dy="-5" font-size="9">5</tspan><tspan dy="5"> = 32</tspan> ค่า จะแปลงได้ MAC เดียวกัน</text>
+                <text class="sm" x="20" y="196" fill="var(--ink-faint)">ผลคือการ์ดเครือข่ายอาจรับเฟรมของกลุ่มที่ตัวเองไม่ได้เป็นสมาชิก — ชั้น IP ต้องกรองซ้ำอีกที</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 12.4</b>การจับคู่ไม่ใช่ 1:1 แต่เป็น 32:1 — เป็นข้อจำกัดที่ต้องรู้</div>
+          </div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">แปลง Multicast IP เป็น Ethernet MAC — ทีละขั้น</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="mcIp">Multicast IP address</label>
+                  <input type="text" id="mcIp" value="232.43.14.7" style="width:190px"></div>
+                <button class="btn" id="mcEx1" type="button">Ex 12.2</button>
+                <button class="btn" id="mcEx2" type="button">Ex 12.3</button>
+              </div>
+              <div class="out" id="mcOut"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 12.2</span> แปลง 232.43.14.7 ด้วยวิธีลัดของหนังสือ</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>เขียน <strong>3 ไบต์ขวาสุด</strong> เป็นเลขฐานสิบหก
+                  <div class="eq">43 → 2B    14 → 0E    7 → 07
+ได้  <span class="hi">2B:0E:07</span></div>
+                </li>
+                <li>ดู <strong>หลักฐานสิบหกซ้ายสุด</strong> ของผลลัพธ์ — ถ้ามีค่า ≥ 8 ให้ลบออก 8
+                  <div class="eq">หลักซ้ายสุดคือ <span class="hi">2</span>  →  2 &lt; 8  →  <span class="ok">ไม่ต้องลบ</span>
+ยังคงเป็น 2B:0E:07</div>
+                  <p style="margin:6px 0 0">(การลบ 8 คือการเคลียร์บิตที่ 24 ให้เป็น 0 — เพราะ MAC ใช้ได้แค่ 23 บิต)</p>
+                </li>
+                <li>บวกเข้ากับที่อยู่เริ่มต้นของ Ethernet multicast
+                  <div class="eq">  01:00:5E:00:00:00
++          2B:0E:07
+─────────────────────
+  <span class="ok">01:00:5E:2B:0E:07</span></div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 12.3</span> แปลง 238.212.24.9 — กรณีที่ต้องลบ 8</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>3 ไบต์ขวาสุดเป็นฐานสิบหก
+                  <div class="eq">212 → D4    24 → 18    9 → 09
+ได้  <span class="hi">D4:18:09</span></div>
+                </li>
+                <li>หลักซ้ายสุดคือ <strong>D</strong> ซึ่งมีค่า 13 ≥ 8 → <strong>ต้องลบ 8</strong>
+                  <div class="eq">D = 13  →  13 − 8 = 5
+ได้  <span class="ok">54:18:09</span></div>
+                </li>
+                <li>บวกเข้ากับที่อยู่เริ่มต้น
+                  <div class="eq">  01:00:5E:00:00:00
++          54:18:09
+─────────────────────
+  <span class="ok">01:00:5E:54:18:09</span></div>
+                </li>
+              </ol>
+              <div class="ans"><b>ตรวจสอบ:</b> 54 อยู่ในช่วง 00 ถึง 7F เสมอ ✓ (เพราะเราลบ 8 ออกจากหลักซ้ายสุดแล้ว)</div>
+            </div>
+          </div>
+
+          <h3 id="tunneling">Tunneling — เมื่อเครือข่ายข้างล่างไม่รองรับ multicast</h3>
+          <p>ถ้าเครือข่ายที่แพ็กเก็ตต้องผ่านไม่รองรับ multicast (เช่น WAN แบบจุดต่อจุด)
+             ต้อง <strong>ห่อแพ็กเก็ต multicast ไว้ในแพ็กเก็ต unicast</strong> แล้วส่งข้ามไป
+             เมื่อถึงอีกฝั่งจึงแกะออก — นี่คือหลักการเดียวกับที่ <strong>MBONE</strong> ใช้</p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s123"><span class="tag">12-3</span> IGMP — การจัดการสมาชิกกลุ่ม</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note note--key">
+            <span class="note__k">หน้าที่ของ IGMP (จำประโยคนี้)</span>
+            <p>IGMP เป็น <strong>โพรโทคอลจัดการกลุ่ม (group management protocol)</strong>
+               ช่วยให้ <strong>multicast router สร้างและปรับปรุงรายชื่อ “สมาชิกที่ยังภักดี (loyal member)”
+               ของแต่ละอินเทอร์เฟซ</strong></p>
+          </div>
+
+          <p>การรวบรวมข้อมูลสมาชิกทำสองระดับ</p>
+          <ul>
+            <li><strong>ระดับท้องถิ่น (local)</strong> — เราเตอร์รู้ว่าในเครือข่ายที่ต่ออยู่ มีใครเป็นสมาชิกกลุ่มไหน
+                → <strong>งานของ IGMP</strong></li>
+            <li><strong>ระดับทั่วโลก (global)</strong> — เราเตอร์รู้ว่ากลุ่มไหนมีสมาชิกอยู่ที่ไหนบ้างในอินเทอร์เน็ต
+                → <strong>งานของ multicast routing protocols</strong></li>
+          </ul>
+
+          <h3 id="igmpmsg">ข้อความ IGMP</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ข้อความ</th><th>ใครส่ง</th><th>ทำอะไร</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Membership query</strong><br>(General)</td><td>เราเตอร์</td>
+                    <td>ถามทุกโฮสต์ในวงว่า “ยังมีใครเป็นสมาชิกกลุ่มไหนอยู่บ้าง” — ส่งไปที่ 224.0.0.1</td></tr>
+                <tr><td><strong>Membership query</strong><br>(Group-specific)</td><td>เราเตอร์</td>
+                    <td>ถามเจาะจงว่า “ยังมีใครอยู่ในกลุ่ม G นี้ไหม” — ส่งเมื่อได้รับ leave report</td></tr>
+                <tr><td><strong>Membership query</strong><br>(Group-and-source-specific)</td><td>เราเตอร์</td>
+                    <td>ถามเจาะจงทั้งกลุ่มและต้นทาง</td></tr>
+                <tr><td><strong>Membership report</strong></td><td>โฮสต์</td>
+                    <td>ตอบว่า “ฉันเป็นสมาชิกกลุ่มนี้” หรือแจ้งการเปลี่ยนสถานะ (เข้า/ออกกลุ่ม)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">Report Suppression — กลไกที่มักออกสอบ</span>
+            <p>เมื่อเราเตอร์ส่ง query โฮสต์ทุกตัว <strong>ไม่ตอบพร้อมกันทันที</strong>
+               แต่ตั้งเวลาสุ่มเอาไว้ก่อน (delayed response) ถ้าระหว่างนั้น
+               <strong>ได้ยินโฮสต์อื่นตอบแทนกลุ่มเดียวกันแล้ว ก็ยกเลิกการตอบของตัวเอง</strong><br>
+               <strong>เหตุผล:</strong> เราเตอร์ต้องการรู้แค่ว่า “กลุ่มนี้ยังมีสมาชิกอยู่ไหม” ไม่ได้ต้องการรู้ว่ามีกี่คน
+               กลไกนี้จึงลดทราฟฟิกได้มหาศาลในวงที่มีโฮสต์เยอะ</p>
+          </div>
+
+          <h3 id="igmpstate">Interface state จาก socket state</h3>
+          <p>โฮสต์หนึ่งเครื่องอาจมีหลายโปรเซสที่สนใจกลุ่มเดียวกันแต่คนละเงื่อนไข
+             IGMPv3 จึงรวมความต้องการทั้งหมดเป็น <strong>interface state</strong> เดียวด้วยกฎสองข้อ</p>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 12.5</span> รวมรายการต้นทางของแต่ละกลุ่ม</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>กลุ่ม <strong>226.14.5.2</strong> — มี exclude list สองอัน และ include list หนึ่งอัน
+                  <div class="eq">กฎ: ถ้ามี exclude อยู่ด้วย ผลลัพธ์เป็น <span class="hi">exclude list</span>
+     = (ส่วนร่วมของทุก exclude list) <span class="hi">ลบด้วย</span> (ทุก include list)
+
+เหตุผล: ต้อง “ไม่กัน” ต้นทางที่มีคนอย่างน้อยหนึ่งคนอยากได้</div>
+                </li>
+                <li>กลุ่ม <strong>228.24.21.4</strong> — มี include list สองอัน
+                  <div class="eq">กฎ: ถ้ามีแต่ include ผลลัพธ์เป็น <span class="ok">include list</span>
+     = ผลรวม (union) ของทุก include list
+
+เหตุผล: ต้องรับต้นทางที่ใครสักคนขอไว้ให้ครบทุกอัน</div>
+                </li>
+              </ol>
+              <div class="ans"><b>หลักคิดเดียวที่ต้องจำ:</b> อินเทอร์เฟซต้องยอมรับข้อมูลที่ <strong>โปรเซสใดโปรเซสหนึ่งต้องการ</strong>
+                — ไม่ใช่เฉพาะที่ทุกโปรเซสต้องการเหมือนกัน</div>
+            </div>
+          </div>
+
+          <div class="note">
+            <span class="note__k">การห่อ IGMP</span>
+            <p>ข้อความ IGMP ถูกห่อใน IP datagram โดยตั้ง <strong>protocol = 2</strong>
+               และ <strong>TTL = 1</strong> เสมอ<br>
+               การตั้ง TTL = 1 ทำให้ข้อความ IGMP <strong>ไม่หลุดออกนอกเครือข่ายท้องถิ่นเด็ดขาด</strong> —
+               ซึ่งตรงกับหน้าที่ของมันที่จัดการสมาชิก “ในวงนี้” เท่านั้น</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s124"><span class="tag">12-4</span> Multicast Routing: สองแนวคิดต้นไม้</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note">
+            <span class="note__k">ต่างจาก unicast อย่างไร</span>
+            <p>ใน <strong>unicast routing</strong> เราเตอร์แต่ละตัวมีตารางที่นิยาม
+               <strong>shortest path tree หนึ่งต้น</strong> ไปยังปลายทางที่เป็นไปได้ทั้งหมด<br>
+               ใน <strong>multicast routing</strong> เราเตอร์ต้องสร้าง <strong>shortest path tree แยกต่างหากสำหรับแต่ละกลุ่ม</strong></p>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Source-based tree</th><th>Group-shared tree</th></tr></thead>
+              <tbody>
+                <tr><td>สร้างต้นไม้กี่ต้น</td>
+                    <td><strong>หนึ่งต้นต่อ (แหล่งที่มา, กลุ่ม) หนึ่งคู่</strong><br>
+                        ถ้ามี s แหล่งและ g กลุ่ม จะมี s × g ต้น</td>
+                    <td><strong>หนึ่งต้นต่อกลุ่ม</strong> โดยมีรากที่ core/rendezvous router</td></tr>
+                <tr><td>ใครต้องเก็บข้อมูล</td>
+                    <td>เราเตอร์ทุกตัวที่เกี่ยวข้องต้องเก็บต้นไม้ของทุกคู่</td>
+                    <td><strong>เฉพาะ core router</strong> ที่ต้องเก็บต้นไม้ของแต่ละกลุ่ม</td></tr>
+                <tr><td>เส้นทาง</td><td>สั้นที่สุดจากแหล่งไปยังสมาชิกทุกคน</td>
+                    <td>อาจอ้อม เพราะทุกอย่างต้องผ่าน core ก่อน</td></tr>
+                <tr><td>ภาระของเราเตอร์</td><td>สูง (ตารางใหญ่)</td><td>ต่ำ (แต่ core เป็นคอขวด)</td></tr>
+                <tr><td>โพรโทคอลที่ใช้</td><td><strong>DVMRP, MOSPF, PIM-DM</strong></td><td><strong>CBT, PIM-SM</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">การทำงานของ group-shared tree</span>
+            <p>เมื่อเราเตอร์ได้รับแพ็กเก็ต multicast มันจะ <strong>ห่อแพ็กเก็ตนั้นไว้ในแพ็กเก็ต unicast</strong>
+               แล้วส่งไปยัง core router<br>
+               core router แกะเปลือกออก แล้วเปิดตารางเราต์เพื่อกระจายแพ็กเก็ตต่อไปยังสมาชิก</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s125"><span class="tag">12-5</span> Multicast Distance Vector: Flooding → RPF → RPB → RPM</h2>
+          <div class="sec__rule"></div>
+
+          <p>สี่ขั้นตอนนี้คือ <strong>ลำดับการปรับปรุงจากแย่ไปดี</strong> ไม่ใช่สี่ทางเลือกที่ต่างกัน
+             — เข้าใจว่าแต่ละขั้น “แก้ปัญหาอะไรของขั้นก่อนหน้า” แล้วจะจำได้ทั้งหมด</p>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">เทียบสี่กลยุทธ์ — กดสลับดูว่าแต่ละขั้นแก้อะไร</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกกลยุทธ์">
+                  <button class="pill" data-strat="0" type="button" aria-pressed="true">1 · Flooding</button>
+                  <button class="pill" data-strat="1" type="button" aria-pressed="false">2 · RPF</button>
+                  <button class="pill" data-strat="2" type="button" aria-pressed="false">3 · RPB</button>
+                  <button class="pill" data-strat="3" type="button" aria-pressed="false">4 · RPM</button>
+                </div>
+              </div>
+              <div class="stage">
+                <svg id="rpSvg" viewBox="0 0 700 250" width="700" role="img" aria-label="เปรียบเทียบ flooding RPF RPB RPM"></svg>
+              </div>
+              <div class="out" id="rpTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <h3 id="steps">อธิบายทีละขั้น</h3>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">ขั้นที่ 1</span> Flooding — ง่ายแต่ใช้ไม่ได้</div>
+            <div class="calc__body">
+              <p>เราเตอร์ส่งแพ็กเก็ตออกทุกอินเทอร์เฟซ ยกเว้นทางที่รับเข้ามา</p>
+              <div class="note note--warn" style="margin-bottom:0">
+                <span class="note__k">ปัญหา</span>
+                <p>Flooding เป็นการ <strong>broadcast</strong> ไม่ใช่ multicast · และที่แย่กว่านั้นคือ
+                   <strong>สร้าง loop ในระบบ</strong> — แพ็กเก็ตอาจวนไม่รู้จบ</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">ขั้นที่ 2</span> RPF — Reverse Path Forwarding · แก้ปัญหา loop</div>
+            <div class="calc__body">
+              <p><strong>กฎ:</strong> เราเตอร์ส่งต่อ <strong>เฉพาะสำเนาที่เดินทางมาตามเส้นทางที่สั้นที่สุดจากต้นทาง</strong>
+                 สำเนาอื่นให้ทิ้งทั้งหมด</p>
+              <ol class="steps">
+                <li>ดึง <strong>source address</strong> ของแพ็กเก็ต multicast ออกมา
+                    (สังเกตว่าใช้ที่อยู่ <em>ต้นทาง</em> ไม่ใช่ปลายทาง — นี่คือที่มาของคำว่า “reverse”)</li>
+                <li>เปิด <strong>ตารางเราต์แบบ unicast ปกติ</strong> เพื่อหาว่า “ถ้าฉันจะส่งไปหา source นั้น ฉันจะส่งออกทางไหน”</li>
+                <li>ถ้าแพ็กเก็ต <strong>เข้ามาทางอินเทอร์เฟซเดียวกันนั้นพอดี</strong> → แสดงว่ามันเดินทางมาตามเส้นทางสั้นที่สุด → ส่งต่อ<br>
+                    ถ้าเข้ามาทางอื่น → <strong>ทิ้ง</strong></li>
+              </ol>
+              <p><strong>ทำไมถึงใช้ได้:</strong> ในโพรโทคอล unicast distance vector
+                 <strong>เส้นทางสั้นที่สุดมีสมบัติสมมาตร (reciprocal)</strong> — เส้นทางจาก A ไป B สั้นที่สุด
+                 ก็แปลว่าเส้นทางจาก B ไป A สั้นที่สุดด้วย เราจึงใช้ตาราง unicast ที่มีอยู่แล้วมาตรวจได้เลย
+                 ไม่ต้องสร้างตารางใหม่</p>
+              <div class="ans"><b>ผลลัพธ์:</b> RPF กำจัด loop ได้สำเร็จ<br>
+                <b>แต่ยังเหลือปัญหา:</b> RPF รับประกันว่าทุกเครือข่ายได้รับสำเนา
+                <strong>แต่ไม่รับประกันว่าจะได้เพียงสำเนาเดียว</strong> —
+                ถ้าเครือข่ายหนึ่งมีเราเตอร์สองตัวต่ออยู่ และทั้งคู่ผ่านการตรวจ RPF ก็จะส่งซ้ำกันทั้งคู่</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">ขั้นที่ 3</span> RPB — Reverse Path Broadcasting · แก้ปัญหาสำเนาซ้ำ</div>
+            <div class="calc__body">
+              <p><strong>วิธีแก้:</strong> กำหนดให้แต่ละเครือข่ายมี <strong>designated parent router เพียงตัวเดียว</strong>
+                 เราเตอร์จะส่งแพ็กเก็ตออกเฉพาะอินเทอร์เฟซที่ <strong>ตัวเองเป็น designated parent</strong> ของเครือข่ายนั้นเท่านั้น</p>
+              <p><strong>เลือก designated parent อย่างไร:</strong> เลือกเราเตอร์ที่มี
+                 <strong>เส้นทางสั้นที่สุดไปยังต้นทาง</strong><br>
+                 <em>ทำได้ง่ายเพราะเราเตอร์ส่งข้อความอัปเดตหากันเป็นระยะอยู่แล้ว (ใน RIP)
+                 จึงรู้ได้ว่าใครในละแวกนี้ใกล้ต้นทางที่สุด</em></p>
+              <div class="note note--key" style="margin-bottom:0">
+                <span class="note__k">Note</span>
+                <p>RPB สร้าง <strong>shortest path broadcast tree</strong> จากต้นทางไปยังทุกปลายทาง
+                   และรับประกันว่าทุกปลายทางได้รับ <strong>สำเนาหนึ่งฉบับเท่านั้น</strong></p>
+              </div>
+              <p style="margin-top:14px"><b>ปัญหาที่ยังเหลือ:</b> ยังเป็น <strong>broadcast</strong> อยู่ดี —
+                 แพ็กเก็ตถูกส่งไปยัง <em>ทุกเครือข่าย</em> แม้เครือข่ายนั้นจะไม่มีสมาชิกกลุ่มนี้อยู่เลยสักคน</p>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">ขั้นที่ 4</span> RPM — Reverse Path Multicasting · ทำให้เป็น multicast จริง</div>
+            <div class="calc__body">
+              <p>เพิ่มสองกลไกเข้าไปใน RPB</p>
+              <ol class="steps">
+                <li><strong>Pruning (ตัดกิ่ง)</strong><br>
+                    designated parent router ของแต่ละเครือข่ายรู้ข้อมูลสมาชิกอยู่แล้ว <strong>ผ่าน IGMP</strong>
+                    ถ้าพบว่าเครือข่ายนั้นไม่มีสมาชิกเลย มันจะส่ง <strong>prune message</strong> ไปยังเราเตอร์ต้นน้ำ
+                    เพื่อบอกว่า “หยุดส่งข้อมูลกลุ่มนี้มาทางนี้ได้แล้ว”<br>
+                    เราเตอร์ต้นน้ำจึงตัดอินเทอร์เฟซนั้นออกจากต้นไม้</li>
+                <li><strong>Grafting (ต่อกิ่ง)</strong><br>
+                    ถ้าภายหลังมีโฮสต์ในเครือข่ายที่ถูกตัดไปแล้ว ขอเข้าร่วมกลุ่ม
+                    เราเตอร์จะส่ง <strong>graft message</strong> ไปบังคับให้เราเตอร์ต้นน้ำ
+                    <strong>กลับมาส่งข้อมูลกลุ่มนี้อีกครั้ง</strong></li>
+              </ol>
+              <div class="note note--key" style="margin-bottom:0">
+                <span class="note__k">Note</span>
+                <p>RPM = RPB + pruning + grafting → ได้ <strong>multicast shortest path tree</strong>
+                   ที่ <strong>รองรับการเปลี่ยนแปลงสมาชิกแบบไดนามิก</strong></p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="protocols">โพรโทคอล multicast ทั้งห้า</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>โพรโทคอล</th><th>ฐานอัลกอริทึม</th><th>ชนิดต้นไม้</th><th>จุดที่ต้องจำ</th></tr></thead>
+              <tbody>
+                <tr><td><strong>MOSPF</strong></td><td>Link state (ต่อยอด OSPF)</td><td>Source-based</td>
+                    <td>• กระจาย <strong>group-membership LSA</strong> ไปทั้ง AS<br>
+                        • เป็นโพรโทคอลแบบ <strong>data-driven</strong> — คำนวณ shortest path tree
+                        <strong>ตอนที่เห็นแพ็กเก็ตแรก</strong> ของคู่ (source, group) นั้น<br>
+                        • ต้นไม้ถูกสร้าง <strong>ทีเดียวจบ</strong> (pre-made, pre-pruned พร้อมใช้)
+                        ต่างจาก DVMRP ที่ค่อย ๆ ตัด</td></tr>
+                <tr><td><strong>DVMRP</strong></td><td>Distance vector</td><td>Source-based</td>
+                    <td>• ใช้ <strong>RPM</strong> (คือ RPF + designated parent + prune/graft)<br>
+                        • ต้นไม้ถูกสร้างจาก <strong>รากลงมา</strong> — broadcast ก่อน แล้วค่อยตัดกิ่ง</td></tr>
+                <tr><td><strong>CBT</strong></td><td>Core-Based Tree</td><td><strong>Group-shared</strong></td>
+                    <td>• เลือก <strong>rendezvous (core) router</strong> ก่อน แล้วบอกทุกเราเตอร์<br>
+                        • เราเตอร์ที่อยากเข้ากลุ่มส่ง <strong>unicast join message</strong> ไปยัง core<br>
+                          เราเตอร์ระหว่างทางจดข้อมูล (ที่อยู่ผู้ส่ง + อินเทอร์เฟซที่รับเข้ามา)
+                          จึงรู้ว่าใครเป็น upstream และ downstream ของตน<br>
+                        • ออกจากกลุ่มด้วย <strong>leave message</strong> ส่งไปยัง upstream<br>
+                        • ต้นไม้ถูกสร้างจาก <strong>ใบขึ้นไปหาราก</strong> · ต้นทางอาจไม่ได้เป็นส่วนหนึ่งของต้นไม้ด้วยซ้ำ</td></tr>
+                <tr><td><strong>PIM-DM</strong></td><td>Protocol Independent Multicast — Dense Mode</td><td>Source-based</td>
+                    <td>• ใช้ในสภาพแวดล้อมที่ <strong>สมาชิกหนาแน่น</strong> เช่น LAN<br>
+                        • ใช้ <strong>RPF + prune/graft</strong> เหมือน DVMRP<br>
+                        • แต่ <strong>ไม่ผูกกับโพรโทคอล unicast ตัวใดตัวหนึ่ง</strong> —
+                        ใช้ตารางเราต์ที่มีอยู่ได้เลยไม่ว่าจะสร้างโดย RIP, OSPF หรืออะไรก็ตาม
+                        (นี่คือความหมายของคำว่า “Protocol Independent”)</td></tr>
+                <tr><td><strong>PIM-SM</strong></td><td>Sparse Mode</td><td><strong>Group-shared</strong></td>
+                    <td>• ใช้ในสภาพแวดล้อมที่ <strong>สมาชิกกระจัดกระจาย</strong> เช่น WAN<br>
+                        • คล้าย CBT แต่ใช้ <strong>ขั้นตอนที่ง่ายกว่า</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">ประโยคเปรียบเทียบที่ออกสอบบ่อยที่สุด</span>
+            <p><strong>DVMRP และ MOSPF สร้างต้นไม้จาก “รากลงมา”</strong> (root down)<br>
+               <strong>CBT สร้างต้นไม้จาก “ใบขึ้นไป”</strong> (leaves up)<br><br>
+               ใน DVMRP ต้นไม้ถูกสร้างก่อน (ด้วยการ broadcast) แล้วค่อย <strong>ตัดกิ่งทิ้ง</strong><br>
+               ใน CBT การทยอย join ของแต่ละเราเตอร์ <strong>ค่อย ๆ ก่อร่างต้นไม้ขึ้นมา</strong>
+               และต้นทางอาจเป็นหรือไม่เป็นส่วนหนึ่งของต้นไม้ก็ได้</p>
+          </div>
+
+          <h3 id="mbone">MBONE — Multicast Backbone</h3>
+          <p>ปัญหาจริงคือ <strong>เราเตอร์บนอินเทอร์เน็ตมีเพียงส่วนน้อยที่เป็น multicast router</strong>
+             ทางแก้คือ <strong>tunneling</strong> — มอง multicast router ทุกตัวเป็นกลุ่มที่ลอยอยู่เหนือ unicast router</p>
+          <ul>
+            <li>multicast router สองตัวอาจ <strong>ไม่ได้ต่อกันทางกายภาพ</strong> แต่ <strong>เชื่อมกันทางตรรกะ</strong></li>
+            <li>เมื่อจะส่งข้ามช่วงที่ไม่มี multicast router
+                ให้ <strong>ห่อแพ็กเก็ต multicast ไว้ในแพ็กเก็ต unicast</strong> แล้วส่งข้ามไป</li>
+            <li>เราเตอร์ปลายทางแกะเปลือกออก แล้วส่งต่อแบบ multicast ตามปกติ</li>
+          </ul>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>บล็อก multicast ของ IPv4</td><td>224.0.0.0 – 239.255.255.255 (224.0.0.0/4, บิตนำ 1110)</td></tr>
+                <tr><td>ช่วง Ethernet multicast MAC</td><td>01:00:5E:00:00:00 – 01:00:5E:7F:FF:FF</td></tr>
+                <tr><td>วิธีแปลง IP → MAC</td><td>เอา 3 ไบต์ขวาเป็น hex · ถ้าหลักซ้ายสุด ≥ 8 ให้ลบ 8 · บวกกับ 01:00:5E:00:00:00</td></tr>
+                <tr><td>IP กี่ค่าได้ MAC เดียวกัน</td><td>32 ค่า (เพราะเสียไป 5 บิต)</td></tr>
+                <tr><td>IGMP ทำอะไร</td><td>เก็บข้อมูลสมาชิกกลุ่ม <strong>ระดับท้องถิ่น</strong> ให้เราเตอร์</td></tr>
+                <tr><td>IGMP ห่ออย่างไร</td><td>ใน IP datagram · protocol = 2 · <strong>TTL = 1</strong></td></tr>
+                <tr><td>Report suppression คืออะไร</td><td>โฮสต์หน่วงเวลาสุ่ม ถ้าได้ยินคนอื่นตอบแทนแล้วก็ไม่ตอบ</td></tr>
+                <tr><td>Flooding มีปัญหาอะไร</td><td>เป็น broadcast และเกิด loop</td></tr>
+                <tr><td>RPF แก้อะไร</td><td>แก้ loop — ส่งต่อเฉพาะสำเนาที่มาตามเส้นทางสั้นที่สุดจากต้นทาง</td></tr>
+                <tr><td>RPB แก้อะไร</td><td>แก้สำเนาซ้ำ — ใช้ designated parent router หนึ่งตัวต่อเครือข่าย</td></tr>
+                <tr><td>RPM แก้อะไร</td><td>แก้การส่งไปเครือข่ายที่ไม่มีสมาชิก — เพิ่ม pruning และ grafting</td></tr>
+                <tr><td>Source-based tree</td><td>DVMRP · MOSPF · PIM-DM</td></tr>
+                <tr><td>Group-shared tree</td><td>CBT · PIM-SM</td></tr>
+                <tr><td>PIM-DM ใช้ที่ไหน</td><td>สภาพแวดล้อมหนาแน่น เช่น LAN</td></tr>
+                <tr><td>PIM-SM ใช้ที่ไหน</td><td>สภาพแวดล้อมกระจัดกระจาย เช่น WAN</td></tr>
+                <tr><td>MBONE ใช้เทคนิคอะไร</td><td>Tunneling — ห่อ multicast ไว้ในแพ็กเก็ต unicast</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ---------------- Lab 01 : multicast IP -> Ethernet MAC ---------------- */
+(function () {
+  var inp = document.getElementById('mcIp');
+  var out = document.getElementById('mcOut');
+  function hx2(v) { return ('0' + v.toString(16).toUpperCase()).slice(-2); }
+
+  function run() {
+    var v = H.ipToInt(inp.value);
+    if (v === null) { out.innerHTML = '<span style="color:var(--err)">รูปแบบที่อยู่ไม่ถูกต้อง</span>'; return; }
+    var b = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    if (b[0] < 224 || b[0] > 239) {
+      out.innerHTML = '<div class="row"><span class="k">คำเตือน</span><span class="v" style="color:var(--err)">' +
+        b[0] + ' ไม่อยู่ในช่วง 224–239 — นี่ไม่ใช่ multicast address</span></div>';
+      return;
+    }
+    var raw = [b[1], b[2], b[3]];
+    var top = raw[0] >> 4;
+    var needSub = top >= 8;
+    var adj = raw.slice();
+    if (needSub) adj[0] = raw[0] - 0x80;
+
+    out.innerHTML =
+      '<div class="row"><span class="k">IP address</span><span class="v">' + H.intToIp(v) + '</span></div>' +
+      '<div class="row"><span class="k">ฐานสอง</span><span class="v"><span class="bits">' +
+        '<span class="p">' + H.bin8(b[0]).slice(0, 4) + '</span>' + H.bin8(b[0]).slice(4) + ' ' +
+        H.bin8(b[1]) + ' ' + H.bin8(b[2]) + ' ' + H.bin8(b[3]) + '</span></span></div>' +
+      '<div class="row"><span class="k">ขั้นที่ 1 — 3 ไบต์ขวาเป็น hex</span><span class="v hi">' +
+        raw.map(hx2).join(':') + '   (' + raw.join('.') + ')</span></div>' +
+      '<div class="row"><span class="k">ขั้นที่ 2 — หลักซ้ายสุด</span><span class="v">' +
+        top.toString(16).toUpperCase() + ' = ' + top +
+        (needSub ? '  →  <b style="color:var(--signal)">≥ 8 จึงต้องลบ 8</b> → ' + (top - 8).toString(16).toUpperCase()
+                 : '  →  <b style="color:var(--ok)">&lt; 8 จึงไม่ต้องลบ</b>') + '</span></div>' +
+      '<div class="row"><span class="k">ผลหลังปรับ</span><span class="v">' + adj.map(hx2).join(':') + '</span></div>' +
+      '<div class="row"><span class="k">ขั้นที่ 3 — บวกกับฐาน</span><span class="v">01:00:5E:00:00:00  +  ' + adj.map(hx2).join(':') + '</span></div>' +
+      '<div class="row"><span class="k">Ethernet MAC address</span><span class="v ok">01:00:5E:' + adj.map(hx2).join(':') + '</span></div>' +
+      '<div class="row"><span class="k">ตรวจสอบช่วง</span><span class="v">' +
+        (adj[0] <= 0x7F ? 'อยู่ในช่วง 01:00:5E:00:00:00 – 01:00:5E:7F:FF:FF ✓' : '✗') + '</span></div>' +
+      '<div class="row"><span class="k">IP อื่นที่ได้ MAC เดียวกัน</span><span class="v">' +
+        (function () {
+          var base = (v & 0x007FFFFF) >>> 0, list = [];
+          for (var k = 0; k < 32; k++) {
+            var cand = ((0xE0000000 | (k << 23) | base) >>> 0);
+            var f = (cand >>> 24) & 255;
+            if (f >= 224 && f <= 239) list.push(H.intToIp(cand));
+          }
+          return list.length + ' ค่า เช่น ' + list.slice(0, 4).join(', ') + ' …';
+        })() + '</span></div>';
+  }
+  inp.addEventListener('input', run);
+  document.getElementById('mcEx1').addEventListener('click', function () { inp.value = '232.43.14.7'; run(); });
+  document.getElementById('mcEx2').addEventListener('click', function () { inp.value = '238.212.24.9'; run(); });
+  run();
+})();
+
+/* ---------------- Lab 02 : flooding / RPF / RPB / RPM ---------------- */
+(function () {
+  var svg = document.getElementById('rpSvg');
+  var txt = document.getElementById('rpTxt');
+  var cur = 0;
+
+  /* topology: S -> R1 -> {R2, R3} ; R2 & R3 both attach to N2 ; R2 -> N1 (member) ; R3 -> N3 (no member) */
+  var P = {
+    S:  [50, 120], R1: [170, 120], R2: [320, 60], R3: [320, 190],
+    N1: [500, 30], N2: [500, 120], N3: [500, 205]
+  };
+
+  var INFO = [
+    {
+      name: '1 · Flooding',
+      links: [['S', 'R1', 1], ['R1', 'R2', 1], ['R1', 'R3', 1], ['R2', 'N1', 1], ['R2', 'N2', 1], ['R3', 'N2', 1], ['R3', 'N3', 1], ['R2', 'R3', 2]],
+      title: 'Flooding — ส่งออกทุกอินเทอร์เฟซยกเว้นทางที่รับเข้ามา',
+      good: 'ทุกเครือข่ายได้รับข้อมูลแน่นอน',
+      bad: '<b style="color:var(--err)">เกิด loop</b> — R2 ส่งให้ R3 และ R3 ส่งให้ R2 วนไปมา · และเป็น broadcast ไม่ใช่ multicast',
+      fix: 'ต้องหาวิธีตัดสินใจว่าสำเนาไหน “ของจริง” → ไปสู่ RPF'
+    },
+    {
+      name: '2 · RPF',
+      links: [['S', 'R1', 1], ['R1', 'R2', 1], ['R1', 'R3', 1], ['R2', 'N1', 1], ['R2', 'N2', 1], ['R3', 'N2', 1], ['R3', 'N3', 1], ['R2', 'R3', 3]],
+      title: 'RPF — ส่งต่อเฉพาะสำเนาที่มาตามเส้นทางที่สั้นที่สุดจากต้นทาง',
+      good: '<b style="color:var(--ok)">loop หายไปแล้ว</b> — สำเนาที่ R2 ส่งมาให้ R3 ไม่ได้เข้ามาทางอินเทอร์เฟซที่ชี้ไปหา S จึงถูกทิ้ง (เส้นประจาง)',
+      bad: '<b style="color:var(--err)">ยังเกิดสำเนาซ้ำ</b> — เครือข่าย N2 มีทั้ง R2 และ R3 ต่ออยู่ ทั้งคู่ผ่านการตรวจ RPF จึงส่งลง N2 ทั้งคู่ → N2 ได้รับสองสำเนา',
+      fix: 'ต้องเลือกให้แต่ละเครือข่ายมีเราเตอร์ผู้ส่งเพียงตัวเดียว → ไปสู่ RPB'
+    },
+    {
+      name: '3 · RPB',
+      links: [['S', 'R1', 1], ['R1', 'R2', 1], ['R1', 'R3', 1], ['R2', 'N1', 1], ['R2', 'N2', 1], ['R3', 'N2', 3], ['R3', 'N3', 1], ['R2', 'R3', 3]],
+      title: 'RPB — กำหนด designated parent router หนึ่งตัวต่อหนึ่งเครือข่าย',
+      good: '<b style="color:var(--ok)">ทุกเครือข่ายได้รับหนึ่งสำเนาพอดี</b> — R2 ถูกเลือกเป็น designated parent ของ N2 (เพราะใกล้ต้นทางกว่า) R3 จึงไม่ส่งลง N2',
+      bad: '<b style="color:var(--err)">ยังเป็น broadcast</b> — N3 ไม่มีสมาชิกกลุ่มนี้เลยสักคน แต่ยังได้รับข้อมูลอยู่ดี เปลืองแบนด์วิดท์',
+      fix: 'ต้องตัดกิ่งที่ไม่มีสมาชิกออก → ไปสู่ RPM'
+    },
+    {
+      name: '4 · RPM',
+      links: [['S', 'R1', 1], ['R1', 'R2', 1], ['R1', 'R3', 4], ['R2', 'N1', 1], ['R2', 'N2', 1], ['R3', 'N2', 3], ['R3', 'N3', 4], ['R2', 'R3', 3]],
+      title: 'RPM — เพิ่ม pruning และ grafting เข้าไปใน RPB',
+      good: '<b style="color:var(--ok)">เป็น multicast จริงแล้ว</b> — R3 พบว่า N3 ไม่มีสมาชิก (รู้ผ่าน IGMP) จึงส่ง <b>prune message</b> ไปหา R1 กิ่งนั้นถูกตัดออกจากต้นไม้',
+      bad: 'ถ้ามีโฮสต์ใน N3 ขอเข้ากลุ่มภายหลัง R3 จะส่ง <b>graft message</b> ไปหา R1 เพื่อขอให้กลับมาส่งอีกครั้ง',
+      fix: 'ได้ multicast shortest path tree ที่รองรับสมาชิกเปลี่ยนแปลงแบบไดนามิก — นี่คือสิ่งที่ DVMRP และ PIM-DM ใช้'
+    }
+  ];
+
+  function draw() {
+    var info = INFO[cur];
+    svg.innerHTML = '';
+    var defs = svgEl('defs', {});
+    [['fA', 'var(--ok)'], ['fB', 'var(--err)']].forEach(function (p) {
+      var m = svgEl('marker', { id: p[0], markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' });
+      m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: p[1] }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+
+    /* state: 1 = active delivery, 2 = loop (bad), 3 = duplicate (bad), 4 = pruned */
+    info.links.forEach(function (l) {
+      var a = P[l[0]], b = P[l[1]], st = l[2];
+      var color = st === 1 ? 'var(--ok)' : st === 2 ? 'var(--err)' : st === 3 ? 'var(--err)' : 'var(--rule)';
+      svg.appendChild(svgEl('line', {
+        x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+        stroke: color, 'stroke-width': st === 1 ? 2.6 : st === 4 ? 1.2 : 2,
+        'stroke-dasharray': st === 4 ? '3 5' : st === 2 ? '6 4' : '',
+        opacity: st === 4 ? 0.5 : 1,
+        'marker-end': st === 1 ? 'url(#fA)' : st === 2 || st === 3 ? 'url(#fB)' : ''
+      }));
+      if (st === 2) svg.appendChild(svgEl('text', { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 6, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--err)' }, 'loop!'));
+      if (st === 3 && cur === 1) svg.appendChild(svgEl('text', { x: (a[0] + b[0]) / 2 + 10, y: (a[1] + b[1]) / 2 + 16, class: 'mnsm', fill: 'var(--err)' }, 'สำเนาซ้ำ'));
+      if (st === 3 && cur >= 2) svg.appendChild(svgEl('text', { x: (a[0] + b[0]) / 2 + 6, y: (a[1] + b[1]) / 2 + 16, class: 'mnsm', fill: 'var(--ink-faint)' }, 'ไม่ใช่ parent → ไม่ส่ง'));
+      if (st === 4) svg.appendChild(svgEl('text', { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 - 6, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'ถูกตัด (prune)'));
+    });
+
+    Object.keys(P).forEach(function (k) {
+      var p = P[k], isNet = k[0] === 'N', isSrc = k === 'S';
+      var member = k === 'N1' || k === 'N2';
+      if (isNet) {
+        svg.appendChild(svgEl('rect', {
+          x: p[0] - 34, y: p[1] - 16, width: 90, height: 32, rx: 4,
+          fill: member ? 'var(--accent-wash)' : 'var(--surface-2)',
+          stroke: member ? 'var(--accent)' : 'var(--rule-strong)'
+        }));
+        svg.appendChild(svgEl('text', { x: p[0] + 11, y: p[1] - 2, 'text-anchor': 'middle', class: 'mnsm', 'font-weight': 600 }, k));
+        svg.appendChild(svgEl('text', { x: p[0] + 11, y: p[1] + 11, 'text-anchor': 'middle', class: 'mnsm', fill: member ? 'var(--accent-deep)' : 'var(--ink-faint)' },
+          member ? 'มีสมาชิก' : 'ไม่มีสมาชิก'));
+      } else {
+        svg.appendChild(svgEl('circle', {
+          cx: p[0], cy: p[1], r: 20,
+          fill: isSrc ? 'var(--signal-wash)' : 'var(--surface)',
+          stroke: isSrc ? 'var(--signal)' : 'var(--rule-strong)', 'stroke-width': 1.5
+        }));
+        svg.appendChild(svgEl('text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', class: 'mn', 'font-weight': 600 }, k));
+      }
+    });
+    svg.appendChild(svgEl('text', { x: 50, y: 160, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, 'ต้นทาง'));
+
+    txt.innerHTML =
+      '<div class="row"><span class="k">กลยุทธ์</span><span class="v hi">' + info.title + '</span></div>' +
+      '<div class="row"><span class="k">สิ่งที่ทำได้</span><span class="v">' + info.good + '</span></div>' +
+      '<div class="row"><span class="k">ปัญหาที่เหลือ</span><span class="v">' + info.bad + '</span></div>' +
+      '<div class="row"><span class="k">ขั้นถัดไป</span><span class="v ok">' + info.fix + '</span></div>';
+  }
+
+  document.querySelectorAll('[data-strat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cur = +b.getAttribute('data-strat');
+      document.querySelectorAll('[data-strat]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      draw();
+    });
+  });
+  draw();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ข้อใดอธิบายพฤติกรรมของเราเตอร์เมื่อได้รับแพ็กเก็ต multicast ได้ถูกต้อง',
+    a: ['ส่งออกเพียงอินเทอร์เฟซเดียวเสมอ', 'อาจทำสำเนาแล้วส่งออกหลายอินเทอร์เฟซ', 'ส่งออกทุกอินเทอร์เฟซเสมอ', 'ทิ้งแพ็กเก็ตแล้วให้ต้นทางส่งใหม่'],
+    c: 1,
+    why: 'unicast = ส่งออกอินเทอร์เฟซเดียว · multicast = อาจส่งออกหลายอินเทอร์เฟซ (ตามสมาชิกที่มีอยู่) · broadcast = ส่งออกทุกอินเทอร์เฟซ'
+  },
+  {
+    q: 'multicast IP address 232.43.14.7 แปลงเป็น Ethernet multicast address ได้เท่าใด',
+    a: ['01:00:5E:2B:0E:07', '01:00:5E:AB:0E:07', '01:00:5E:E8:2B:0E', '01:00:5E:00:0E:07'],
+    c: 0,
+    why: '3 ไบต์ขวาสุดคือ 43.14.7 = 2B:0E:07 · หลักซ้ายสุดคือ 2 ซึ่งน้อยกว่า 8 จึงไม่ต้องลบ · บวกกับ 01:00:5E:00:00:00 ได้ 01:00:5E:2B:0E:07'
+  },
+  {
+    q: 'multicast IP address 238.212.24.9 แปลงเป็น Ethernet address ได้เท่าใด',
+    a: ['01:00:5E:D4:18:09', '01:00:5E:54:18:09', '01:00:5E:EE:D4:18', '01:00:5E:4C:18:09'],
+    c: 1,
+    why: '3 ไบต์ขวาสุด = 212.24.9 = D4:18:09 · หลักซ้ายสุดคือ D = 13 ซึ่ง ≥ 8 จึงต้องลบ 8 ได้ 5 → 54:18:09 · ผลลัพธ์คือ 01:00:5E:54:18:09'
+  },
+  {
+    q: 'เหตุใด multicast IP address หลายค่าจึงแปลงได้ Ethernet address เดียวกัน',
+    a: ['เพราะ Ethernet address สั้นกว่า IP address', 'เพราะการแปลงใช้เพียง 23 บิตขวาสุดของ IP ทำให้บิตอื่นอีก 5 บิตของ group ID ถูกทิ้ง จึงเกิดการซ้ำ 32 ค่าต่อ 1 MAC', 'เพราะ Ethernet ไม่รองรับ multicast', 'เพราะ IP address ถูกบีบอัด'],
+    c: 1,
+    why: 'group ID มี 28 บิต แต่ MAC ใช้ได้เพียง 23 บิต จึงเหลือ 5 บิตที่ถูกทิ้ง → 2^5 = 32 ค่าที่ต่างกันได้ MAC เดียวกัน ผลคือการ์ดเครือข่ายอาจรับเฟรมของกลุ่มที่ไม่ได้เป็นสมาชิก ชั้น IP จึงต้องกรองซ้ำ'
+  },
+  {
+    q: 'IGMP ทำหน้าที่อะไร',
+    a: ['หาเส้นทาง multicast ทั่วทั้งอินเทอร์เน็ต', 'ช่วยให้ multicast router สร้างและปรับปรุงรายชื่อสมาชิกกลุ่มในแต่ละอินเทอร์เฟซ (ระดับท้องถิ่น)', 'แปลง IP เป็น MAC address', 'รายงานข้อผิดพลาดของแพ็กเก็ต multicast'],
+    c: 1,
+    why: 'การรวบรวมข้อมูลสมาชิกทำสองระดับ — ระดับท้องถิ่นเป็นงานของ IGMP ส่วนระดับทั่วโลก (กลุ่มไหนอยู่ที่ไหนบนอินเทอร์เน็ต) เป็นงานของ multicast routing protocols'
+  },
+  {
+    q: 'ข้อความ IGMP ถูกห่อใน IP datagram โดยตั้งค่า TTL เท่าใด และเพราะเหตุใด',
+    a: ['TTL = 255 เพื่อให้เดินทางได้ไกล', 'TTL = 64 ตามค่าปริยาย', 'TTL = 1 เพื่อไม่ให้ข้อความหลุดออกนอกเครือข่ายท้องถิ่น', 'ไม่มีการตั้ง TTL'],
+    c: 2,
+    why: 'IGMP จัดการสมาชิก "ในวงนี้" เท่านั้น การตั้ง TTL = 1 ทำให้เราเตอร์ตัวแรกที่รับต้องทิ้งแพ็กเก็ตไป จึงรับประกันว่าข้อความไม่ออกนอกวง (protocol number ในเฮดเดอร์ IP คือ 2)'
+  },
+  {
+    q: 'กลไก report suppression ใน IGMP ทำงานอย่างไร',
+    a: ['เราเตอร์บล็อกไม่ให้โฮสต์ตอบ', 'โฮสต์หน่วงเวลาสุ่มก่อนตอบ ถ้าได้ยินโฮสต์อื่นตอบแทนกลุ่มเดียวกันแล้วก็ยกเลิกการตอบของตัวเอง', 'โฮสต์ตอบพร้อมกันทั้งหมดเพื่อความรวดเร็ว', 'เราเตอร์เก็บเฉพาะคำตอบแรกแล้วทิ้งที่เหลือ'],
+    c: 1,
+    why: 'เราเตอร์ต้องการรู้แค่ว่ากลุ่มนี้ยังมีสมาชิกอยู่ไหม ไม่ได้ต้องการนับจำนวน เมื่อคนหนึ่งตอบแล้ว คนอื่นในกลุ่มเดียวกันจึงไม่ต้องตอบซ้ำ ลดทราฟฟิกได้มาก'
+  },
+  {
+    q: 'RPF (Reverse Path Forwarding) ตัดสินใจส่งต่อแพ็กเก็ตอย่างไร',
+    a: ['ดูที่อยู่ปลายทางแล้วเปิดตาราง multicast', 'ดึงที่อยู่ต้นทางออกมา แล้วส่งต่อเฉพาะสำเนาที่เข้ามาทางอินเทอร์เฟซเดียวกับที่จะใช้ส่งกลับไปหาต้นทางนั้น', 'ส่งต่อทุกสำเนาที่ได้รับ', 'สุ่มเลือกสำเนาหนึ่งฉบับ'],
+    c: 1,
+    why: 'เพราะเส้นทางที่สั้นที่สุดใน distance vector มีสมบัติสมมาตร ถ้าแพ็กเก็ตเข้ามาทางอินเทอร์เฟซที่ชี้กลับไปหาต้นทาง แสดงว่ามันเดินมาตามเส้นทางที่สั้นที่สุด สำเนาอื่นให้ทิ้ง — วิธีนี้กำจัด loop ได้โดยใช้ตาราง unicast ที่มีอยู่แล้ว'
+  },
+  {
+    q: 'ปัญหาใดที่ RPF แก้ไม่ได้ และ RPB เข้ามาแก้',
+    a: ['ปัญหา loop', 'ปัญหาที่เครือข่ายหนึ่งอาจได้รับสำเนามากกว่าหนึ่งฉบับ เมื่อมีเราเตอร์หลายตัวต่ออยู่กับเครือข่ายนั้น', 'ปัญหาการส่งไปยังเครือข่ายที่ไม่มีสมาชิก', 'ปัญหาที่อยู่ multicast ไม่พอ'],
+    c: 1,
+    why: 'RPF รับประกันว่าทุกเครือข่ายได้รับสำเนา แต่ไม่รับประกันว่าได้เพียงหนึ่งฉบับ RPB จึงกำหนด designated parent router หนึ่งตัวต่อหนึ่งเครือข่าย โดยเลือกเราเตอร์ที่มีเส้นทางสั้นที่สุดไปยังต้นทาง'
+  },
+  {
+    q: 'RPM เพิ่มอะไรเข้าไปใน RPB',
+    a: ['เพิ่มการเข้ารหัสข้อมูล', 'เพิ่ม pruning และ grafting เพื่อไม่ส่งข้อมูลไปยังเครือข่ายที่ไม่มีสมาชิก', 'เพิ่มจำนวน designated parent router', 'เพิ่ม TTL ของแพ็กเก็ต'],
+    c: 1,
+    why: 'RPB ยังเป็น broadcast คือส่งไปทุกเครือข่าย RPM จึงให้ designated parent (ซึ่งรู้ข้อมูลสมาชิกผ่าน IGMP) ส่ง prune message ไปตัดกิ่งที่ไม่มีสมาชิก และส่ง graft message เพื่อต่อกิ่งกลับเมื่อมีสมาชิกใหม่'
+  },
+  {
+    q: 'โพรโทคอลใดใช้ group-shared tree',
+    a: ['DVMRP และ MOSPF', 'CBT และ PIM-SM', 'PIM-DM และ DVMRP', 'MOSPF เท่านั้น'],
+    c: 1,
+    why: 'source-based tree: DVMRP, MOSPF, PIM-DM (สร้างต้นไม้หนึ่งต้นต่อคู่ source-group) · group-shared tree: CBT, PIM-SM (มีต้นไม้เดียวต่อกลุ่ม มีรากที่ core/rendezvous router)'
+  },
+  {
+    q: 'ความแตกต่างระหว่างการสร้างต้นไม้ของ DVMRP กับ CBT คืออะไร',
+    a: ['DVMRP สร้างจากใบขึ้นไปหาราก ส่วน CBT สร้างจากรากลงมา', 'DVMRP สร้างจากรากลงมา (broadcast ก่อนแล้วค่อยตัดกิ่ง) ส่วน CBT สร้างจากใบขึ้นไป (เราเตอร์ทยอยส่ง join message)', 'ทั้งสองสร้างเหมือนกัน', 'CBT ไม่ต้องสร้างต้นไม้'],
+    c: 1,
+    why: 'DVMRP กระจายไปทั่วก่อน แล้วค่อยตัดกิ่งที่ไม่มีสมาชิกทิ้ง (root down) · CBT รอให้เราเตอร์ที่สนใจส่ง unicast join message เข้าไปหา core ต้นไม้จึงค่อย ๆ ก่อตัวขึ้นจากใบ (leaves up) และต้นทางอาจไม่ได้เป็นส่วนหนึ่งของต้นไม้ด้วยซ้ำ'
+  },
+  {
+    q: 'คำว่า "Protocol Independent" ใน PIM หมายถึงอะไร',
+    a: ['ไม่ต้องใช้โพรโทคอล IP', 'ไม่ผูกกับโพรโทคอล unicast routing ตัวใดตัวหนึ่ง — ใช้ตารางเราต์ที่มีอยู่ได้ไม่ว่าจะสร้างโดย RIP หรือ OSPF', 'ทำงานได้โดยไม่ต้องมีเราเตอร์', 'ไม่ต้องใช้ IGMP'],
+    c: 1,
+    why: 'DVMRP ผูกกับ distance vector และ MOSPF ผูกกับ OSPF แต่ PIM ใช้ RPF โดยอาศัยตารางเราต์ unicast ที่มีอยู่แล้ว ไม่สนใจว่าตารางนั้นถูกสร้างมาด้วยโพรโทคอลอะไร'
+  },
+  {
+    q: 'MBONE แก้ปัญหาอะไร และด้วยวิธีใด',
+    a: ['ที่อยู่ multicast ไม่พอ · ด้วยการใช้ IPv6', 'เราเตอร์ส่วนใหญ่บนอินเทอร์เน็ตไม่ใช่ multicast router · ด้วยการทำ tunneling ห่อแพ็กเก็ต multicast ไว้ในแพ็กเก็ต unicast', 'แบนด์วิดท์ไม่พอ · ด้วยการบีบอัดข้อมูล', 'IGMP ทำงานช้า · ด้วยการเพิ่มไทเมอร์'],
+    c: 1,
+    why: 'multicast router มีเพียงส่วนน้อย MBONE จึงมองพวกมันเป็นกลุ่มที่เชื่อมกันทางตรรกะเหนือ unicast router เมื่อต้องข้ามช่วงที่ไม่รองรับ ก็ห่อแพ็กเก็ต multicast ไว้ในแพ็กเก็ต unicast แล้วแกะออกที่ปลายทาง'
+  }
+]);
+</script>
+</body>
+</html>

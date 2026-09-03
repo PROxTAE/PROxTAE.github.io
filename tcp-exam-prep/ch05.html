@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5 · IPv4 Addresses</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 5 · Network Layer</div>
+          <h1>IPv4 Addresses</h1>
+          <div class="chead__en">IPv4 Addresses · Classful, Classless, Subnetting, NAT</div>
+          <p class="chead__lede">บทที่เก็บคะแนนได้แน่นอนที่สุด เพราะทุกโจทย์มีวิธีทำตายตัว
+             ถ้าจำได้ 3 สูตร — <em>จำนวน address = 2<sup>32−n</sup></em>, <em>first = address AND mask</em>,
+             <em>last = address OR (NOT mask)</em> — จะทำโจทย์บทนี้ได้เกือบทั้งหมด</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แปลง IP ระหว่างเลขฐานสอง / dotted-decimal / ฐานสิบหกได้</li>
+              <li>บอกคลาสของที่อยู่ได้ทั้งจากบิตแรกและจากไบต์แรก</li>
+              <li>หา first address, last address, จำนวน address จากที่อยู่ใด ๆ พร้อม prefix</li>
+              <li>ทำ subnetting ทั้งแบบ classful และ classless ได้</li>
+              <li>รู้จัก special address และอธิบายการทำงานของ NAT ได้</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s51"><span class="tag">5-1</span> พื้นฐาน: 32 บิตนั้นเขียนได้กี่แบบ</h2>
+          <div class="sec__rule"></div>
+
+          <p>IP address คือ <strong>ตัวระบุที่ Network Layer ใช้ชี้อุปกรณ์ที่ต่ออยู่กับอินเทอร์เน็ต</strong>
+             ข้อความสำคัญสามข้อที่ต้องจำ</p>
+          <ul>
+            <li>IPv4 address ยาว <strong>32 บิต</strong></li>
+            <li>เป็นค่าที่ <strong>ไม่ซ้ำกันและใช้ได้ทั่วโลก</strong> (unique and universal)</li>
+            <li>address space = 2<sup>32</sup> = <strong>4,294,967,296</strong> ที่อยู่</li>
+          </ul>
+
+          <div class="note note--key">
+            <span class="note__k">ประโยคที่มักถูกถามแบบดักคอ</span>
+            <p>IP address ไม่ใช่ “ที่อยู่ของเครื่อง” แต่เป็น <strong>ที่อยู่ของอินเทอร์เฟซ</strong>
+               เราเตอร์ที่มี 4 พอร์ต จึงมี IP address 4 ค่า</p>
+          </div>
+
+          <h3 id="notation">สามสัญกรณ์ที่ต้องแปลงไปมาได้</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 190" width="700" role="img" aria-label="สามสัญกรณ์ของ IPv4 address">
+                <text class="sm" x="20" y="24">Binary notation (32 บิต แบ่ง 4 กลุ่ม กลุ่มละ 8 บิต)</text>
+                <g>
+                  <rect x="20" y="32" width="150" height="30" rx="3" class="f-surf2 st-rule"/>
+                  <rect x="186" y="32" width="150" height="30" rx="3" class="f-surf2 st-rule"/>
+                  <rect x="352" y="32" width="150" height="30" rx="3" class="f-surf2 st-rule"/>
+                  <rect x="518" y="32" width="150" height="30" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mn" x="95" y="52" text-anchor="middle">10000001</text>
+                  <text class="mn" x="261" y="52" text-anchor="middle">00001011</text>
+                  <text class="mn" x="427" y="52" text-anchor="middle">00001011</text>
+                  <text class="mn" x="593" y="52" text-anchor="middle">11101111</text>
+                </g>
+                <g stroke="var(--accent)" fill="none">
+                  <path d="M95 62 L95 88"/><path d="M261 62 L261 88"/><path d="M427 62 L427 88"/><path d="M593 62 L593 88"/>
+                </g>
+                <text class="sm" x="20" y="108">Dotted-decimal notation (แต่ละกลุ่ม → เลขฐานสิบ 0–255)</text>
+                <g>
+                  <rect x="20" y="116" width="150" height="30" rx="3" class="f-accw st-acc"/>
+                  <rect x="186" y="116" width="150" height="30" rx="3" class="f-accw st-acc"/>
+                  <rect x="352" y="116" width="150" height="30" rx="3" class="f-accw st-acc"/>
+                  <rect x="518" y="116" width="150" height="30" rx="3" class="f-accw st-acc"/>
+                  <text class="mn" x="95" y="136" text-anchor="middle" font-weight="500">129</text>
+                  <text class="mn" x="261" y="136" text-anchor="middle" font-weight="500">11</text>
+                  <text class="mn" x="427" y="136" text-anchor="middle" font-weight="500">11</text>
+                  <text class="mn" x="593" y="136" text-anchor="middle" font-weight="500">239</text>
+                  <text class="mn" x="178" y="136" text-anchor="middle" fill="var(--signal)">.</text>
+                  <text class="mn" x="344" y="136" text-anchor="middle" fill="var(--signal)">.</text>
+                  <text class="mn" x="510" y="136" text-anchor="middle" fill="var(--signal)">.</text>
+                </g>
+                <text class="sm" x="20" y="172">Hexadecimal notation (ทีละ 4 บิต → 1 หลัก): <tspan class="mn" fill="var(--signal)">0x810B0BEF</tspan></text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.1</b>สามสัญกรณ์ของที่อยู่เดียวกัน — เลขฐานสองใช้ตอนคำนวณ, dotted-decimal ใช้ตอนเขียน, ฐานสิบหกใช้ตอนอ่าน dump</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.3</span> หาที่ผิดในที่อยู่ต่อไปนี้</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><span class="mono">111.56.045.78</span> → ผิด เพราะ <strong>ห้ามมีเลข 0 นำหน้า</strong> (045)
+                    เหตุผล: บางระบบตีความเลขนำศูนย์เป็นฐานแปด</li>
+                <li><span class="mono">221.34.7.8.20</span> → ผิด เพราะ <strong>มีเกิน 4 ไบต์</strong></li>
+                <li><span class="mono">75.45.301.14</span> → ผิด เพราะ <strong>แต่ละไบต์ต้อง ≤ 255</strong> (301 เกิน)</li>
+                <li><span class="mono">11100010.23.14.67</span> → ผิด เพราะ <strong>ปนสัญกรณ์ฐานสองกับ dotted-decimal</strong></li>
+              </ol>
+            </div>
+          </div>
+
+          <h3 id="ops">การดำเนินการระดับบิตที่ต้องใช้ตลอดบท</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>การดำเนินการ</th><th>ใช้ทำอะไร</th><th>ทางลัดคิดในหัว</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="num">NOT (complement)</td>
+                  <td>หา “ส่วนกลับของ mask” เพื่อใช้หา last address</td>
+                  <td>ไบต์ที่เป็น 255 → 0, ไบต์ที่เป็น 0 → 255, ไบต์อื่น ๆ → 255 − ค่านั้น</td>
+                </tr>
+                <tr>
+                  <td class="num">AND</td>
+                  <td>address AND mask = <strong>first address</strong> (network address)</td>
+                  <td>mask ไบต์ = 255 → คัดลอกไบต์ของ address มาเลย<br>mask ไบต์ = 0 → ผลเป็น 0<br>mask ไบต์อื่น → ต้อง AND ทีละบิต</td>
+                </tr>
+                <tr>
+                  <td class="num">OR</td>
+                  <td>address OR (NOT mask) = <strong>last address</strong></td>
+                  <td>(NOT mask) ไบต์ = 255 → ผลเป็น 255<br>= 0 → คัดลอกไบต์ของ address<br>ไบต์อื่น → OR ทีละบิต</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.5 · 5.6</span> การบวกลบที่อยู่ในฐาน 256</div>
+            <div class="calc__body">
+              <p><strong>โจทย์ 5.5</strong> ช่วงหนึ่งเริ่มที่ 146.102.29.0 จบที่ 146.102.32.255 มีกี่ที่อยู่</p>
+              <div class="eq">   146.102. 32.255   (last)
+ −  146.102. 29.  0   (first)
+ ─────────────────────
+      0.  0.  3.255   ← ผลลบในฐาน 256
+
+จำนวน = (3 × 256) + 255 + <span class="hi">1</span> = 768 + 255 + 1 = <span class="ok">1,024 ที่อยู่</span></div>
+              <p class="lab__hint" style="margin-top:0">อย่าลืม <strong>+1</strong> เพราะนับรวมตัวแรกด้วย (เหมือนนับจำนวนวันแบบรวมวันแรก)</p>
+              <p style="margin-top:14px"><strong>โจทย์ 5.6</strong> ที่อยู่แรกคือ 14.11.45.96 มีทั้งหมด 32 ที่อยู่ ที่อยู่สุดท้ายคืออะไร</p>
+              <div class="eq">32 − 1 = 31 → เขียนในฐาน 256 = 0.0.0.31
+
+   14. 11. 45. 96
+ +  0.  0.  0. 31
+ ─────────────────
+   <span class="ok">14. 11. 45.127</span></div>
+              <div class="ans"><b>คำตอบ:</b> 14.11.45.127</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s52"><span class="tag">5-2</span> Classful Addressing (สถาปัตยกรรมเดิม)</h2>
+          <div class="sec__rule"></div>
+
+          <p>ในยุคแรก address space ถูกแบ่งเป็น 5 คลาส โดยดูจาก <strong>บิตซ้ายสุด</strong> เพียงไม่กี่บิต
+             แม้ปัจจุบันจะเลิกใช้แล้ว แต่ยังต้องเข้าใจ เพราะเป็นที่มาของ classless addressing และเป็นคำอธิบายว่า
+             “ทำไมที่อยู่ถึงหมด”</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="วิธีหาคลาสของที่อยู่จากบิตซ้ายสุด">
+                <text class="lbl" x="20" y="20" font-weight="600">วิธีที่ 1 — ไล่ตรวจบิตทีละตัวจากซ้าย</text>
+                <g>
+                  <circle cx="60" cy="60" r="16" class="f-surf2 st-rule"/><text class="mnsm" x="60" y="64" text-anchor="middle">เริ่ม</text>
+                  <path d="M76 60 L120 60" class="st-rule" stroke-dasharray="3 3"/>
+                  <circle cx="140" cy="60" r="16" class="f-surf st-ink"/><text class="mnsm" x="140" y="64" text-anchor="middle">b1</text>
+                  <path d="M140 76 L140 108" class="st-acc"/><text class="mnsm" x="150" y="96" fill="var(--accent)">0</text>
+                  <rect x="105" y="110" width="70" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="140" y="127" text-anchor="middle" fill="var(--accent-deep)">Class A</text>
+                  <path d="M156 60 L200 60" class="st-rule"/><text class="mnsm" x="178" y="52" text-anchor="middle">1</text>
+                  <circle cx="220" cy="60" r="16" class="f-surf st-ink"/><text class="mnsm" x="220" y="64" text-anchor="middle">b2</text>
+                  <path d="M220 76 L220 108" class="st-acc"/><text class="mnsm" x="230" y="96" fill="var(--accent)">0</text>
+                  <rect x="185" y="110" width="70" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="220" y="127" text-anchor="middle" fill="var(--accent-deep)">Class B</text>
+                  <path d="M236 60 L280 60" class="st-rule"/><text class="mnsm" x="258" y="52" text-anchor="middle">1</text>
+                  <circle cx="300" cy="60" r="16" class="f-surf st-ink"/><text class="mnsm" x="300" y="64" text-anchor="middle">b3</text>
+                  <path d="M300 76 L300 108" class="st-acc"/><text class="mnsm" x="310" y="96" fill="var(--accent)">0</text>
+                  <rect x="265" y="110" width="70" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="300" y="127" text-anchor="middle" fill="var(--accent-deep)">Class C</text>
+                  <path d="M316 60 L360 60" class="st-rule"/><text class="mnsm" x="338" y="52" text-anchor="middle">1</text>
+                  <circle cx="380" cy="60" r="16" class="f-surf st-ink"/><text class="mnsm" x="380" y="64" text-anchor="middle">b4</text>
+                  <path d="M380 76 L380 108" class="st-acc"/><text class="mnsm" x="390" y="96" fill="var(--accent)">0</text>
+                  <rect x="345" y="110" width="70" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="380" y="127" text-anchor="middle" fill="var(--accent-deep)">Class D</text>
+                  <path d="M396 60 L440 60" class="st-rule"/><text class="mnsm" x="418" y="52" text-anchor="middle">1</text>
+                  <rect x="440" y="47" width="70" height="26" rx="3" class="f-sigw st-sig"/><text class="mnsm" x="475" y="64" text-anchor="middle" fill="var(--signal)">Class E</text>
+                </g>
+                <text class="lbl" x="20" y="176" font-weight="600">วิธีที่ 2 — ดูไบต์แรกในรูป dotted-decimal (เร็วกว่ามาก)</text>
+                <g>
+                  <rect x="20" y="188" width="128" height="42" rx="3" class="f-accw st-acc"/>
+                  <text class="mn" x="84" y="205" text-anchor="middle" font-weight="500">A</text><text class="mnsm" x="84" y="221" text-anchor="middle">0 – 127</text>
+                  <rect x="156" y="188" width="128" height="42" rx="3" class="f-accw st-acc"/>
+                  <text class="mn" x="220" y="205" text-anchor="middle" font-weight="500">B</text><text class="mnsm" x="220" y="221" text-anchor="middle">128 – 191</text>
+                  <rect x="292" y="188" width="128" height="42" rx="3" class="f-accw st-acc"/>
+                  <text class="mn" x="356" y="205" text-anchor="middle" font-weight="500">C</text><text class="mnsm" x="356" y="221" text-anchor="middle">192 – 223</text>
+                  <rect x="428" y="188" width="128" height="42" rx="3" class="f-sigw st-sig"/>
+                  <text class="mn" x="492" y="205" text-anchor="middle" font-weight="500">D</text><text class="mnsm" x="492" y="221" text-anchor="middle">224 – 239</text>
+                  <rect x="564" y="188" width="116" height="42" rx="3" class="f-sigw st-sig"/>
+                  <text class="mn" x="622" y="205" text-anchor="middle" font-weight="500">E</text><text class="mnsm" x="622" y="221" text-anchor="middle">240 – 255</text>
+                </g>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.6 · 5.7</b>สองวิธีหาคลาส — ในห้องสอบใช้วิธีที่ 2 เพราะเร็วกว่า แต่ต้องอธิบายวิธีที่ 1 ได้ด้วย</div>
+          </div>
+
+          <h3 id="occupancy">การแบ่งพื้นที่ที่อยู่ และสาเหตุที่ที่อยู่หมด</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead>
+                <tr><th>คลาส</th><th class="num">n (netid)</th><th class="num">จำนวนบล็อก</th><th class="num">ที่อยู่ต่อบล็อก</th><th class="num">% ของทั้งหมด</th><th>Default mask</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>A</strong></td><td class="num">8</td><td class="num">128</td><td class="num">16,777,216</td><td class="num">50%</td><td class="num">255.0.0.0 (/8)</td></tr>
+                <tr><td><strong>B</strong></td><td class="num">16</td><td class="num">16,384</td><td class="num">65,536</td><td class="num">25%</td><td class="num">255.255.0.0 (/16)</td></tr>
+                <tr><td><strong>C</strong></td><td class="num">24</td><td class="num">2,097,152</td><td class="num">256</td><td class="num">12.5%</td><td class="num">255.255.255.0 (/24)</td></tr>
+                <tr><td><strong>D</strong></td><td class="num">—</td><td class="num">1 บล็อก</td><td class="num">268,435,456</td><td class="num">6.25%</td><td>ไม่มี — ใช้ multicast</td></tr>
+                <tr><td><strong>E</strong></td><td class="num">—</td><td class="num">1 บล็อก</td><td class="num">268,435,456</td><td class="num">6.25%</td><td>ไม่มี — สงวนไว้</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--warn">
+            <span class="note__k">ปัญหาของ classful (ออกสอบเป็นข้อเขียน)</span>
+            <p><strong>Class A</strong> — องค์กรที่ได้บล็อกหนึ่งจะได้ 16 ล้านที่อยู่ ไม่มีองค์กรไหนใช้หมด → <em>เสียเปล่านับล้าน</em><br>
+               <strong>Class B</strong> — 65,536 ที่อยู่ ก็ยังใหญ่เกินไปสำหรับองค์กรส่วนใหญ่ → <em>เสียเปล่าเช่นกัน</em><br>
+               <strong>Class C</strong> — มีแค่ 256 ที่อยู่ กลับ <em>เล็กเกินไป</em> จนแทบไม่มีองค์กรไหนพอดี<br>
+               รวมแล้วคือ “ขนาดบล็อกมีให้เลือกแค่ 3 ขนาด” จึงไม่มีทางพอดีกับความต้องการจริง — นี่คือเหตุผลที่ต้องเปลี่ยนไปใช้ classless</p>
+          </div>
+
+          <h3 id="twolevel">Two-level addressing: netid + hostid</h3>
+          <p>ใน classful ที่อยู่ถูกแบ่งเป็นสองส่วนโดยคลาสเป็นตัวกำหนดจุดตัด</p>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="netid และ hostid ของแต่ละคลาส">
+                <g>
+                  <text class="mn" x="20" y="34" font-weight="500">Class A</text>
+                  <rect x="90" y="20" width="140" height="24" rx="2" class="f-accw st-acc"/><text class="mnsm" x="160" y="36" text-anchor="middle" fill="var(--accent-deep)">netid (8)</text>
+                  <rect x="230" y="20" width="420" height="24" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="440" y="36" text-anchor="middle" fill="var(--signal)">hostid (24)</text>
+                </g>
+                <g>
+                  <text class="mn" x="20" y="80" font-weight="500">Class B</text>
+                  <rect x="90" y="66" width="280" height="24" rx="2" class="f-accw st-acc"/><text class="mnsm" x="230" y="82" text-anchor="middle" fill="var(--accent-deep)">netid (16)</text>
+                  <rect x="370" y="66" width="280" height="24" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="510" y="82" text-anchor="middle" fill="var(--signal)">hostid (16)</text>
+                </g>
+                <g>
+                  <text class="mn" x="20" y="126" font-weight="500">Class C</text>
+                  <rect x="90" y="112" width="420" height="24" rx="2" class="f-accw st-acc"/><text class="mnsm" x="300" y="128" text-anchor="middle" fill="var(--accent-deep)">netid (24)</text>
+                  <rect x="510" y="112" width="140" height="24" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="580" y="128" text-anchor="middle" fill="var(--signal)">hostid (8)</text>
+                </g>
+                <line x1="90" y1="150" x2="650" y2="150" class="st-rule"/>
+                <text class="mnsm" x="90" y="166">บิตที่ 0</text>
+                <text class="mnsm" x="230" y="166" text-anchor="middle">8</text>
+                <text class="mnsm" x="370" y="166" text-anchor="middle">16</text>
+                <text class="mnsm" x="510" y="166" text-anchor="middle">24</text>
+                <text class="mnsm" x="650" y="166" text-anchor="end">32</text>
+                <text class="sm" x="90" y="194">first address = ตั้ง hostid เป็น 0 ทั้งหมด · last address = ตั้ง hostid เป็น 1 ทั้งหมด</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.8</b>จุดตัดระหว่าง netid กับ hostid ถูกกำหนดโดยคลาส — นี่คือข้อจำกัดหลักของ classful</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.13</span> ที่อยู่ 73.22.17.25 — หาจำนวน, first, last</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ไบต์แรก = 73 อยู่ในช่วง 0–127 → <strong>Class A</strong> → n = 8</li>
+                <li>จำนวนที่อยู่ = 2<sup>32−n</sup> = 2<sup>32−8</sup> = 2<sup>24</sup> = <strong>16,777,216</strong></li>
+                <li>first address: เก็บ 8 บิตซ้ายไว้ ตั้ง 24 บิตขวาเป็น 0 →
+                  <div class="eq">73 . <span class="hi">22 . 17 . 25</span>   →   73 . <span class="ok">0 . 0 . 0</span>   =  <span class="ok">73.0.0.0/8</span></div>
+                </li>
+                <li>last address: เก็บ 8 บิตซ้ายไว้ ตั้ง 24 บิตขวาเป็น 1 →
+                  <div class="eq">73 . <span class="hi">22 . 17 . 25</span>   →   73 . <span class="ok">255 . 255 . 255</span>   =  <span class="ok">73.255.255.255/8</span></div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.14 · 5.15</span> อีกสองคลาสให้ครบ</div>
+            <div class="calc__body">
+              <p><strong>180.8.17.9</strong> → ไบต์แรก 180 อยู่ในช่วง 128–191 → Class B → n = 16</p>
+              <div class="eq">จำนวน = 2<sup>32−16</sup> = 2<sup>16</sup> = <span class="ok">65,536</span>
+first  = <span class="ok">180.8.0.0/16</span>       (ตั้ง 16 บิตขวาเป็น 0)
+last   = <span class="ok">180.8.255.255/16</span>   (ตั้ง 16 บิตขวาเป็น 1)</div>
+              <p><strong>200.11.8.45</strong> → ไบต์แรก 200 อยู่ในช่วง 192–223 → Class C → n = 24</p>
+              <div class="eq">จำนวน = 2<sup>32−24</sup> = 2<sup>8</sup> = <span class="ok">256</span>
+first  = <span class="ok">200.11.8.0/24</span>
+last   = <span class="ok">200.11.8.255/24</span></div>
+            </div>
+          </div>
+
+          <h3 id="mask">Network mask และการหา network address</h3>
+          <p><strong>Network address</strong> คือตัวระบุของเครือข่าย ใช้โดยเราเตอร์เพื่อค้นตารางเราต์
+             หาได้จาก <span class="term">destination address AND default mask</span></p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.16</span> เราเตอร์รับแพ็กเก็ตปลายทาง 201.24.67.32 — หา network address</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ไบต์แรก 201 → อยู่ในช่วง 192–223 → <strong>Class C</strong> → default mask = 255.255.255.0</li>
+                <li>ทำ AND ทีละไบต์ โดยใช้ทางลัด (mask = 255 → คัดลอก, mask = 0 → เป็น 0)
+                  <div class="eq">  201 . 24 . 67 . 32     address
+AND 255 .255 .255 .  0     mask
+─────────────────────
+  <span class="ok">201 . 24 . 67 .  0</span>     network address</div>
+                </li>
+              </ol>
+              <div class="ans"><b>คำตอบ:</b> 201.24.67.0 — เราเตอร์เอาค่านี้ไปค้นตารางเราต์</div>
+            </div>
+          </div>
+
+          <h3 id="subnetting">Subnetting: เพิ่มระดับที่สาม</h3>
+          <p>องค์กรที่ได้บล็อกใหญ่มา อยากแบ่งภายในเป็นหลายเครือข่ายย่อย โดยที่ <strong>โลกภายนอกยังเห็นเป็นเครือข่ายเดียว</strong>
+             วิธีคือ “ยืมบิตจาก hostid มาทำ subnetid”</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="โครงสร้างสองระดับเทียบสามระดับ">
+                <text class="sm" x="20" y="20">ก่อน subnetting (two-level) — Class B, /16</text>
+                <rect x="20" y="28" width="300" height="26" rx="2" class="f-accw st-acc"/><text class="mnsm" x="170" y="45" text-anchor="middle" fill="var(--accent-deep)">netid — 16 บิต</text>
+                <rect x="320" y="28" width="360" height="26" rx="2" class="f-surf2 st-rule"/><text class="mnsm" x="500" y="45" text-anchor="middle">hostid — 16 บิต (65,536 โฮสต์)</text>
+
+                <text class="sm" x="20" y="92">หลัง subnetting (three-level) — แบ่งเป็น 4 subnet, /18</text>
+                <rect x="20" y="100" width="300" height="26" rx="2" class="f-accw st-acc"/><text class="mnsm" x="170" y="117" text-anchor="middle" fill="var(--accent-deep)">netid — 16 บิต</text>
+                <rect x="320" y="100" width="46" height="26" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="343" y="117" text-anchor="middle" fill="var(--signal)">2</text>
+                <rect x="366" y="100" width="314" height="26" rx="2" class="f-surf2 st-rule"/><text class="mnsm" x="523" y="117" text-anchor="middle">hostid — 14 บิต (16,384 โฮสต์/subnet)</text>
+                <text class="mnsm" x="343" y="142" text-anchor="middle" fill="var(--signal)">subnetid</text>
+                <text class="sm" x="20" y="172">log₂4 = 2 → ยืม 2 บิต → n เพิ่มจาก 16 เป็น 18 → subnet mask = 255.255.192.0</text>
+                <text class="sm" x="20" y="192" fill="var(--ink-faint)">โลกภายนอกยังเห็นแค่ “เครือข่ายเดียว /16” — การแบ่งเป็นเรื่องภายในองค์กรล้วน ๆ</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.24 · 5.25</b>subnetid ถูกยืมมาจากบิตซ้ายสุดของ hostid — netid เดิมไม่ถูกแตะ</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.20 · 5.21</span> แบ่ง Class B เป็น 4 subnet</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>เดิม n = 16 (Class B) ต้องการ 4 subnet → ยืมบิตเพิ่ม log₂4 = 2 บิต
+                  <div class="eq">n₁ = n₂ = n₃ = n₄ = 16 + log₂4 = 16 + 2 = <span class="ok">18</span></div>
+                </li>
+                <li>subnet mask มี 1 จำนวน 18 ตัว และ 0 จำนวน 14 ตัว
+                  <div class="eq"><span class="p">11111111 11111111 11</span><span class="s">000000 00000000</span>
+   255   .   255   . <span class="hi">192</span>  .   0        ← 11000000₂ = 192</div>
+                  <p style="margin:6px 0 0">สังเกตว่าต่างจาก network mask ของ Class B (255.255.0.0)</p>
+                </li>
+                <li>ถ้าที่อยู่หนึ่งใน subnet 2 คือ <strong>141.14.120.77</strong> หา subnet address ด้วย AND
+                  <div class="eq">  141 . 14 . 120 . 77
+AND 255 .255 . <span class="hi">192</span> .  0
+─────────────────────
+     ไบต์ 1,2,4 ใช้ทางลัด (255→คัดลอก, 0→ศูนย์)
+     ไบต์ 3 ต้อง AND ทีละบิต:
+        120 = 01111000
+        192 = 11000000
+        AND = <span class="hi">01000000</span> = 64
+─────────────────────
+  <span class="ok">141 . 14 . 64 . 0</span>   ← subnet address</div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <h3 id="supernet">Supernetting (แนวคิดย้อนกลับ)</h3>
+          <p>องค์กรขนาดกลางต้องการ 1,000 ที่อยู่ Class C ให้แค่ 256 → ต้องขอหลายบล็อก
+             <strong>Supernetting</strong> คือการรวมบล็อก Class C ที่ต่อเนื่องกันหลายบล็อกให้เป็นบล็อกเดียว
+             ทำได้โดย <strong>ลดจำนวนบิตของ mask ลง</strong> (mask สั้นลง = บล็อกใหญ่ขึ้น)</p>
+          <div class="eq">subnet mask : ยาวกว่า default   (แบ่งเล็กลง)   เช่น /18 จาก /16
+default mask: ตามคลาส                          /8, /16, /24
+supernet mask: สั้นกว่า default (รวมใหญ่ขึ้น)  เช่น /22 จาก /24</div>
+          <p>แต่ supernetting ยังแก้ปัญหาไม่ได้จริง เพราะยังต้องรวมบล็อกที่ <em>ต่อเนื่องกัน</em> และจำนวนต้องเป็นกำลังของ 2
+             จึงเป็นที่มาของทางออกจริง คือ classless addressing</p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s53"><span class="tag">5-3</span> Classless Addressing (ที่ใช้จริงทุกวันนี้)</h2>
+          <div class="sec__rule"></div>
+
+          <p>แนวคิดเดียวคือ <strong>ทิ้งคลาสไปเลย ให้บล็อกมีขนาดเท่าไรก็ได้</strong> โดยแบ่งที่อยู่เป็นสองส่วน</p>
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>ใน classless addressing <strong>prefix</strong> ทำหน้าที่ระบุเครือข่าย และ <strong>suffix</strong> ระบุโฮสต์
+               ความยาว prefix (n) เป็นได้ตั้งแต่ <strong>1 ถึง 32</strong></p>
+          </div>
+
+          <p>เขียนด้วย <strong>slash notation</strong> หรือ CIDR notation: <span class="term">x.y.z.t/n</span></p>
+          <ul>
+            <li>n เล็ก → บล็อกใหญ่ (n = 0 คือทั้งอินเทอร์เน็ต 2<sup>32</sup> ที่อยู่)</li>
+            <li>n ใหญ่ → บล็อกเล็ก (n = 32 คือบล็อกที่มีที่อยู่เดียว)</li>
+            <li>จำนวนที่อยู่ในบล็อกจึง <strong>แปรผกผัน</strong> กับ n</li>
+          </ul>
+
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>ใน classless addressing เราต้องรู้ <strong>ที่อยู่หนึ่งค่าในบล็อก</strong> และ <strong>ความยาว prefix</strong>
+               จึงจะระบุบล็อกได้ — ที่อยู่เดี่ยว ๆ ไม่พอ เช่น 230.8.24.56 อาจอยู่ในบล็อกใดก็ได้ ขึ้นกับว่า n เป็นเท่าไร</p>
+          </div>
+
+          <h3 id="threeformula">สามสูตรที่ทำโจทย์ได้ทั้งบท</h3>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สูตรหลัก</span> ให้ที่อยู่ x.y.z.t/n</div>
+            <div class="calc__body">
+              <div class="eq">1)  จำนวนที่อยู่ในบล็อก   N = 2<sup>(32 − n)</sup>
+
+2)  first address       = address <span class="hi">AND</span> mask
+    (network address)     mask = 1 จำนวน n ตัว ตามด้วย 0 จำนวน (32−n) ตัว
+
+3)  last address        = address <span class="hi">OR</span> (NOT mask)
+    (broadcast address)   NOT mask = 0 จำนวน n ตัว ตามด้วย 1 จำนวน (32−n) ตัว
+
+    ตรวจซ้ำได้ด้วย:  last = first + N − 1</div>
+            </div>
+          </div>
+
+          <!-- ============ LAB: IP calculator ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">เครื่องคิดเลขที่อยู่ IPv4 — แสดงทุกขั้นตอน</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="ipIn">ที่อยู่ใดก็ได้ในบล็อก</label>
+                  <input type="text" id="ipIn" value="167.199.170.82" style="width:180px"></div>
+                <div class="field"><label for="ipN">prefix /n</label>
+                  <input type="number" id="ipN" value="27" min="0" max="32" style="width:90px"></div>
+                <button class="btn" id="ipEx1" type="button">Ex 5.27</button>
+                <button class="btn" id="ipEx2" type="button">Ex 5.28</button>
+                <button class="btn" id="ipEx3" type="button">Ex 5.29</button>
+              </div>
+              <div class="out" id="ipOut"></div>
+              <div class="lab__hint">สีฟ้า = บิตส่วน prefix (คงที่ทั้งบล็อก) · สีเทา = บิตส่วน suffix (เปลี่ยนได้ = จำนวนโฮสต์)</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.27</span> 167.199.170.82/27 — ทำมือทีละขั้น</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>n = 27 → mask มี 1 จำนวน 27 ตัว, 0 จำนวน 5 ตัว
+                  <div class="eq"><span class="p">11111111 11111111 11111111 111</span><span class="s">00000</span>
+    255      255      255      <span class="hi">224</span>      ← 11100000₂ = 224</div>
+                </li>
+                <li>จำนวนที่อยู่ = 2<sup>32−27</sup> = 2<sup>5</sup> = <strong>32</strong></li>
+                <li>first address = address AND mask — ไบต์ 1–3 mask เป็น 255 จึงคัดลอก, ไบต์ 4 ต้อง AND
+                  <div class="eq">  82 = 010<span class="hi">10010</span>
+ 224 = 111<span class="hi">00000</span>
+ AND = <span class="ok">01000000</span> = 64
+
+first = <span class="ok">167.199.170.64/27</span></div>
+                </li>
+                <li>last address = address OR (NOT mask) โดย NOT 255.255.255.224 = 0.0.0.31
+                  <div class="eq">  82 = 01010010
+  31 = 00011111
+  OR = <span class="ok">01011111</span> = 95
+
+last = <span class="ok">167.199.170.95/27</span></div>
+                </li>
+                <li>ตรวจซ้ำ: 64 + 32 − 1 = 95 ✓</li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.29</span> 110.23.120.14/20 — กรณีที่ mask ตัดกลางไบต์ที่ 3</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>n = 20 → mask = <span class="mono">255.255.240.0</span> (20 = 8+8+4 → ไบต์ที่ 3 คือ 11110000₂ = 240)</li>
+                <li>จำนวน = 2<sup>32−20</sup> = 2<sup>12</sup> = <strong>4,096</strong></li>
+                <li>first: ไบต์ 1, 2 คัดลอก · ไบต์ 4 เป็น 0 · ไบต์ 3 ต้อง AND
+                  <div class="eq"> 120 = 0111<span class="hi">1000</span>
+ 240 = 1111<span class="hi">0000</span>
+ AND = <span class="ok">01110000</span> = 112
+
+first = <span class="ok">110.23.112.0/20</span></div>
+                </li>
+                <li>last: NOT mask = 0.0.15.255 · ไบต์ 1,2 คัดลอก · ไบต์ 4 = 255 · ไบต์ 3 ต้อง OR
+                  <div class="eq"> 120 = 01111000
+  15 = 00001111
+  OR = <span class="ok">01111111</span> = 127
+
+last = <span class="ok">110.23.127.255/20</span></div>
+                </li>
+                <li>ตรวจ: 112 → 127 คือ 16 ค่า × 256 (ไบต์สุดท้าย) = 4,096 ✓</li>
+              </ol>
+            </div>
+          </div>
+
+          <h3 id="alloc">กฎการจัดสรรบล็อก (สามข้อ — ออกสอบแน่)</h3>
+          <div class="note note--exam">
+            <span class="note__k">Restriction</span>
+            <p>1. จำนวนที่อยู่ในบล็อก <strong>ต้องเป็นกำลังของ 2</strong> (1, 2, 4, 8, 16, …)<br>
+               2. ที่อยู่แรกของบล็อก <strong>ต้องหารด้วยจำนวนที่อยู่ในบล็อกลงตัว</strong><br>
+               3. บล็อกต้องประกอบด้วยที่อยู่ที่ <strong>ต่อเนื่องกัน</strong></p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.30</span> ISP ขอ 1,000 ที่อยู่</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>1,000 ไม่ใช่กำลังของ 2 → ต้องปัดขึ้นเป็นกำลังของ 2 ที่ใกล้ที่สุด = <strong>1,024 = 2<sup>10</sup></strong></li>
+                <li>หา prefix length: <div class="eq">n = 32 − log₂(1024) = 32 − 10 = <span class="ok">22</span></div></li>
+                <li>เลือกที่อยู่เริ่มต้นที่หารด้วย 1,024 ลงตัว → เลือก 18.14.12.0
+                  <div class="eq">แปลง 18.14.12.0 เป็นเลขเต็ม:
+(18×2²⁴) + (14×2¹⁶) + (12×2⁸) + 0 = 302,846,976
+302,846,976 ÷ 1024 = 295,749 พอดี  <span class="ok">✓ หารลงตัว</span></div>
+                </li>
+                <li>ได้บล็อก <strong>18.14.12.0/22</strong> → first = 18.14.12.0, last = 18.14.15.255
+                  <div class="eq">1024 ที่อยู่ = 4 × 256 → ไบต์ที่ 3 กินช่วง 12, 13, 14, <span class="hi">15</span>
+last = 18.14.<span class="hi">15</span>.255</div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <h3 id="clsubnet">Subnetting ในระบบ classless</h3>
+          <p>กฎเดียวกับการจัดสรรบล็อก แต่ใช้กับการแบ่งภายใน โดยหลักการสำคัญคือ
+             <strong>จัดสรรบล็อกใหญ่ก่อนเสมอ</strong> ไม่งั้นจะเจอปัญหา “ที่อยู่เริ่มต้นหารไม่ลงตัว”</p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.32</span> ได้บล็อก 130.34.12.64/26 แบ่งเป็น 4 subnet เท่า ๆ กัน</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ขนาดบล็อกทั้งหมด N = 2<sup>32−26</sup> = <strong>64</strong> ที่อยู่ → first 130.34.12.64, last 130.34.12.127</li>
+                <li>แบ่งเท่ากัน 4 ส่วน → ส่วนละ 64 ÷ 4 = <strong>16</strong> ที่อยู่ (เป็นกำลังของ 2 ✓)</li>
+                <li>prefix ของแต่ละ subnet: n = 32 − log₂16 = 32 − 4 = <strong>/28</strong> → mask 255.255.255.240</li>
+                <li>แจกไล่ทีละ 16 จากที่อยู่แรก โดยที่อยู่เริ่มต้นทุกก้อนต้องหารด้วย 16 ลงตัว
+                  <div class="eq">subnet 1 : 130.34.12. <span class="hi">64</span> /28  →  130.34.12. 79    (64  ÷16 = 4 ✓)
+subnet 2 : 130.34.12. <span class="hi">80</span> /28  →  130.34.12. 95    (80  ÷16 = 5 ✓)
+subnet 3 : 130.34.12. <span class="hi">96</span> /28  →  130.34.12.111    (96  ÷16 = 6 ✓)
+subnet 4 : 130.34.12.<span class="hi">112</span> /28  →  130.34.12.127    (112 ÷16 = 7 ✓)</div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.33</span> บล็อก 14.24.74.0/24 แบ่งเป็น 3 subnet ขนาดไม่เท่ากัน (120, 60, 10)</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>บล็อกทั้งหมด N = 2<sup>32−24</sup> = <strong>256</strong> → 14.24.74.0 ถึง 14.24.74.255</li>
+                <li>ปัดแต่ละคำขอขึ้นเป็นกำลังของ 2 แล้ว <strong>เรียงจากใหญ่ไปเล็ก</strong>
+                  <div class="eq">ขอ 120 → ให้ <span class="hi">128</span> = 2⁷ → n = 32 − 7 = /25
+ขอ  60 → ให้  <span class="hi">64</span> = 2⁶ → n = 32 − 6 = /26
+ขอ  10 → ให้  <span class="hi">16</span> = 2⁴ → n = 32 − 4 = /28</div>
+                </li>
+                <li>แจกไล่จากที่อยู่แรก
+                  <div class="eq">subblock 1 (128) : 14.24.74.  0 /25  →  14.24.74.127   (  0 ÷128 = 0 ✓)
+subblock 2 ( 64) : 14.24.74.128 /26  →  14.24.74.191   (128 ÷ 64 = 2 ✓)
+subblock 3 ( 16) : 14.24.74.192 /28  →  14.24.74.207   (192 ÷ 16 =12 ✓)</div>
+                </li>
+                <li>ตรวจที่เหลือ: 128 + 64 + 16 = 208 ที่อยู่ถูกใช้ → เหลือ 256 − 208 = <strong>48 ที่อยู่</strong> สำรองไว้
+                  <div class="eq">ช่วงที่เหลือ : 14.24.74.<span class="ok">208</span>  ถึง  14.24.74.255   (48 ที่อยู่)</div>
+                </li>
+              </ol>
+              <div class="note note--warn" style="margin-bottom:0">
+                <span class="note__k">ข้อควรระวัง</span>
+                <p>ถ้าแจกบล็อกเล็กก่อน เช่นให้ 16 ที่อยู่เริ่มที่ 14.24.74.0 แล้วค่อยให้ 128 ที่อยู่เริ่มที่ 14.24.74.16
+                   จะ <strong>ผิดกฎข้อ 2 ทันที</strong> เพราะ 16 หารด้วย 128 ไม่ลงตัว — จึงต้องเรียงจากใหญ่ไปเล็กเสมอ</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- ============ LAB: subnet designer ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">ตัวออกแบบ Subnet — ใส่ความต้องการแล้วดูผลจัดสรร</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="snBase">บล็อกที่ได้รับ</label>
+                  <input type="text" id="snBase" value="14.24.74.0" style="width:160px"></div>
+                <div class="field"><label for="snN">/n</label>
+                  <input type="number" id="snN" value="24" min="0" max="32" style="width:80px"></div>
+                <div class="field" style="flex:1;min-width:220px"><label for="snReq">จำนวนโฮสต์ที่ต้องการ (คั่นด้วยจุลภาค)</label>
+                  <input type="text" id="snReq" value="120, 60, 10" style="width:100%"></div>
+                <button class="btn btn--primary" id="snGo" type="button">จัดสรร</button>
+              </div>
+              <div id="snOut"></div>
+              <div class="lab__hint">ลองใส่ <span class="mono">256, 256, 128, 64</span> กับบล็อก 190.100.0.0/16 เพื่อจำลองโจทย์ ISP แบบ Example 5.35</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 5.35</span> ISP ได้ 190.100.0.0/16 แจกลูกค้าสามกลุ่ม</div>
+            <div class="calc__body">
+              <p>บล็อกทั้งหมด 2<sup>32−16</sup> = 65,536 ที่อยู่ · ความต้องการมีดังนี้</p>
+              <div class="eq">กลุ่ม 1 :  64 ราย × 256 ที่อยู่ = <span class="hi">16,384</span>  → n = 32 − log₂16384 = 32 − 14 = /18
+กลุ่ม 2 : 128 ราย × 128 ที่อยู่ = <span class="hi">16,384</span>  → /18
+กลุ่ม 3 : 128 ราย ×  64 ที่อยู่ =  <span class="hi">8,192</span>  → n = 32 − 13 = /19
+─────────────────────────────────────────────
+รวมที่แจก = 16,384 + 16,384 + 8,192 = <span class="ok">40,960</span>
+คงเหลือ   = 65,536 − 40,960 = <span class="ok">24,576 ที่อยู่</span></div>
+              <p><strong>ระดับที่สอง</strong> — ภายในกลุ่มที่ 1 ลูกค้าแต่ละรายได้ 256 ที่อยู่ (/24) เรียงกันไป</p>
+              <div class="eq">กลุ่ม 1 : 190.100.  0.0/18  →  190.100. 63.255
+   ลูกค้า  1 : 190.100. 0.0/24    ลูกค้า  2 : 190.100. 1.0/24  …  ลูกค้า 64 : 190.100.63.0/24
+
+กลุ่ม 2 : 190.100. 64.0/18  →  190.100.127.255
+   ลูกค้าละ 128 ที่อยู่ (/25) : 190.100.64.0/25, 190.100.64.128/25, …
+
+กลุ่ม 3 : 190.100.128.0/19  →  190.100.159.255
+   ลูกค้าละ 64 ที่อยู่ (/26) : 190.100.128.0/26, 190.100.128.64/26, …
+
+ว่าง    : 190.100.<span class="ok">160</span>.0  ถึง  190.100.255.255</div>
+              <div class="ans"><b>สังเกต:</b> ที่อยู่แรกของแต่ละลูกค้าใช้เป็น subnet address และที่อยู่สุดท้ายสงวนเป็น broadcast — ลูกค้าจึงใช้จริงได้ N − 2 ที่อยู่</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s54"><span class="tag">5-4</span> Special Addresses</h2>
+          <div class="sec__rule"></div>
+
+          <h3 id="specialblocks">บล็อกพิเศษ</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>บล็อก</th><th>ชื่อ</th><th>ใช้เมื่อไร</th></tr></thead>
+              <tbody>
+                <tr><td class="num">0.0.0.0/32</td><td>This host / all-zeros</td>
+                    <td>ใช้เป็น <strong>source address</strong> ตอนเครื่องยังไม่รู้ IP ของตัวเอง (เช่นตอนบูตแล้วขอ IP จาก DHCP)
+                        ใช้เป็นปลายทางไม่ได้</td></tr>
+                <tr><td class="num">255.255.255.255/32</td><td>Limited broadcast</td>
+                    <td>ใช้เป็น <strong>destination address</strong> เพื่อส่งถึงทุกเครื่อง <strong>ในเครือข่ายเดียวกัน</strong>
+                        เราเตอร์จะบล็อกไว้ ไม่ส่งข้ามเครือข่าย</td></tr>
+                <tr><td class="num">127.0.0.0/8</td><td>Loopback</td>
+                    <td>แพ็กเก็ตจะวนกลับขึ้นไปที่เครื่องตัวเอง <strong>ไม่ออกสายเลย</strong> ใช้ทดสอบซอฟต์แวร์ เช่น 127.0.0.1</td></tr>
+                <tr><td class="num">10.0.0.0/8<br>172.16.0.0/12<br>192.168.0.0/16</td><td>Private addresses</td>
+                    <td>ใช้ภายในองค์กรได้อิสระ ไม่ต้องขอใคร แต่ <strong>เราเตอร์บนอินเทอร์เน็ตจะไม่ส่งต่อ</strong> จึงต้องผ่าน NAT</td></tr>
+                <tr><td class="num">169.254.0.0/16</td><td>Link-local</td>
+                    <td>เครื่องตั้งเองอัตโนมัติเมื่อขอ IP จาก DHCP ไม่สำเร็จ</td></tr>
+                <tr><td class="num">224.0.0.0/4</td><td>Multicast</td>
+                    <td>คลาส D เดิม ใช้ส่งถึงกลุ่มผู้รับ (บทที่ 12)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="inblock">ที่อยู่พิเศษ “ภายในทุกบล็อก”</h3>
+          <p>ในทุกบล็อก ที่อยู่ตัวแรกและตัวสุดท้ายถูกสงวนไว้เสมอ</p>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 170" width="700" role="img" aria-label="ที่อยู่ตัวแรกและตัวสุดท้ายของบล็อก">
+                <text class="sm" x="20" y="22">ตัวอย่างบล็อก 221.45.71.0/24 (256 ที่อยู่)</text>
+                <rect x="20" y="34" width="110" height="42" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="75" y="52" text-anchor="middle" fill="var(--accent-deep)">221.45.71.0</text>
+                <text class="mnsm" x="75" y="68" text-anchor="middle">network address</text>
+                <rect x="134" y="34" width="412" height="42" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="340" y="52" text-anchor="middle">221.45.71.1 – 221.45.71.254</text>
+                <text class="mnsm" x="340" y="68" text-anchor="middle">ใช้กับโฮสต์ได้จริง 254 ที่อยู่</text>
+                <rect x="550" y="34" width="130" height="42" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="615" y="52" text-anchor="middle" fill="var(--signal)">221.45.71.255</text>
+                <text class="mnsm" x="615" y="68" text-anchor="middle">direct broadcast</text>
+
+                <text class="sm" x="20" y="106">suffix ทุกบิตเป็น 0 → ที่อยู่ของ “เครือข่าย” ใช้ในตารางเราต์ ไม่ใช้กับเครื่องใด</text>
+                <text class="sm" x="20" y="126">suffix ทุกบิตเป็น 1 → broadcast ภายในเครือข่ายนั้น เราเตอร์ตัวสุดท้ายจะกระจายให้ทุกเครื่องในวง</text>
+                <text class="sm" x="20" y="150" fill="var(--signal)">จำนวนโฮสต์ที่ใช้ได้จริง = N − 2   (ยกเว้นลิงก์ point-to-point /31 และ /32 ที่ไม่ต้องสงวน)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.38</b>ทุกบล็อกเสียที่อยู่ไป 2 ค่าเสมอ — เป็นเหตุผลที่ subnet เล็ก ๆ ไม่คุ้ม</div>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">แยกให้ออก: limited vs directed broadcast</span>
+            <p><strong>Limited broadcast</strong> = 255.255.255.255 → ส่งจากเครื่องในวง ไปทุกเครื่องในวงเดียวกัน <em>เราเตอร์ไม่ส่งต่อ</em><br>
+               <strong>Directed broadcast</strong> = เช่น 221.45.71.255 → ส่งจากที่ไหนก็ได้บนอินเทอร์เน็ต ไปถึงทุกเครื่อง <em>ในเครือข่ายที่ระบุ</em>
+               เราเตอร์ตัวสุดท้ายเป็นคนกระจายให้</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s55"><span class="tag">5-5</span> NAT — Network Address Translation</h2>
+          <div class="sec__rule"></div>
+
+          <p><strong>ปัญหา:</strong> องค์กรได้บล็อกจาก ISP มาจำนวนหนึ่ง พอโตขึ้นอยากขอเพิ่ม แต่ ISP ให้ไม่ได้
+             เพราะที่อยู่ก่อนหน้าและถัดจากช่วงนั้นถูกแจกให้คนอื่นไปแล้ว (ต้องต่อเนื่องกันตามกฎ)</p>
+          <p><strong>ข้อสังเกต:</strong> ในความเป็นจริง เครื่องส่วนใหญ่ในองค์กร <em>ไม่ได้ออกอินเทอร์เน็ตพร้อมกันทั้งหมด</em></p>
+          <p><strong>ทางออก:</strong> ใช้ private address ภายใน แล้วให้เราเตอร์ NAT แปลงเป็น global address ตอนออกสู่ภายนอก</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 230" width="700" role="img" aria-label="การทำงานของ NAT">
+                <defs><marker id="ar5a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <rect x="14" y="24" width="230" height="182" rx="6" class="f-surf st-rule" stroke-dasharray="5 4"/>
+                <text class="sm" x="129" y="44" text-anchor="middle">เครือข่ายภายใน (private)</text>
+                <g>
+                  <rect x="34" y="58" width="112" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="90" y="75" text-anchor="middle">172.18.3.1</text>
+                  <rect x="34" y="92" width="112" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="90" y="109" text-anchor="middle">172.18.3.2</text>
+                  <rect x="34" y="126" width="112" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="90" y="143" text-anchor="middle">172.18.3.20</text>
+                  <text class="mnsm" x="90" y="176" text-anchor="middle" fill="var(--ink-faint)">ที่อยู่ส่วนตัว ใช้ซ้ำกับองค์กรอื่นได้</text>
+                </g>
+                <rect x="270" y="86" width="86" height="64" rx="5" class="f-sigw st-sig" stroke-width="1.5"/>
+                <text class="mnsm" x="313" y="112" text-anchor="middle" fill="var(--signal)" font-weight="600">NAT</text>
+                <text class="mnsm" x="313" y="128" text-anchor="middle">router</text>
+                <path d="M146 108 L266 108" class="st-acc" marker-end="url(#ar5a)"/>
+                <path d="M360 118 L470 118" class="st-acc" marker-end="url(#ar5a)"/>
+                <ellipse cx="560" cy="118" rx="88" ry="46" class="f-accw st-acc"/>
+                <text class="mnsm" x="560" y="114" text-anchor="middle" fill="var(--accent-deep)">Internet</text>
+                <text class="mnsm" x="560" y="132" text-anchor="middle">200.24.5.8</text>
+                <text class="mnsm" x="205" y="100" text-anchor="middle" fill="var(--accent)">SA=172.18.3.1</text>
+                <text class="mnsm" x="415" y="110" text-anchor="middle" fill="var(--signal)">SA=200.24.5.8</text>
+                <text class="sm" x="350" y="200" text-anchor="middle">ขาออก: เปลี่ยน source address จาก private เป็น global</text>
+                <text class="sm" x="350" y="220" text-anchor="middle">ขาเข้า: เปลี่ยน destination address จาก global กลับเป็น private (ต้องเปิดตารางดู)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 5.40</b>NAT ทำให้เครือข่ายทั้งวงใช้ global address เพียงไม่กี่ค่า (หรือค่าเดียว)</div>
+          </div>
+
+          <h3 id="natip">แบบที่ 1 — ตาราง NAT ที่ใช้แค่ IP address</h3>
+          <p>จดคู่ (private IP ↔ external IP) เท่านั้น วิธีนี้ทำงานได้ แต่มี <strong>ข้อจำกัดร้ายแรง</strong></p>
+
+          <div class="note note--warn">
+            <span class="note__k">ข้อจำกัดเมื่อใช้เฉพาะ IP</span>
+            <p><strong>ถ้ามี global address ค่าเดียว:</strong> เครื่องภายในได้เพียง <strong>เครื่องเดียวเท่านั้น</strong> ที่ติดต่อ external host เดียวกันได้ในเวลาหนึ่ง
+               เพราะถ้าสองเครื่องคุยกับ D1 พร้อมกัน ตารางจะมีสองแถวที่ปลายทางเป็น D1 เหมือนกัน
+               พอแพ็กเก็ตตอบกลับมาจาก D1 → NAT ไม่รู้ว่าจะส่งให้ P1 หรือ P2<br><br>
+               <strong>ถ้ามี pool 4 global addresses:</strong> ต่อไปยังปลายทางเดียวกันได้ไม่เกิน 4 การเชื่อมต่อ
+               และเครื่องภายในหนึ่งเครื่องยังเปิดสองบริการ (เช่น HTTP + TELNET) บนเซิร์ฟเวอร์เดียวกันพร้อมกันไม่ได้
+               ถ้าตารางแยกด้วย IP อย่างเดียว</p>
+          </div>
+
+          <h3 id="natport">แบบที่ 2 — ตาราง NAT ที่ใช้ IP address + Port number (NAPT/PAT)</h3>
+          <p>ทางแก้คือเพิ่ม <strong>หมายเลขพอร์ต</strong> เข้าไปในตาราง ทำให้แต่ละการเชื่อมต่อแยกออกจากกันได้สมบูรณ์
+             เงื่อนไขเดียวคือ <strong>คู่ (global IP, global port) ต้องไม่ซ้ำกัน</strong>
+             ถ้าซ้ำ NAT จะจ่ายพอร์ตใหม่ให้แล้วจำการแมปไว้</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Private addr</th><th class="num">Private port</th><th>External addr</th><th class="num">External port</th><th class="num">Transport</th></tr></thead>
+              <tbody>
+                <tr><td class="num">172.18.3.1</td><td class="num">1400</td><td class="num">25.8.3.2</td><td class="num">80</td><td class="num">TCP</td></tr>
+                <tr><td class="num">172.18.3.2</td><td class="num">1401</td><td class="num">25.8.3.2</td><td class="num">80</td><td class="num">TCP</td></tr>
+                <tr><td class="num">172.18.3.1</td><td class="num">1402</td><td class="num">25.8.3.2</td><td class="num">23</td><td class="num">TCP</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>สังเกตว่าสามแถวนี้เป็นไปไม่ได้เลยถ้าใช้ตารางแบบ IP อย่างเดียว — แถว 1 กับ 2 จะชนกัน และแถว 1 กับ 3 ก็จะชนกัน</p>
+
+          <!-- ============ LAB: NAT ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 03</span><span class="t">จำลองตาราง NAT — ลองเปิดหลายการเชื่อมต่อพร้อมกัน</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="โหมดตาราง NAT">
+                  <button class="pill" id="natIP" type="button" aria-pressed="true">ตารางแบบ IP อย่างเดียว</button>
+                  <button class="pill" id="natPort" type="button" aria-pressed="false">ตารางแบบ IP + Port</button>
+                </div>
+              </div>
+              <div class="ctrls">
+                <div class="field"><label for="natHost">เครื่องภายใน</label>
+                  <select id="natHost"><option>172.18.3.1</option><option>172.18.3.2</option><option>172.18.3.20</option></select></div>
+                <div class="field"><label for="natDst">เซิร์ฟเวอร์ปลายทาง</label>
+                  <select id="natDst"><option>25.8.3.2</option><option>66.9.1.4</option></select></div>
+                <div class="field"><label for="natSvc">บริการ</label>
+                  <select id="natSvc"><option value="80">HTTP (80)</option><option value="23">TELNET (23)</option></select></div>
+                <button class="btn btn--primary" id="natAdd" type="button">+ เปิดการเชื่อมต่อ</button>
+                <button class="btn" id="natClear" type="button">ล้างตาราง</button>
+              </div>
+              <div id="natOut"></div>
+              <div class="lab__hint">โหมด “IP อย่างเดียว” ใช้ global address 200.24.5.8 ค่าเดียว — ลองเปิดสองการเชื่อมต่อไปเซิร์ฟเวอร์เดียวกันดูว่าเกิดอะไรขึ้น</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ต้องหา</th><th>วิธี</th></tr></thead>
+              <tbody>
+                <tr><td>จำนวนที่อยู่ในบล็อก</td><td class="num">N = 2<sup>(32 − n)</sup></td></tr>
+                <tr><td>prefix จากจำนวนที่อยู่</td><td class="num">n = 32 − log₂N</td></tr>
+                <tr><td>first address</td><td class="num">address AND mask (ตั้ง suffix เป็น 0 ทั้งหมด)</td></tr>
+                <tr><td>last address</td><td class="num">address OR (NOT mask) หรือ first + N − 1</td></tr>
+                <tr><td>โฮสต์ที่ใช้ได้จริง</td><td class="num">N − 2</td></tr>
+                <tr><td>คลาสจากไบต์แรก</td><td class="num">A 0–127 · B 128–191 · C 192–223 · D 224–239 · E 240–255</td></tr>
+                <tr><td>default mask</td><td class="num">A /8 · B /16 · C /24</td></tr>
+                <tr><td>ยืมบิตทำ subnet</td><td class="num">n_ใหม่ = n_เดิม + log₂(จำนวน subnet)</td></tr>
+                <tr><td>กฎจัดสรร</td><td class="num">ขนาดเป็นกำลังของ 2 · ที่อยู่แรกหารด้วยขนาดลงตัว · ต่อเนื่องกัน</td></tr>
+                <tr><td>ลำดับการแจก subnet</td><td class="num">เรียงจากบล็อกใหญ่ไปเล็กเสมอ</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="mask-table">ตารางแปลง prefix ↔ mask ที่ควรจำ</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">/n</th><th class="num">ไบต์ที่เปลี่ยน</th><th class="num">Mask</th><th class="num">จำนวนที่อยู่</th></tr></thead>
+              <tbody>
+                <tr><td class="num">/24</td><td class="num">11111111</td><td class="num">255.255.255.0</td><td class="num">256</td></tr>
+                <tr><td class="num">/25</td><td class="num">10000000</td><td class="num">255.255.255.128</td><td class="num">128</td></tr>
+                <tr><td class="num">/26</td><td class="num">11000000</td><td class="num">255.255.255.192</td><td class="num">64</td></tr>
+                <tr><td class="num">/27</td><td class="num">11100000</td><td class="num">255.255.255.224</td><td class="num">32</td></tr>
+                <tr><td class="num">/28</td><td class="num">11110000</td><td class="num">255.255.255.240</td><td class="num">16</td></tr>
+                <tr><td class="num">/29</td><td class="num">11111000</td><td class="num">255.255.255.248</td><td class="num">8</td></tr>
+                <tr><td class="num">/30</td><td class="num">11111100</td><td class="num">255.255.255.252</td><td class="num">4</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------------- Lab 01 : IP calculator ---------------- */
+(function () {
+  var ipIn = document.getElementById('ipIn');
+  var ipN = document.getElementById('ipN');
+  var out = document.getElementById('ipOut');
+
+  function row(k, v, cls) {
+    return '<div class="row"><span class="k">' + k + '</span><span class="v ' + (cls || '') + '">' + v + '</span></div>';
+  }
+
+  function calc() {
+    var v = H.ipToInt(ipIn.value);
+    var n = parseInt(ipN.value, 10);
+    if (v === null) { out.innerHTML = '<span style="color:var(--err)">รูปแบบที่อยู่ไม่ถูกต้อง — ต้องเป็น a.b.c.d โดยแต่ละไบต์ 0–255</span>'; return; }
+    if (isNaN(n) || n < 0 || n > 32) { out.innerHTML = '<span style="color:var(--err)">prefix ต้องอยู่ระหว่าง 0 ถึง 32</span>'; return; }
+
+    var mask = H.maskOf(n);
+    var first = (v & mask) >>> 0;
+    var last = (first | (~mask >>> 0)) >>> 0;
+    var count = Math.pow(2, 32 - n);
+    var cls = H.classOf(v);
+    var usable = count > 2 ? count - 2 : count;
+
+    var html =
+      row('ที่อยู่ที่ป้อน', H.intToIp(v) + '/' + n) +
+      row('ฐานสอง', '<span class="bits">' + H.ipToBinMarked(v, n) + '</span>') +
+      row('คลาส (ตามไบต์แรก)', 'Class ' + cls.c + '  (ไบต์แรก ' + ((v >>> 24) & 255) + ' อยู่ในช่วง ' + cls.range + ')') +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      row('Mask', H.intToIp(mask)) +
+      row('Mask ฐานสอง', '<span class="bits">' + H.ipToBinMarked(mask, n) + '</span>') +
+      row('NOT Mask (wildcard)', H.intToIp((~mask) >>> 0)) +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      row('จำนวนที่อยู่  N = 2^(32−' + n + ')', count.toLocaleString('en-US'), 'hi') +
+      row('First address (AND)', H.intToIp(first) + '/' + n, 'ok') +
+      row('&nbsp;', '<span class="bits">' + H.ipToBinMarked(first, n) + '</span>') +
+      row('Last address (OR)', H.intToIp(last) + '/' + n, 'ok') +
+      row('&nbsp;', '<span class="bits">' + H.ipToBinMarked(last, n) + '</span>') +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      row('ช่วงที่ใช้กับโฮสต์ได้', count > 2
+        ? H.intToIp((first + 1) >>> 0) + '  ถึง  ' + H.intToIp((last - 1) >>> 0) + '   (' + usable.toLocaleString('en-US') + ' ที่อยู่)'
+        : 'ไม่สงวน (บล็อกเล็กเกินไป)') +
+      row('ตรวจซ้ำ first + N − 1', H.intToIp((first + count - 1) >>> 0) + (((first + count - 1) >>> 0) === last ? '  ✓ ตรงกับ last' : '  ✗'), 'ok') +
+      row('หารลงตัวหรือไม่', (first % count === 0)
+        ? first.toLocaleString('en-US') + ' ÷ ' + count.toLocaleString('en-US') + ' ลงตัว ✓ เป็นบล็อกที่ถูกกฎ'
+        : 'ที่อยู่แรกหารด้วยขนาดบล็อกไม่ลงตัว');
+
+    out.innerHTML = html;
+  }
+  ipIn.addEventListener('input', calc);
+  ipN.addEventListener('input', calc);
+  function preset(a, n) { return function () { ipIn.value = a; ipN.value = n; calc(); }; }
+  document.getElementById('ipEx1').addEventListener('click', preset('167.199.170.82', 27));
+  document.getElementById('ipEx2').addEventListener('click', preset('17.63.110.114', 24));
+  document.getElementById('ipEx3').addEventListener('click', preset('110.23.120.14', 20));
+  calc();
+})();
+
+/* ---------------- Lab 02 : subnet designer ---------------- */
+(function () {
+  var out = document.getElementById('snOut');
+
+  function pow2up(x) { var p = 1; while (p < x) p *= 2; return p; }
+
+  function run() {
+    var base = H.ipToInt(document.getElementById('snBase').value);
+    var n = parseInt(document.getElementById('snN').value, 10);
+    var reqs = document.getElementById('snReq').value.split(',')
+      .map(function (s) { return parseInt(s.trim(), 10); })
+      .filter(function (x) { return !isNaN(x) && x > 0; });
+
+    if (base === null || isNaN(n) || n < 0 || n > 32 || !reqs.length) {
+      out.innerHTML = '<div class="out" style="color:var(--err)">กรอกบล็อก, /n และรายการจำนวนโฮสต์ให้ครบ</div>';
+      return;
+    }
+    var total = Math.pow(2, 32 - n);
+    var blockStart = (base & H.maskOf(n)) >>> 0;
+
+    /* เรียงจากใหญ่ไปเล็กเสมอ แล้วจำ index เดิมไว้แสดง */
+    var items = reqs.map(function (r, i) {
+      return { i: i + 1, req: r, size: pow2up(r) };
+    }).sort(function (a, b) { return b.size - a.size; });
+
+    var cursor = blockStart, rows = '', used = 0, over = false;
+    items.forEach(function (it) {
+      if (used + it.size > total) { over = true; return; }
+      var pfx = 32 - Math.round(Math.log(it.size) / Math.LN2);
+      var f = cursor, l = (cursor + it.size - 1) >>> 0;
+      rows += '<tr><td class="num">#' + it.i + '</td><td class="num">' + it.req + '</td>' +
+        '<td class="num">' + it.size + '</td><td class="num">/' + pfx + '</td>' +
+        '<td class="num">' + H.intToIp(mm(pfx)) + '</td>' +
+        '<td class="num">' + H.intToIp(f) + '</td><td class="num">' + H.intToIp(l) + '</td>' +
+        '<td class="num">' + (f % it.size === 0 ? '✓' : '✗') + '</td></tr>';
+      cursor = (l + 1) >>> 0; used += it.size;
+    });
+
+    function mm(p) { return H.maskOf(p); }
+
+    var left = total - used;
+    out.innerHTML =
+      '<div class="tbl-wrap" style="margin-top:0"><table><thead><tr>' +
+      '<th class="num">ลำดับที่ขอ</th><th class="num">ขอ</th><th class="num">ให้จริง</th><th class="num">prefix</th>' +
+      '<th class="num">mask</th><th class="num">first</th><th class="num">last</th><th class="num">หารลงตัว</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="out" style="margin-top:12px">' +
+      '<div class="row"><span class="k">บล็อกทั้งหมด</span><span class="v">' + H.intToIp(blockStart) + '/' + n +
+        '  →  ' + total.toLocaleString('en-US') + ' ที่อยู่</span></div>' +
+      '<div class="row"><span class="k">แจกไปแล้ว</span><span class="v hi">' + used.toLocaleString('en-US') + ' ที่อยู่</span></div>' +
+      '<div class="row"><span class="k">คงเหลือ</span><span class="v ok">' + left.toLocaleString('en-US') +
+        ' ที่อยู่  (' + (left > 0 ? H.intToIp(cursor) + ' ถึง ' + H.intToIp((blockStart + total - 1) >>> 0) : '—') + ')</span></div>' +
+      (over ? '<div class="row"><span class="k">คำเตือน</span><span class="v" style="color:var(--err)">บล็อกไม่พอสำหรับทุกคำขอ — บางรายการถูกข้าม</span></div>' : '') +
+      '<div class="row"><span class="k">หมายเหตุ</span><span class="v">ตารางเรียงจากบล็อกใหญ่ไปเล็ก จึงทำให้ที่อยู่แรกทุกก้อนหารด้วยขนาดลงตัวเสมอ</span></div>' +
+      '</div>';
+  }
+  document.getElementById('snGo').addEventListener('click', run);
+  document.getElementById('snReq').addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  run();
+})();
+
+/* ---------------- Lab 03 : NAT table ---------------- */
+(function () {
+  var mode = 'ip';
+  var rows = [];
+  var nextPort = 5001;
+  var GLOBAL = '200.24.5.8';
+  var out = document.getElementById('natOut');
+
+  function render() {
+    var head, body = '', warn = '';
+    if (mode === 'ip') {
+      head = '<tr><th>Private address</th><th>External address</th><th>สถานะ</th></tr>';
+      var seen = {};
+      rows.forEach(function (r) {
+        var key = r.dst;
+        var dup = seen[key] && seen[key] !== r.src;
+        if (!seen[key]) seen[key] = r.src;
+        body += '<tr><td class="num">' + r.src + '</td><td class="num">' + r.dst + '</td><td>' +
+          (dup ? '<span style="color:var(--err)">✗ ชนกัน — ตอบกลับมาแล้วแยกไม่ออกว่าเป็นของใคร</span>'
+               : '<span style="color:var(--ok)">✓ ใช้ได้</span>') + '</td></tr>';
+        if (dup) warn = 'มีสองเครื่องภายในติดต่อ <b>' + r.dst + '</b> พร้อมกัน — เมื่อ ' + r.dst +
+          ' ตอบกลับมาที่ ' + GLOBAL + ' เราเตอร์ NAT ไม่มีข้อมูลพอที่จะรู้ว่าต้องส่งต่อให้เครื่องไหน แพ็กเก็ตจึงถูกส่งผิดหรือถูกทิ้ง';
+      });
+    } else {
+      head = '<tr><th>Private addr</th><th class="num">Priv port</th><th>Global addr</th><th class="num">Global port</th><th>External addr</th><th class="num">Ext port</th><th>สถานะ</th></tr>';
+      rows.forEach(function (r) {
+        body += '<tr><td class="num">' + r.src + '</td><td class="num">' + r.sport + '</td>' +
+          '<td class="num">' + GLOBAL + '</td><td class="num">' + r.gport + '</td>' +
+          '<td class="num">' + r.dst + '</td><td class="num">' + r.svc + '</td>' +
+          '<td><span style="color:var(--ok)">✓ แยกออกจากกันได้</span></td></tr>';
+      });
+      warn = rows.length ? 'ทุกแถวมีคู่ (' + GLOBAL + ', global port) ที่ <b>ไม่ซ้ำกัน</b> — เมื่อแพ็กเก็ตตอบกลับมา NAT ดู global port แล้วรู้ทันทีว่าต้องส่งให้ใคร' : '';
+    }
+
+    out.innerHTML =
+      '<div class="tbl-wrap" style="margin-top:0"><table><thead>' + head + '</thead><tbody>' +
+      (body || '<tr><td colspan="7" style="color:var(--ink-faint)">ยังไม่มีการเชื่อมต่อ — กด “เปิดการเชื่อมต่อ”</td></tr>') +
+      '</tbody></table></div>' +
+      (warn ? '<div class="note ' + (mode === 'ip' ? 'note--warn' : 'note--key') + '" style="margin:14px 0 0"><span class="note__k">' +
+        (mode === 'ip' ? 'ปัญหาที่เกิด' : 'ทำไมถึงแก้ได้') + '</span><p>' + warn + '</p></div>' : '');
+  }
+
+  function add() {
+    var src = document.getElementById('natHost').value;
+    var dst = document.getElementById('natDst').value;
+    var svc = document.getElementById('natSvc').value;
+    rows.push({ src: src, dst: dst, svc: svc, sport: 1400 + rows.length, gport: nextPort++ });
+    render();
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('natIP').setAttribute('aria-pressed', m === 'ip');
+    document.getElementById('natPort').setAttribute('aria-pressed', m === 'port');
+    render();
+  }
+
+  document.getElementById('natAdd').addEventListener('click', add);
+  document.getElementById('natClear').addEventListener('click', function () { rows = []; nextPort = 5001; render(); });
+  document.getElementById('natIP').addEventListener('click', function () { setMode('ip'); });
+  document.getElementById('natPort').addEventListener('click', function () { setMode('port'); });
+  render();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ที่อยู่ 167.199.170.82/27 มีจำนวนที่อยู่ในบล็อกเท่าใด',
+    a: ['16', '32', '64', '128'],
+    c: 1,
+    why: 'N = 2^(32−n) = 2^(32−27) = 2^5 = 32 ที่อยู่ (first = 167.199.170.64, last = 167.199.170.95)'
+  },
+  {
+    q: 'first address ของบล็อกที่มีที่อยู่ 110.23.120.14/20 คือข้อใด',
+    a: ['110.23.120.0', '110.23.112.0', '110.23.0.0', '110.23.127.255'],
+    c: 1,
+    why: 'mask ของ /20 คือ 255.255.240.0 → AND ที่ไบต์ที่ 3: 120 = 01111000, 240 = 11110000, AND = 01110000 = 112 จึงได้ 110.23.112.0/20'
+  },
+  {
+    q: 'องค์กรได้บล็อก 130.34.12.64/26 ต้องการแบ่งเป็น 4 subnet เท่ากัน แต่ละ subnet จะมี prefix เท่าใด',
+    a: ['/26', '/27', '/28', '/30'],
+    c: 2,
+    why: 'บล็อกมี 2^(32−26) = 64 ที่อยู่ แบ่ง 4 ส่วนได้ส่วนละ 16 ที่อยู่ → n = 32 − log₂16 = 32 − 4 = 28 (อีกวิธี: 26 + log₂4 = 26 + 2 = 28)'
+  },
+  {
+    q: 'ข้อใดคือกฎการจัดสรรบล็อกที่ถูกต้อง',
+    a: ['จำนวนที่อยู่เป็นเลขคู่ก็พอ', 'ที่อยู่แรกต้องหารด้วยจำนวนที่อยู่ในบล็อกลงตัว', 'ที่อยู่แรกต้องเป็นเลขคี่', 'บล็อกไม่จำเป็นต้องต่อเนื่องกัน'],
+    c: 1,
+    why: 'กฎสามข้อคือ (1) จำนวนที่อยู่เป็นกำลังของ 2 (2) ที่อยู่แรกหารด้วยจำนวนที่อยู่ลงตัว (3) ที่อยู่ต่อเนื่องกัน ข้อ (2) นี่เองที่บังคับให้ต้องแจกบล็อกใหญ่ก่อนบล็อกเล็ก'
+  },
+  {
+    q: 'ISP ต้องการบล็อก 1,000 ที่อยู่ จะได้ prefix เท่าใด',
+    a: ['/21', '/22', '/23', '/24'],
+    c: 1,
+    why: '1,000 ไม่ใช่กำลังของ 2 ต้องปัดขึ้นเป็น 1,024 = 2^10 → n = 32 − 10 = 22'
+  },
+  {
+    q: 'ข้อใดอธิบาย limited broadcast address 255.255.255.255 ได้ถูกต้อง',
+    a: ['ส่งถึงทุกเครื่องบนอินเทอร์เน็ต', 'ส่งถึงทุกเครื่องในเครือข่ายเดียวกัน และเราเตอร์จะไม่ส่งต่อ', 'ใช้เป็น source address ตอนบูตเครื่อง', 'ใช้ทดสอบซอฟต์แวร์ในเครื่องตัวเอง'],
+    c: 1,
+    why: 'limited broadcast จำกัดอยู่ในเครือข่ายเดียวกันเท่านั้น เราเตอร์บล็อกไว้ ส่วนข้อ 3 คือ 0.0.0.0 และข้อ 4 คือ loopback 127.x.y.z'
+  },
+  {
+    q: 'ที่อยู่ 0.0.0.0 ใช้ในสถานการณ์ใด',
+    a: ['เป็น destination address เพื่อกระจายข้อมูล', 'เป็น source address เมื่อเครื่องยังไม่รู้ IP ของตัวเอง', 'เป็นที่อยู่ loopback', 'เป็นที่อยู่ของเราเตอร์ปริยาย'],
+    c: 1,
+    why: 'all-zeros address ใช้ได้เฉพาะเป็น source address เท่านั้น ในกรณีที่เครื่องเพิ่งบูตและยังไม่มี IP เช่นตอนส่ง DHCP request (ปลายทางในกรณีนั้นคือ 255.255.255.255)'
+  },
+  {
+    q: 'ถ้าตาราง NAT เก็บเฉพาะ IP address และองค์กรมี global address เพียงค่าเดียว ข้อจำกัดคืออะไร',
+    a: ['เครื่องภายในต่ออินเทอร์เน็ตไม่ได้เลย', 'เครื่องภายในได้เพียงเครื่องเดียวที่ติดต่อ external host เดียวกันได้ในเวลาหนึ่ง', 'ส่งได้แต่รับไม่ได้', 'ต้องใช้ IPv6 เท่านั้น'],
+    c: 1,
+    why: 'ถ้าสองเครื่องภายในติดต่อปลายทางเดียวกันพร้อมกัน ตารางจะมีสองแถวที่แยกไม่ออก พอแพ็กเก็ตตอบกลับมา NAT จึงไม่รู้ว่าต้องส่งให้เครื่องไหน ทางแก้คือเพิ่ม port number เข้าไปในตาราง'
+  },
+  {
+    q: 'บล็อก 221.45.71.0/24 มีที่อยู่ที่ใช้กับโฮสต์ได้จริงกี่ค่า',
+    a: ['256', '255', '254', '253'],
+    c: 2,
+    why: 'N = 256 แต่ต้องสงวน 2 ค่าเสมอ คือ network address (221.45.71.0) และ direct broadcast (221.45.71.255) จึงเหลือ 254'
+  },
+  {
+    q: 'Class B แบ่งเป็น 8 subnet เท่ากัน subnet mask จะเป็นเท่าใด',
+    a: ['255.255.0.0', '255.255.192.0', '255.255.224.0', '255.255.255.0'],
+    c: 2,
+    why: 'Class B มี n = 16 ยืมเพิ่ม log₂8 = 3 บิต → n = 19 → mask มี 1 จำนวน 19 ตัว = 11111111 11111111 11100000 00000000 = 255.255.224.0'
+  },
+  {
+    q: 'เหตุใด classful addressing จึงทำให้ที่อยู่หมดเร็ว',
+    a: ['เพราะมี address space เพียง 2^16', 'เพราะขนาดบล็อกมีให้เลือกแค่ 3 ขนาด จึงไม่พอดีกับความต้องการจริง องค์กรได้เกินความจำเป็นมาก', 'เพราะทุกองค์กรต้องใช้ Class A', 'เพราะไม่มี broadcast address'],
+    c: 1,
+    why: 'Class A ให้ 16 ล้านที่อยู่ (มากเกินไป) Class B ให้ 65,536 (ยังมากเกิน) Class C ให้ 256 (น้อยเกิน) เมื่อขนาดไม่ยืดหยุ่น ที่อยู่จำนวนมหาศาลจึงถูกจองไว้แต่ไม่ได้ใช้'
+  },
+  {
+    q: 'ที่อยู่ 14.24.74.0/24 ต้องแบ่งให้ subnet ที่ต้องการ 120, 60 และ 10 โฮสต์ ข้อใดคือการจัดสรรที่ถูกต้อง',
+    a: ['14.24.74.0/28, 14.24.74.16/26, 14.24.74.80/25', '14.24.74.0/25, 14.24.74.128/26, 14.24.74.192/28', '14.24.74.0/25, 14.24.74.126/26, 14.24.74.190/28', '14.24.74.0/24 ทั้งหมดให้ subnet เดียว'],
+    c: 1,
+    why: 'ปัดขึ้นเป็น 128 (/25), 64 (/26), 16 (/28) แล้วแจกจากใหญ่ไปเล็ก: 0–127, 128–191, 192–207 ที่อยู่แรกทุกก้อนหารด้วยขนาดตัวเองลงตัว ส่วนตัวเลือกแรกผิดเพราะ 16 หารด้วย 64 ไม่ลงตัว'
+  }
+]);
+</script>
+</body>
+</html>

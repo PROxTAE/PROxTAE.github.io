@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4 · บทนำสู่ Network Layer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 4 · Network Layer</div>
+          <h1>บทนำสู่ Network Layer</h1>
+          <div class="chead__en">Introduction to Network Layer</div>
+          <p class="chead__lede">บทนี้ตอบคำถามเดียว คือ “เมื่อข้อความออกจากเครื่องต้นทาง อุปกรณ์ระหว่างทางตัดสินใจอย่างไรว่าจะส่งออกพอร์ตไหน”
+            คำตอบมีสองแบบ — ดูจาก <em>ที่อยู่ปลายทาง</em> หรือดูจาก <em>ป้ายกำกับ (label)</em> — และนี่คือรากของทุกอย่างที่จะเจอในบทถัดไป</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แยก circuit switching กับ packet switching ได้</li>
+              <li>อธิบายบริการแบบ connectionless และ connection-oriented ของเครือข่ายแบบสวิตช์แพ็กเก็ต</li>
+              <li>บอกได้ว่าเราเตอร์ตัดสินใจส่งต่อแพ็กเก็ตจาก “ที่อยู่ปลายทาง” หรือ “ป้าย” อย่างไร</li>
+              <li>ระบุบริการที่ Network Layer ทำจริง (logical addressing และงานที่ต้นทาง/เราเตอร์/ปลายทาง)</li>
+              <li>ระบุบริการที่ Network Layer <strong>ไม่ได้ทำ</strong> — error control, flow control, congestion control, security</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s41"><span class="tag">4-1</span> อินเทอร์เน็ตในมุมมองกล่องดำ</h2>
+          <div class="sec__rule"></div>
+
+          <p>ในระดับแนวคิดที่หยาบที่สุด เรามองอินเทอร์เน็ตเป็น <strong>กล่องดำ (black box)</strong> ที่เชื่อมคอมพิวเตอร์นับพันล้านเครื่องเข้าด้วยกัน
+             เราสนใจแค่ว่า “ข้อความจาก Application Layer ของเครื่อง A ไปถึง Application Layer ของเครื่อง B ได้”
+             โดยยังไม่สนใจว่าข้างในกล่องเกิดอะไรขึ้น</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 230" width="700" role="img" aria-label="อินเทอร์เน็ตมองเป็นกล่องดำเชื่อม A กับ B">
+                <!-- stack A -->
+                <g>
+                  <rect x="20" y="30" width="120" height="150" rx="4" class="f-surf st-rule"/>
+                  <line x1="20" y1="60" x2="140" y2="60" class="st-rule"/>
+                  <line x1="20" y1="90" x2="140" y2="90" class="st-rule"/>
+                  <line x1="20" y1="120" x2="140" y2="120" class="st-rule"/>
+                  <line x1="20" y1="150" x2="140" y2="150" class="st-rule"/>
+                  <text class="sm" x="32" y="50">Application</text>
+                  <text class="sm" x="32" y="80">Transport</text>
+                  <text class="sm" x="32" y="110">Network</text>
+                  <text class="sm" x="32" y="140">Data link</text>
+                  <text class="sm" x="32" y="170">Physical</text>
+                  <text class="lbl" x="70" y="205" font-weight="600">A</text>
+                </g>
+                <!-- cloud -->
+                <ellipse cx="350" cy="105" rx="130" ry="62" class="f-accw st-acc"/>
+                <text class="lbl" x="350" y="100" text-anchor="middle" font-weight="600" fill="var(--accent-deep)">Internet</text>
+                <text class="sm" x="350" y="120" text-anchor="middle">(ยังไม่สนใจข้างใน)</text>
+                <!-- stack B -->
+                <g>
+                  <rect x="560" y="30" width="120" height="150" rx="4" class="f-surf st-rule"/>
+                  <line x1="560" y1="60" x2="680" y2="60" class="st-rule"/>
+                  <line x1="560" y1="90" x2="680" y2="90" class="st-rule"/>
+                  <line x1="560" y1="120" x2="680" y2="120" class="st-rule"/>
+                  <line x1="560" y1="150" x2="680" y2="150" class="st-rule"/>
+                  <text class="sm" x="572" y="50">Application</text>
+                  <text class="sm" x="572" y="80">Transport</text>
+                  <text class="sm" x="572" y="110">Network</text>
+                  <text class="sm" x="572" y="140">Data link</text>
+                  <text class="sm" x="572" y="170">Physical</text>
+                  <text class="lbl" x="610" y="205" font-weight="600">B</text>
+                </g>
+                <!-- message arrow -->
+                <path d="M140 45 L560 45" class="st-sig" stroke-dasharray="5 4" marker-end="url(#a4)"/>
+                <text class="mnsm" x="350" y="38" text-anchor="middle" fill="var(--signal)">Message</text>
+                <defs>
+                  <marker id="a4" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                    <path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/>
+                  </marker>
+                </defs>
+                <path d="M140 110 L220 110" class="st-acc"/>
+                <path d="M480 110 L560 110" class="st-acc"/>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 4.1</b>ในมุมมองนี้ Application Layer ทั้งสองฝั่งคุยกันตรง ๆ ส่วน Internet คือกล่องดำที่รับหน้าที่ขนข้อมูล</div>
+          </div>
+
+          <p>เมื่อเปิดกล่องออกดู อินเทอร์เน็ตจริง ๆ คือ <strong>LAN หลายวงและ WAN หลายเส้นที่ถูกเชื่อมเข้าด้วยกันด้วยเราเตอร์</strong>
+             ข้อความจึงต้องเดินผ่านอุปกรณ์เชื่อมต่อหลายตัว และทุกครั้งที่ถึงอุปกรณ์หนึ่ง จะต้องมี <em>การตัดสินใจ</em> เกิดขึ้นเสมอว่า
+             “จะส่งออกทางพอร์ตไหน” — การตัดสินใจนี้เองที่เรียกว่า <strong>switching</strong></p>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s42"><span class="tag">4-2</span> Switching: การเลือกพอร์ตขาออก</h2>
+          <div class="sec__rule"></div>
+
+          <p>อุปกรณ์เชื่อมต่อทำตัวเป็น <strong>สวิตช์</strong> ที่ต่อพอร์ตขาเข้าพอร์ตหนึ่งเข้ากับพอร์ตขาออกพอร์ตหนึ่ง
+             วิธีทำมีสองตระกูลใหญ่</p>
+
+          <h3 id="circuit">Circuit Switching — จองเส้นทางไว้ก่อน แล้วส่งทั้งข้อความ</h3>
+          <p>สร้าง “วงจร” (เส้นทางทางกายภาพ) จากต้นทางถึงปลายทางก่อน แล้วจึงส่งข้อมูล
+             ระหว่างที่วงจรยังอยู่ อุปกรณ์ทุกตัวบนเส้นทางต้องรักษาการเชื่อมต่อนี้ไว้ ทรัพยากรถูกจองไว้ให้คู่สนทนานี้เท่านั้น</p>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>ใน circuit switching ข้อความทั้งก้อนถูกส่งจากต้นทางไปปลายทาง <strong>โดยไม่ถูกแบ่งเป็นแพ็กเก็ต</strong></p>
+          </div>
+
+          <p><strong>ตัวอย่างที่ 4.1 — ระบบโทรศัพท์ยุคแรก</strong> ผู้โทรหมุนเบอร์ปลายทาง → วงจรถูกสร้าง →
+             เมื่อปลายทางรับสาย เสียงไหลได้ทั้งสองทิศทาง อุปกรณ์ทุกตัวรักษาวงจรไว้ → เมื่อวางสาย วงจรถูกตัด
+             (หมายเหตุ: เครือข่ายโทรศัพท์ปัจจุบันไม่ได้เป็น circuit-switched ล้วน ๆ แล้ว)</p>
+
+          <h3 id="packet">Packet Switching — หั่นเป็นชิ้น แล้วส่งทีละชิ้น</h3>
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>ใน packet switching ข้อความจะถูก <strong>แบ่งเป็นแพ็กเก็ตขนาดที่จัดการได้ตั้งแต่ที่ต้นทาง</strong> ก่อนส่ง
+               แล้วนำมา <strong>ประกอบกลับที่ปลายทาง</strong></p>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 260" width="700" role="img" aria-label="เปรียบเทียบ circuit switching กับ packet switching">
+                <text class="lbl" x="20" y="20" font-weight="600">Circuit switching</text>
+                <rect x="20" y="30" width="660" height="86" rx="4" class="f-surf st-rule"/>
+                <circle cx="60" cy="73" r="16" class="f-accw st-acc"/><text class="mn" x="60" y="77" text-anchor="middle">A</text>
+                <circle cx="240" cy="73" r="14" class="f-surf2 st-rule"/><text class="mnsm" x="240" y="77" text-anchor="middle">S1</text>
+                <circle cx="420" cy="73" r="14" class="f-surf2 st-rule"/><text class="mnsm" x="420" y="77" text-anchor="middle">S2</text>
+                <circle cx="620" cy="73" r="16" class="f-accw st-acc"/><text class="mn" x="620" y="77" text-anchor="middle">B</text>
+                <path d="M76 73 L226 73 M254 73 L406 73 M434 73 L604 73" class="st-acc" stroke-width="6" stroke-opacity=".35"/>
+                <rect x="120" y="60" width="80" height="26" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="160" y="77" text-anchor="middle" fill="var(--signal)">ข้อความทั้งก้อน</text>
+                <text class="sm" x="340" y="106" text-anchor="middle">เส้นทางถูกจองไว้ตลอดการสนทนา — ไม่มีการหั่นแพ็กเก็ต</text>
+
+                <text class="lbl" x="20" y="150" font-weight="600">Packet switching</text>
+                <rect x="20" y="160" width="660" height="86" rx="4" class="f-surf st-rule"/>
+                <circle cx="60" cy="203" r="16" class="f-accw st-acc"/><text class="mn" x="60" y="207" text-anchor="middle">A</text>
+                <circle cx="240" cy="203" r="14" class="f-surf2 st-rule"/><text class="mnsm" x="240" y="207" text-anchor="middle">R1</text>
+                <circle cx="420" cy="203" r="14" class="f-surf2 st-rule"/><text class="mnsm" x="420" y="207" text-anchor="middle">R2</text>
+                <circle cx="620" cy="203" r="16" class="f-accw st-acc"/><text class="mn" x="620" y="207" text-anchor="middle">B</text>
+                <path d="M76 203 L226 203 M254 203 L406 203 M434 203 L604 203" class="st-rule" stroke-dasharray="3 3"/>
+                <g>
+                  <rect x="100" y="192" width="24" height="22" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="112" y="207" text-anchor="middle" fill="var(--signal)">4</text>
+                  <rect x="132" y="192" width="24" height="22" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="144" y="207" text-anchor="middle" fill="var(--signal)">3</text>
+                  <rect x="290" y="192" width="24" height="22" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="302" y="207" text-anchor="middle" fill="var(--signal)">2</text>
+                  <rect x="470" y="192" width="24" height="22" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="482" y="207" text-anchor="middle" fill="var(--signal)">1</text>
+                </g>
+                <text class="sm" x="340" y="236" text-anchor="middle">แต่ละแพ็กเก็ตเดินทางเป็นอิสระ ใช้สายร่วมกับคนอื่นได้ (statistical multiplexing)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>เทียบให้เห็นภาพ</b>circuit = จองถนนทั้งเลนไว้ให้รถคันเดียว · packet = รถทุกคันใช้ถนนร่วมกัน เข้าคิวเป็นช่วง ๆ</div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ประเด็น</th><th>Circuit switching</th><th>Packet switching</th></tr></thead>
+              <tbody>
+                <tr><td>แบ่งข้อความ</td><td>ไม่แบ่ง ส่งทั้งก้อน</td><td>แบ่งเป็นแพ็กเก็ต (datagram)</td></tr>
+                <tr><td>การจองทรัพยากร</td><td>จองล่วงหน้าตลอดการเชื่อมต่อ</td><td>ไม่จอง แย่งกันใช้ตามจริง</td></tr>
+                <tr><td>เวลาก่อนส่งข้อมูล</td><td>ต้องเสียเวลาสร้างวงจรก่อน</td><td>ส่งได้ทันที (แบบ datagram)</td></tr>
+                <tr><td>ประสิทธิภาพเมื่อว่าง</td><td>ต่ำ — สายว่างก็ยังถูกจอง</td><td>สูง — สายว่างคนอื่นใช้ได้</td></tr>
+                <tr><td>ชั้นที่ใช้ในบทนี้</td><td>—</td><td><strong>Network Layer ของอินเทอร์เน็ตใช้แบบนี้</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s43"><span class="tag">4-3</span> Packet Switching: สองแบบบริการ</h2>
+          <div class="sec__rule"></div>
+
+          <p>Network Layer ถูกออกแบบมาเป็นเครือข่ายแบบสวิตช์แพ็กเก็ต แพ็กเก็ตที่ต้นทางถูกแบ่งเป็นก้อนที่จัดการได้ เรียกว่า
+             <strong>datagram</strong> แต่ละ datagram ถูกส่งจากต้นทางไปปลายทาง แล้วประกอบกลับเป็นข้อความเดิมที่ปลายทาง</p>
+          <p>เดิมทีอินเทอร์เน็ตออกแบบให้เป็นบริการแบบ <strong>connectionless</strong> แต่ปัจจุบันมีแนวโน้มเปลี่ยนไปทาง
+             <strong>connection-oriented</strong> มากขึ้น (เช่นด้วย MPLS ในบทที่ 6)</p>
+
+          <h3 id="cl">แบบที่ 1 — Connectionless (Datagram approach)</h3>
+          <p>ไม่มีการสร้างเส้นทางล่วงหน้า แต่ละแพ็กเก็ตเป็นอิสระต่อกันโดยสมบูรณ์ เราเตอร์ตัดสินใจใหม่ทุกแพ็กเก็ต
+             ผลที่ตามมาจึงเป็นสามอย่างนี้เสมอ</p>
+          <ul>
+            <li>แพ็กเก็ตของข้อความเดียวกัน <strong>อาจไปคนละเส้นทาง</strong></li>
+            <li>จึงอาจ <strong>มาถึงไม่เรียงลำดับ (out of order)</strong> — เช่นส่ง 1 2 3 4 แต่ถึง 1 3 4 2</li>
+            <li>บางแพ็กเก็ต <strong>อาจหายไปเลย</strong> โดยไม่มีใครแจ้ง</li>
+          </ul>
+
+          <div class="note">
+            <span class="note__k">Note (ออกสอบบ่อย)</span>
+            <p>ในเครือข่าย connectionless packet-switched การตัดสินใจส่งต่อ <strong>อาศัยที่อยู่ปลายทาง (destination address) ของแพ็กเก็ต</strong></p>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="กระบวนการ forwarding แบบ connectionless">
+                <rect x="240" y="45" width="220" height="120" rx="6" class="f-surf st-ink" stroke-width="1.5"/>
+                <text class="lbl" x="350" y="68" text-anchor="middle" font-weight="600">เราเตอร์</text>
+                <!-- table -->
+                <rect x="262" y="80" width="176" height="70" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="272" y="94">Destination</text><text class="mnsm" x="372" y="94">Interface</text>
+                <line x1="262" y1="99" x2="438" y2="99" class="st-rule"/>
+                <text class="mnsm" x="272" y="113">A</text><text class="mnsm" x="388" y="113">1</text>
+                <rect x="262" y="118" width="176" height="16" fill="var(--signal-wash)"/>
+                <text class="mnsm" x="272" y="131" fill="var(--signal)">B</text><text class="mnsm" x="388" y="131" fill="var(--signal)">2</text>
+                <text class="mnsm" x="272" y="147">H</text><text class="mnsm" x="388" y="147">3</text>
+                <!-- ports -->
+                <text class="mnsm" x="248" y="60">1</text><text class="mnsm" x="446" y="60">2</text>
+                <text class="mnsm" x="248" y="160">3</text><text class="mnsm" x="446" y="160">4</text>
+                <!-- incoming packet -->
+                <g>
+                  <rect x="40" y="86" width="150" height="26" rx="3" class="f-sigw st-sig"/>
+                  <line x1="90" y1="86" x2="90" y2="112" class="st-sig"/>
+                  <line x1="128" y1="86" x2="128" y2="112" class="st-sig"/>
+                  <text class="mnsm" x="65" y="103" text-anchor="middle">SA</text>
+                  <text class="mnsm" x="109" y="103" text-anchor="middle" fill="var(--signal)">DA=B</text>
+                  <text class="mnsm" x="159" y="103" text-anchor="middle">Data</text>
+                </g>
+                <path d="M192 99 L238 84" class="st-sig" marker-end="url(#ar4b)"/>
+                <text class="sm" x="112" y="72" text-anchor="middle">เข้าพอร์ต 1</text>
+                <!-- outgoing -->
+                <path d="M462 84 L508 99" class="st-sig" marker-end="url(#ar4b)"/>
+                <g>
+                  <rect x="510" y="86" width="150" height="26" rx="3" class="f-sigw st-sig"/>
+                  <line x1="560" y1="86" x2="560" y2="112" class="st-sig"/>
+                  <line x1="598" y1="86" x2="598" y2="112" class="st-sig"/>
+                  <text class="mnsm" x="535" y="103" text-anchor="middle">SA</text>
+                  <text class="mnsm" x="579" y="103" text-anchor="middle" fill="var(--signal)">DA=B</text>
+                  <text class="mnsm" x="629" y="103" text-anchor="middle">Data</text>
+                </g>
+                <text class="sm" x="585" y="72" text-anchor="middle">ออกพอร์ต 2</text>
+                <text class="sm" x="350" y="192" text-anchor="middle">เฮดเดอร์ไม่ถูกแก้ — เราเตอร์แค่ “อ่าน DA แล้วเปิดตาราง”</text>
+                <defs><marker id="ar4b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/></marker></defs>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 4.4</b>Forwarding แบบ connectionless: อ่าน <span class="term">DA</span> ในเฮดเดอร์ → ค้นตารางเราต์ → ได้เลขอินเทอร์เฟซขาออก</div>
+          </div>
+
+          <h3 id="co">แบบที่ 2 — Connection-oriented (Virtual circuit)</h3>
+          <p>ก่อนส่งข้อมูลจริง ต้องสร้าง <strong>วงจรเสมือน (virtual circuit)</strong> ก่อน ทุกแพ็กเก็ตของข้อความเดียวกันจึงเดินทางตามเส้นทางเดียวกัน
+             และมาถึง <strong>เรียงลำดับเสมอ</strong> แพ็กเก็ตไม่ต้องแบกที่อยู่ปลายทางเต็ม ๆ แต่แบก <strong>ป้าย (label)</strong> สั้น ๆ แทน</p>
+
+          <div class="note">
+            <span class="note__k">Note (ออกสอบบ่อย)</span>
+            <p>ในเครือข่าย connection-oriented packet-switched การตัดสินใจส่งต่อ <strong>อาศัยป้าย (label) ของแพ็กเก็ต</strong></p>
+          </div>
+
+          <p>สิ่งสำคัญคือ <strong>label ไม่ใช่ค่าที่คงที่ตลอดเส้นทาง</strong> เราเตอร์แต่ละตัวจะ “สลับป้าย” (label swapping):
+             อ่านคู่ (พอร์ตเข้า, ป้ายเข้า) → เปิดตาราง → ได้ (พอร์ตออก, ป้ายออก) → เขียนป้ายใหม่ทับ แล้วส่งออกไป</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="การสลับป้าย label swapping ผ่านสามเราเตอร์">
+                <defs><marker id="ar4c" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <!-- nodes -->
+                <circle cx="45" cy="60" r="18" class="f-accw st-acc"/><text class="mn" x="45" y="65" text-anchor="middle">A</text>
+                <rect x="160" y="42" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="183" y="64" text-anchor="middle">R1</text>
+                <rect x="330" y="42" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="353" y="64" text-anchor="middle">R3</text>
+                <rect x="500" y="42" width="46" height="36" rx="4" class="f-surf st-ink"/><text class="mnsm" x="523" y="64" text-anchor="middle">R4</text>
+                <circle cx="655" cy="60" r="18" class="f-accw st-acc"/><text class="mn" x="655" y="65" text-anchor="middle">B</text>
+                <path d="M63 60 L156 60 M206 60 L326 60 M376 60 L496 60 M546 60 L635 60" class="st-acc" marker-end="url(#ar4c)"/>
+                <!-- frames on wire -->
+                <g>
+                  <rect x="86" y="88" width="52" height="20" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="112" y="102" text-anchor="middle" fill="var(--signal)">14</text>
+                  <rect x="240" y="88" width="52" height="20" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="266" y="102" text-anchor="middle" fill="var(--signal)">66</text>
+                  <rect x="410" y="88" width="52" height="20" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="436" y="102" text-anchor="middle" fill="var(--signal)">22</text>
+                  <rect x="565" y="88" width="52" height="20" rx="2" class="f-sigw st-sig"/><text class="mnsm" x="591" y="102" text-anchor="middle" fill="var(--signal)">77</text>
+                  <text class="mnsm" x="112" y="122" text-anchor="middle">label</text>
+                  <text class="mnsm" x="266" y="122" text-anchor="middle">label</text>
+                  <text class="mnsm" x="436" y="122" text-anchor="middle">label</text>
+                  <text class="mnsm" x="591" y="122" text-anchor="middle">label</text>
+                </g>
+                <!-- tables -->
+                <g>
+                  <rect x="120" y="146" width="126" height="70" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="130" y="160">R1 · in→out</text>
+                  <line x1="120" y1="166" x2="246" y2="166" class="st-rule"/>
+                  <text class="mnsm" x="130" y="181">port 1, L 14</text>
+                  <text class="mnsm" x="130" y="197" fill="var(--signal)">→ port 3, L 66</text>
+                </g>
+                <g>
+                  <rect x="290" y="146" width="126" height="70" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="300" y="160">R3 · in→out</text>
+                  <line x1="290" y1="166" x2="416" y2="166" class="st-rule"/>
+                  <text class="mnsm" x="300" y="181">port 1, L 66</text>
+                  <text class="mnsm" x="300" y="197" fill="var(--signal)">→ port 3, L 22</text>
+                </g>
+                <g>
+                  <rect x="460" y="146" width="126" height="70" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="470" y="160">R4 · in→out</text>
+                  <line x1="460" y1="166" x2="586" y2="166" class="st-rule"/>
+                  <text class="mnsm" x="470" y="181">port 1, L 22</text>
+                  <text class="mnsm" x="470" y="197" fill="var(--signal)">→ port 4, L 77</text>
+                </g>
+                <text class="sm" x="350" y="238" text-anchor="middle">ป้ายเปลี่ยนทุกฮอป — เราเตอร์ค้นด้วย “ดัชนี” จึงเร็วกว่าการจับคู่ที่อยู่แบบ longest match</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 4.10</b>ตัวอย่างจากหนังสือ: A ส่งด้วย label 14 → R1 เปลี่ยนเป็น 66 → R3 เปลี่ยนเป็น 22 → R4 เปลี่ยนเป็น 77 → ถึง B</div>
+          </div>
+
+          <h3 id="phases">สามเฟสของวงจรเสมือน</h3>
+          <ol>
+            <li><strong>Setup</strong> — ต้นทางส่ง <span class="term">request packet</span> ที่มีที่อยู่ A→B เดินไปตามเส้นทาง
+                เราเตอร์แต่ละตัวจดพอร์ตเข้า/ป้ายเข้าไว้ในตาราง แต่ยังเติมช่องขาออกไม่ได้
+                จากนั้นปลายทางส่ง <span class="term">acknowledgment</span> ย้อนกลับมาพร้อมป้ายที่เลือก
+                ทำให้เราเตอร์เติมช่อง “ป้ายขาออก” ได้ครบทั้งเส้น</li>
+            <li><strong>Data transfer</strong> — แพ็กเก็ตข้อมูลวิ่งตามวงจรที่สร้างไว้ ทำ label swapping ทุกฮอป</li>
+            <li><strong>Teardown</strong> — ต้นทางส่งแพ็กเก็ตพิเศษเพื่อรื้อวงจร ให้เราเตอร์ลบรายการในตารางทิ้ง</li>
+          </ol>
+
+          <div class="note note--exam">
+            <span class="note__k">จุดที่คนมักสับสน</span>
+            <p>ทำไม ack ต้องวิ่งย้อนกลับ? เพราะ <strong>ป้ายขาออกของเราเตอร์ตัวหน้า = ป้ายขาเข้าของเราเตอร์ตัวถัดไป</strong>
+               เราเตอร์ตัวหน้าจึงยังไม่รู้ว่าจะเขียนป้ายอะไร จนกว่าตัวถัดไปจะเลือกป้ายของตัวเองเสร็จแล้วบอกกลับมา</p>
+          </div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">จำลองการส่ง 4 แพ็กเก็ต — Connectionless vs Virtual Circuit</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกโหมด">
+                  <button class="pill" id="mCL" type="button" aria-pressed="true">Connectionless (datagram)</button>
+                  <button class="pill" id="mVC" type="button" aria-pressed="false">Connection-oriented (VC)</button>
+                </div>
+                <button class="btn btn--primary" id="runSim" type="button">▶ ส่งแพ็กเก็ต 1–4</button>
+                <button class="btn" id="resetSim" type="button">รีเซ็ต</button>
+              </div>
+              <div class="stage">
+                <svg id="simSvg" viewBox="0 0 700 300" width="700" role="img" aria-label="ตัวจำลองการส่งแพ็กเก็ต">
+                  <defs><marker id="arw" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--rule-strong)"/></marker></defs>
+                  <!-- links -->
+                  <g id="simLinks" stroke-width="2"></g>
+                  <!-- nodes -->
+                  <g id="simNodes"></g>
+                  <!-- packets -->
+                  <g id="simPackets"></g>
+                  <!-- receiver buffer -->
+                  <text class="sm" x="600" y="250">ลำดับที่มาถึง B:</text>
+                  <g id="simArrivals"></g>
+                </svg>
+              </div>
+              <div id="simVerdict" class="lab__hint">เลือกโหมดแล้วกด “ส่งแพ็กเก็ต 1–4” เพื่อดูความต่าง</div>
+            </div>
+          </div>
+
+          <h3 id="delay">การเปรียบเทียบเวลาหน่วง (Delay)</h3>
+          <p>ให้ <span class="term">T</span> = transmission time (เวลาที่ใช้ยิงบิตทั้งแพ็กเก็ตออกสาย) และ
+             <span class="term">τ</span> = propagation time (เวลาที่สัญญาณเดินทางบนสาย) สำหรับเส้นทางที่มี <span class="term">n</span> ลิงก์</p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สูตร</span> เวลาหน่วงรวมของแพ็กเก็ตหนึ่งก้อน</div>
+            <div class="calc__body">
+              <p><strong>เครือข่ายแบบ connectionless</strong> — ไม่มีเฟส setup/teardown</p>
+              <div class="eq">Total delay = <span class="hi">n</span>·T + <span class="hi">n</span>·τ + Σ(waiting time ที่เราเตอร์แต่ละตัว)</div>
+              <p>ในตัวอย่างมาตรฐานของหนังสือที่มี 3 ลิงก์ (ต้นทาง → R1 → R2 → ปลายทาง) จะได้</p>
+              <div class="eq">Total delay = 3T + 3τ + w₁ + w₂</div>
+              <p><strong>เครือข่ายแบบ connection-oriented</strong> — ต้องบวกเวลาสร้างและรื้อวงจร</p>
+              <div class="eq">Total delay = 3T + 3τ + <span class="hi">setup time</span> + <span class="hi">teardown time</span> + w₁ + w₂</div>
+              <div class="ans"><b>สรุปเชิงสอบ:</b> แบบ connection-oriented ช้ากว่าสำหรับข้อความสั้น (เพราะต้องเสียเวลาตั้งวงจร)
+                แต่คุ้มกว่าสำหรับข้อความยาว เพราะเสียค่าตั้งวงจรครั้งเดียว แล้วทุกแพ็กเก็ตที่เหลือค้นตารางได้เร็วและมาถึงเรียงลำดับ</div>
+            </div>
+          </div>
+
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">เครื่องคิดเลขเวลาหน่วง</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="dLinks">จำนวนลิงก์ (n)</label><input type="number" id="dLinks" value="3" min="1" max="20" style="width:90px"></div>
+                <div class="field"><label for="dT">T ต่อลิงก์ (ms)</label><input type="number" id="dT" value="2" min="0" step="0.5" style="width:100px"></div>
+                <div class="field"><label for="dTau">τ ต่อลิงก์ (ms)</label><input type="number" id="dTau" value="5" min="0" step="0.5" style="width:100px"></div>
+                <div class="field"><label for="dW">waiting รวม (ms)</label><input type="number" id="dW" value="4" min="0" step="0.5" style="width:110px"></div>
+                <div class="field"><label for="dSetup">setup+teardown (ms)</label><input type="number" id="dSetup" value="30" min="0" step="1" style="width:130px"></div>
+                <div class="field"><label for="dPkts">จำนวนแพ็กเก็ต</label><input type="number" id="dPkts" value="1" min="1" max="1000" style="width:110px"></div>
+              </div>
+              <div class="out" id="dOut"></div>
+              <div class="lab__hint">ลองเพิ่ม “จำนวนแพ็กเก็ต” ให้มาก ๆ จะเห็นว่าค่าตั้งวงจรถูกเฉลี่ยจนแทบไม่มีผล — นี่คือเหตุผลที่ VC เหมาะกับสายข้อมูลยาว</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s44"><span class="tag">4-4</span> บริการที่ Network Layer ให้จริง</h2>
+          <div class="sec__rule"></div>
+          <p>เนื้อหาส่วนนี้อ้างอิงบริการแบบ connectionless ซึ่งเป็นบริการหลักของอินเทอร์เน็ตปัจจุบัน</p>
+
+          <h3 id="logical">1. Logical Addressing</h3>
+          <p>Network Layer ต้องมีระบบที่อยู่ของตัวเอง ที่ <strong>ไม่ขึ้นกับเทคโนโลยีของเครือข่ายข้างล่าง</strong>
+             นี่คือ IP address (32 บิตใน IPv4) เหตุที่ต้องมี เพราะ MAC address ของ Ethernet, ของ Wi-Fi, ของ ATM ล้วนเป็นคนละรูปแบบกัน
+             ถ้าใช้ที่อยู่ระดับ data link ตรง ๆ จะเชื่อมเครือข่ายต่างชนิดกันไม่ได้เลย (รายละเอียดเต็มอยู่ในบทที่ 5)</p>
+
+          <h3 id="atsource">2. งานที่เครื่องต้นทาง</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="งานที่เครื่องต้นทางทำ">
+                <defs><marker id="ar4d" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <rect x="30" y="30" width="130" height="52" rx="4" class="f-surf2 st-rule"/>
+                <text class="sm" x="95" y="52" text-anchor="middle">ข้อมูลจาก</text>
+                <text class="sm" x="95" y="68" text-anchor="middle">Transport Layer</text>
+                <path d="M160 56 L200 56" class="st-acc" marker-end="url(#ar4d)"/>
+                <rect x="204" y="30" width="140" height="52" rx="4" class="f-accw st-acc"/>
+                <text class="sm" x="274" y="52" text-anchor="middle" font-weight="600">สร้าง datagram</text>
+                <text class="sm" x="274" y="68" text-anchor="middle">ใส่ SA, DA, TTL ฯลฯ</text>
+                <path d="M344 56 L384 56" class="st-acc" marker-end="url(#ar4d)"/>
+                <rect x="388" y="30" width="140" height="52" rx="4" class="f-accw st-acc"/>
+                <text class="sm" x="458" y="52" text-anchor="middle" font-weight="600">ตรวจ MTU</text>
+                <text class="sm" x="458" y="68" text-anchor="middle">แบ่ง fragment ถ้าจำเป็น</text>
+                <path d="M528 56 L568 56" class="st-acc" marker-end="url(#ar4d)"/>
+                <rect x="572" y="30" width="100" height="52" rx="4" class="f-surf2 st-rule"/>
+                <text class="sm" x="622" y="60" text-anchor="middle">ส่งลง Data link</text>
+
+                <rect x="204" y="112" width="324" height="70" rx="4" class="f-surf st-rule"/>
+                <text class="lbl" x="366" y="134" text-anchor="middle" font-weight="600">ตารางเราต์ของ “โฮสต์”</text>
+                <text class="sm" x="366" y="154" text-anchor="middle">โฮสต์ก็มีตารางเราต์ ใช้ตัดสินว่าปลายทาง</text>
+                <text class="sm" x="366" y="170" text-anchor="middle">อยู่ในเครือข่ายเดียวกัน (ส่งตรง) หรือต้องผ่าน default router</text>
+                <path d="M274 112 L274 86" class="st-acc" stroke-dasharray="3 3"/>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 4.13</b>ต้นทาง: หุ้มเป็น datagram → ตรวจขนาดกับ MTU → หา next hop จากตารางเราต์ของตัวเอง → ส่งลงชั้นล่าง</div>
+          </div>
+
+          <h3 id="atrouter">3. งานที่เราเตอร์แต่ละตัว</h3>
+          <ol>
+            <li><strong>Decapsulation</strong> — แกะ datagram ออกจาก frame ที่รับเข้ามา</li>
+            <li><strong>ตรวจ header</strong> — ตรวจ checksum ของเฮดเดอร์ ถ้าเสียให้ทิ้ง</li>
+            <li><strong>ลด TTL ลง 1</strong> — ถ้ากลายเป็น 0 ให้ทิ้งแพ็กเก็ต และส่ง ICMP time-exceeded กลับไปยังต้นทาง (บทที่ 9)</li>
+            <li><strong>Forwarding</strong> — เอา DA ไปค้นตารางเราต์ ได้อินเทอร์เฟซขาออก + next-hop address</li>
+            <li><strong>Fragmentation</strong> — ถ้า MTU ของเครือข่ายถัดไปเล็กกว่า ก็ต้องหั่นเพิ่ม (บทที่ 7)</li>
+            <li><strong>คำนวณ checksum ใหม่</strong> — เพราะ TTL เปลี่ยนไปแล้ว เฮดเดอร์จึงเปลี่ยน</li>
+            <li><strong>Encapsulation</strong> — หุ้มเป็น frame ของเครือข่ายขาออก (ต้องใช้ ARP หา MAC ของ next hop — บทที่ 8)</li>
+          </ol>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>เราเตอร์ <strong>ไม่</strong> ประกอบ fragment กลับ การประกอบกลับทำที่ <strong>ปลายทางสุดท้ายเท่านั้น</strong>
+               เพราะ fragment แต่ละชิ้นอาจเดินคนละเส้นทาง</p>
+          </div>
+
+          <h3 id="atdest">4. งานที่เครื่องปลายทาง</h3>
+          <ol>
+            <li>ตรวจว่า DA ตรงกับที่อยู่ของตัวเองหรือไม่ (หรือเป็น broadcast/multicast ที่ตัวเองเป็นสมาชิก)</li>
+            <li>ตรวจ checksum ของเฮดเดอร์</li>
+            <li>ถ้าเป็น fragment → เก็บเข้า <strong>reassembly buffer</strong> รอชิ้นอื่นครบ แล้วประกอบกลับเป็น datagram เดิม
+                (ถ้าครบไม่ทันเวลาที่ตั้งไว้ ให้ทิ้งทั้งหมด และส่ง ICMP time-exceeded code 1)</li>
+            <li>อ่านฟิลด์ <span class="term">protocol</span> เพื่อรู้ว่าจะส่งข้อมูลขึ้นให้ใคร (TCP = 6, UDP = 17, ICMP = 1, IGMP = 2)</li>
+          </ol>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s45"><span class="tag">4-5</span> บริการที่ Network Layer “ไม่ได้” ให้</h2>
+          <div class="sec__rule"></div>
+          <p>หัวข้อนี้สำคัญมากในการสอบ เพราะมักถามกลับด้านว่า “IP ทำอะไรไม่ได้บ้าง”</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>บริการ</th><th>IP ทำหรือไม่</th><th>รายละเอียด</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Error control</strong></td>
+                  <td>ทำแค่บางส่วน</td>
+                  <td>มี checksum แต่ <strong>ครอบคลุมเฉพาะเฮดเดอร์ ไม่ครอบคลุมข้อมูล</strong>
+                      เหตุผล: (1) ชั้น data link ตรวจ error ให้อยู่แล้วในทุกฮอป (2) ชั้น transport มี checksum ของตัวเอง
+                      (3) ข้อมูลไม่เปลี่ยนระหว่างทาง แต่เฮดเดอร์เปลี่ยนทุกฮอป (TTL) จึงต้องคิดใหม่ทุกฮอป
+                      การคิด checksum ทั้งแพ็กเก็ตทุกฮอปจะช้าเกินไป</td>
+                </tr>
+                <tr>
+                  <td><strong>Flow control</strong></td>
+                  <td>ไม่ทำ</td>
+                  <td>เวอร์ชันปัจจุบันของ Network Layer <strong>ไม่มี flow control</strong> เลย เหตุผลคือ IP ทำงานน้อยและเร็ว
+                      อีกทั้ง Transport Layer (TCP) มีกลไกนี้อยู่แล้ว</td>
+                </tr>
+                <tr>
+                  <td><strong>Congestion control</strong></td>
+                  <td>ไม่ทำโดยตรง</td>
+                  <td>มีเพียงข้อความ ICMP <span class="term">source-quench</span> เป็นตัวช่วยเสริม
+                      (ทุกวันนี้แทบไม่ใช้แล้ว) การควบคุมความคับคั่งจริงจังอยู่ที่ TCP (บทที่ 15)</td>
+                </tr>
+                <tr>
+                  <td><strong>Routing</strong></td>
+                  <td>อาศัยโพรโทคอลอื่น</td>
+                  <td>IP แค่ “ใช้” ตารางเราต์ แต่ไม่ได้สร้างเอง ตารางถูกสร้างโดย RIP, OSPF, BGP (บทที่ 11)</td>
+                </tr>
+                <tr>
+                  <td><strong>Security</strong></td>
+                  <td>ไม่มีตั้งแต่ต้น</td>
+                  <td>IPv4 ออกแบบสมัยที่ผู้ใช้ยังเชื่อใจกัน จึงไม่มีความปลอดภัยใด ๆ ต้องเสริมทีหลังด้วย <strong>IPSec</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 150" width="700" role="img" aria-label="การตรวจ error ที่ชั้น data link ทุกฮอป">
+                <defs><marker id="ar4e" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ok)"/></marker></defs>
+                <circle cx="60" cy="60" r="20" class="f-accw st-acc"/><text class="mnsm" x="60" y="64" text-anchor="middle">Source</text>
+                <rect x="220" y="40" width="46" height="40" rx="4" class="f-surf st-ink"/><text class="mnsm" x="243" y="64" text-anchor="middle">R1</text>
+                <rect x="430" y="40" width="46" height="40" rx="4" class="f-surf st-ink"/><text class="mnsm" x="453" y="64" text-anchor="middle">R2</text>
+                <circle cx="640" cy="60" r="20" class="f-accw st-acc"/><text class="mnsm" x="640" y="64" text-anchor="middle">Dest</text>
+                <path d="M82 60 L214 60 M268 60 L424 60 M478 60 L618 60" stroke="var(--ok)" fill="none" marker-end="url(#ar4e)"/>
+                <text class="mnsm" x="148" y="50" text-anchor="middle" fill="var(--ok)">CRC ✓</text>
+                <text class="mnsm" x="346" y="50" text-anchor="middle" fill="var(--ok)">CRC ✓</text>
+                <text class="mnsm" x="548" y="50" text-anchor="middle" fill="var(--ok)">CRC ✓</text>
+                <text class="sm" x="350" y="112" text-anchor="middle">ชั้น data link ตรวจความถูกต้อง “ทุกลิงก์” อยู่แล้ว…</text>
+                <text class="sm" x="350" y="132" text-anchor="middle" fill="var(--signal)">…แต่ไม่ครอบคลุมความผิดพลาดที่เกิด “ภายในเราเตอร์เอง” เช่นหน่วยความจำเพี้ยน — จึงยังต้องมี checksum ของ IP</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 4.16</b>เหตุผลที่ IP checksum ครอบเฉพาะเฮดเดอร์ และเหตุผลที่ยังต้องมีมันอยู่</div>
+          </div>
+
+          <div class="note note--warn">
+            <span class="note__k">ประโยคที่มักเป็นตัวเลือกลวง</span>
+            <p>“IP รับประกันว่าแพ็กเก็ตจะถึงปลายทาง” — <strong>ผิด</strong><br>
+               “IP รับประกันว่าแพ็กเก็ตจะเรียงลำดับ” — <strong>ผิด</strong><br>
+               “IP มี flow control” — <strong>ผิด</strong><br>
+               คำที่ถูกต้องสำหรับบริการของ IP คือ <em>unreliable</em> และ <em>best-effort delivery</em></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>Network Layer ใช้ switching แบบไหน</td><td>Packet switching</td></tr>
+                <tr><td>Connectionless ตัดสินใจส่งต่อจากอะไร</td><td>Destination address</td></tr>
+                <tr><td>Connection-oriented ตัดสินใจส่งต่อจากอะไร</td><td>Label</td></tr>
+                <tr><td>แบบไหนแพ็กเก็ตอาจมาไม่เรียงลำดับ</td><td>Connectionless</td></tr>
+                <tr><td>แบบไหนมีเฟส setup / teardown</td><td>Connection-oriented (virtual circuit)</td></tr>
+                <tr><td>IP checksum ครอบคลุมอะไร</td><td>เฉพาะ header ไม่รวม data</td></tr>
+                <tr><td>Flow control ที่ Network Layer</td><td>ไม่มี</td></tr>
+                <tr><td>Fragment ถูกประกอบกลับที่ไหน</td><td>ที่ปลายทางสุดท้ายเท่านั้น</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------------- Lab 01 : packet delivery simulator ---------------- */
+(function () {
+  var NODES = {
+    A:  { x: 40,  y: 150, r: 18, label: 'A' },
+    R1: { x: 160, y: 150, r: 16, label: 'R1' },
+    R2: { x: 330, y: 60,  r: 16, label: 'R2' },
+    R4: { x: 330, y: 150, r: 16, label: 'R4' },
+    R3: { x: 330, y: 240, r: 16, label: 'R3' },
+    R5: { x: 500, y: 150, r: 16, label: 'R5' },
+    B:  { x: 620, y: 150, r: 18, label: 'B' }
+  };
+  var ROUTES = [
+    ['A', 'R1', 'R2', 'R5', 'B'],
+    ['A', 'R1', 'R4', 'R5', 'B'],
+    ['A', 'R1', 'R3', 'R5', 'B']
+  ];
+  /* per-route speed: top route is congested (slow), bottom is fast */
+  var ROUTE_SPEED = [0.55, 0.95, 1.35];
+
+  var svg = document.getElementById('simSvg');
+  var gLinks = document.getElementById('simLinks');
+  var gNodes = document.getElementById('simNodes');
+  var gPk = document.getElementById('simPackets');
+  var gArr = document.getElementById('simArrivals');
+  var verdict = document.getElementById('simVerdict');
+  var mode = 'cl';
+  var anim = null;
+
+  function ns(t) { return document.createElementNS('http://www.w3.org/2000/svg', t); }
+
+  function drawStatic() {
+    gLinks.innerHTML = '';
+    gNodes.innerHTML = '';
+    var seen = {};
+    ROUTES.forEach(function (r) {
+      for (var i = 0; i < r.length - 1; i++) {
+        var key = r[i] + r[i + 1];
+        if (seen[key]) continue; seen[key] = 1;
+        var a = NODES[r[i]], b = NODES[r[i + 1]];
+        var l = ns('line');
+        l.setAttribute('x1', a.x); l.setAttribute('y1', a.y);
+        l.setAttribute('x2', b.x); l.setAttribute('y2', b.y);
+        l.setAttribute('stroke', 'var(--rule-strong)');
+        l.setAttribute('stroke-dasharray', '4 4');
+        gLinks.appendChild(l);
+      }
+    });
+    Object.keys(NODES).forEach(function (k) {
+      var n = NODES[k];
+      var c = ns('circle');
+      c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', n.r);
+      c.setAttribute('fill', (k === 'A' || k === 'B') ? 'var(--accent-wash)' : 'var(--surface)');
+      c.setAttribute('stroke', (k === 'A' || k === 'B') ? 'var(--accent)' : 'var(--rule-strong)');
+      gNodes.appendChild(c);
+      var t = ns('text');
+      t.setAttribute('x', n.x); t.setAttribute('y', n.y + 4);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'mnsm');
+      t.textContent = n.label;
+      gNodes.appendChild(t);
+    });
+    var cap = ns('text');
+    cap.setAttribute('x', 40); cap.setAttribute('y', 285); cap.setAttribute('class', 'sm');
+    cap.textContent = mode === 'cl'
+      ? 'แต่ละแพ็กเก็ตเลือกเส้นทางเอง (บนช้า / กลางปกติ / ล่างเร็ว)'
+      : 'ทุกแพ็กเก็ตถูกบังคับให้เดินตามวงจรเสมือนเส้นเดียว (A–R1–R4–R5–B)';
+    gNodes.appendChild(cap);
+  }
+
+  function pathPoints(route) {
+    return route.map(function (k) { return { x: NODES[k].x, y: NODES[k].y }; });
+  }
+  function lengths(pts) {
+    var segs = [], total = 0;
+    for (var i = 0; i < pts.length - 1; i++) {
+      var dx = pts[i + 1].x - pts[i].x, dy = pts[i + 1].y - pts[i].y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      segs.push(d); total += d;
+    }
+    return { segs: segs, total: total };
+  }
+  function at(pts, L, dist) {
+    if (dist <= 0) return pts[0];
+    var acc = 0;
+    for (var i = 0; i < L.segs.length; i++) {
+      if (acc + L.segs[i] >= dist) {
+        var f = (dist - acc) / L.segs[i];
+        return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f,
+                 y: pts[i].y + (pts[i + 1].y - pts[i].y) * f };
+      }
+      acc += L.segs[i];
+    }
+    return pts[pts.length - 1];
+  }
+
+  function run() {
+    if (anim) cancelAnimationFrame(anim);
+    gPk.innerHTML = ''; gArr.innerHTML = '';
+    var reduced = window.H.reduced();
+
+    var pkts = [1, 2, 3, 4].map(function (id, i) {
+      var ri = mode === 'cl' ? [0, 2, 1, 0][i] : 1;
+      var pts = pathPoints(ROUTES[ri]);
+      var L = lengths(pts);
+      var g = ns('g');
+      var r = ns('rect');
+      r.setAttribute('width', 22); r.setAttribute('height', 18); r.setAttribute('rx', 3);
+      r.setAttribute('x', -11); r.setAttribute('y', -9);
+      r.setAttribute('fill', 'var(--signal-wash)');
+      r.setAttribute('stroke', 'var(--signal)');
+      g.appendChild(r);
+      var t = ns('text');
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('y', 4);
+      t.setAttribute('class', 'mnsm'); t.setAttribute('fill', 'var(--signal)');
+      t.textContent = id;
+      g.appendChild(t);
+      gPk.appendChild(g);
+      return { id: id, pts: pts, L: L, g: g, dist: 0,
+               speed: (mode === 'cl' ? ROUTE_SPEED[ri] : 1) * 130,
+               delay: i * 0.28, done: false };
+    });
+
+    var arrived = [];
+    var t0 = performance.now();
+
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      var allDone = true;
+      pkts.forEach(function (p) {
+        var tt = Math.max(0, t - p.delay);
+        p.dist = reduced ? p.L.total : tt * p.speed;
+        var pos = at(p.pts, p.L, p.dist);
+        p.g.setAttribute('transform', 'translate(' + pos.x + ',' + (pos.y - 26) + ')');
+        if (p.dist >= p.L.total) {
+          if (!p.done) { p.done = true; arrived.push(p.id); paintArrivals(arrived); }
+        } else { allDone = false; }
+      });
+      if (!allDone) anim = requestAnimationFrame(frame);
+      else finish(arrived);
+    }
+    anim = requestAnimationFrame(frame);
+  }
+
+  function paintArrivals(list) {
+    gArr.innerHTML = '';
+    list.forEach(function (id, i) {
+      var r = ns('rect');
+      r.setAttribute('x', 600 + i * 24); r.setAttribute('y', 258);
+      r.setAttribute('width', 20); r.setAttribute('height', 20); r.setAttribute('rx', 3);
+      r.setAttribute('fill', 'var(--accent-wash)'); r.setAttribute('stroke', 'var(--accent)');
+      gArr.appendChild(r);
+      var t = ns('text');
+      t.setAttribute('x', 610 + i * 24); t.setAttribute('y', 272);
+      t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'mnsm');
+      t.textContent = id;
+      gArr.appendChild(t);
+    });
+  }
+
+  function finish(order) {
+    var inOrder = order.join(',') === '1,2,3,4';
+    verdict.innerHTML = mode === 'cl'
+      ? 'ลำดับที่ถึง B คือ <b>' + order.join(' → ') + '</b> — ' +
+        (inOrder ? 'รอบนี้บังเอิญเรียง แต่ไม่มีอะไรรับประกัน' :
+         '<span style="color:var(--signal)">มาไม่เรียงลำดับ</span> เพราะแต่ละแพ็กเก็ตเลือกเส้นทางที่มีหน่วงต่างกัน — Transport Layer ต้องเรียงกลับให้เอง')
+      : 'ลำดับที่ถึง B คือ <b>' + order.join(' → ') + '</b> — <span style="color:var(--ok)">เรียงลำดับเสมอ</span> เพราะทุกแพ็กเก็ตเดินตามวงจรเสมือนเส้นเดียวกัน (แลกกับเวลาที่เสียไปตอน setup)';
+  }
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('mCL').setAttribute('aria-pressed', m === 'cl');
+    document.getElementById('mVC').setAttribute('aria-pressed', m === 'vc');
+    if (anim) cancelAnimationFrame(anim);
+    gPk.innerHTML = ''; gArr.innerHTML = '';
+    drawStatic();
+    verdict.textContent = 'กด “ส่งแพ็กเก็ต 1–4” เพื่อดูผล';
+  }
+
+  document.getElementById('mCL').addEventListener('click', function () { setMode('cl'); });
+  document.getElementById('mVC').addEventListener('click', function () { setMode('vc'); });
+  document.getElementById('runSim').addEventListener('click', run);
+  document.getElementById('resetSim').addEventListener('click', function () { setMode(mode); });
+  setMode('cl');
+})();
+
+/* ---------------- Lab 02 : delay calculator ---------------- */
+(function () {
+  var ids = ['dLinks', 'dT', 'dTau', 'dW', 'dSetup', 'dPkts'];
+  var out = document.getElementById('dOut');
+  function calc() {
+    var n = +document.getElementById('dLinks').value || 0;
+    var T = +document.getElementById('dT').value || 0;
+    var tau = +document.getElementById('dTau').value || 0;
+    var w = +document.getElementById('dW').value || 0;
+    var su = +document.getElementById('dSetup').value || 0;
+    var k = Math.max(1, +document.getElementById('dPkts').value || 1);
+
+    var one = n * T + n * tau + w;
+    /* แพ็กเก็ตถัดไปทยอยตามมาแบบ pipeline: บวก T ต่อแพ็กเก็ตที่เพิ่ม */
+    var clTotal = one + (k - 1) * T;
+    var vcTotal = one + (k - 1) * T + su;
+    var f = function (x) { return x.toFixed(2); };
+
+    out.innerHTML =
+      '<div class="row"><span class="k">แพ็กเก็ตแรก (n·T + n·τ + w)</span><span class="v">' +
+        n + '×' + T + ' + ' + n + '×' + tau + ' + ' + w + ' = <b>' + f(one) + ' ms</b></span></div>' +
+      '<div class="row"><span class="k">Connectionless · รวม ' + k + ' แพ็กเก็ต</span><span class="v ok">' + f(clTotal) + ' ms</span></div>' +
+      '<div class="row"><span class="k">Connection-oriented · รวม</span><span class="v hi">' + f(clTotal) + ' + ' + su + ' = ' + f(vcTotal) + ' ms</span></div>' +
+      '<div class="row"><span class="k">ส่วนต่าง</span><span class="v">+' + f(vcTotal - clTotal) + ' ms (' + f((vcTotal / clTotal - 1) * 100) + '% ของ connectionless)</span></div>' +
+      '<div class="row"><span class="k">ค่า setup เฉลี่ยต่อแพ็กเก็ต</span><span class="v">' + f(su / k) + ' ms</span></div>';
+  }
+  ids.forEach(function (i) { document.getElementById(i).addEventListener('input', calc); });
+  calc();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ในเครือข่ายแบบ connectionless packet-switched เราเตอร์ใช้อะไรตัดสินใจว่าจะส่งแพ็กเก็ตออกอินเทอร์เฟซใด',
+    a: ['ที่อยู่ต้นทาง (source address)', 'ที่อยู่ปลายทาง (destination address)', 'ป้าย (label) ของแพ็กเก็ต', 'หมายเลขพอร์ตของ Transport Layer'],
+    c: 1,
+    why: 'แบบ connectionless ไม่มีวงจรที่ตั้งไว้ล่วงหน้า เราเตอร์จึงต้องอ่าน destination address ในเฮดเดอร์แล้วค้นตารางเราต์ใหม่ทุกครั้ง ส่วน label ใช้ในแบบ connection-oriented'
+  },
+  {
+    q: 'ข้อใดเป็นผลที่ตามมาโดยตรงจากการที่แต่ละ datagram เดินทางอย่างอิสระ',
+    a: ['แพ็กเก็ตอาจมาถึงปลายทางไม่เรียงลำดับ', 'แพ็กเก็ตทุกก้อนต้องมีขนาดเท่ากัน', 'ต้องมีการสร้างวงจรก่อนส่งเสมอ', 'เราเตอร์ต้องเก็บสถานะของทุกการเชื่อมต่อ'],
+    c: 0,
+    why: 'เมื่อแต่ละแพ็กเก็ตเลือกเส้นทางเองได้ เวลาหน่วงจึงต่างกัน ผลคือ out-of-order delivery และอาจสูญหายได้ ส่วนการเก็บสถานะการเชื่อมต่อเป็นลักษณะของแบบ connection-oriented'
+  },
+  {
+    q: 'ในการทำ label swapping เราเตอร์ R3 มีรายการ “พอร์ตเข้า 1 / ป้าย 66 → พอร์ตออก 3 / ป้าย 22” เมื่อแพ็กเก็ตที่มีป้าย 66 เข้ามาทางพอร์ต 1 เราเตอร์จะทำอย่างไร',
+    a: ['ส่งออกพอร์ต 3 โดยยังคงป้าย 66 ไว้เหมือนเดิม', 'ส่งออกพอร์ต 3 พร้อมเขียนป้ายใหม่เป็น 22', 'ส่งออกพอร์ต 1 พร้อมป้าย 22', 'ทิ้งแพ็กเก็ตแล้วส่ง ICMP กลับ'],
+    c: 1,
+    why: 'หัวใจของ connection-oriented forwarding คือป้ายมีความหมายเฉพาะช่วงลิงก์ (local significance) เราเตอร์จึงต้องเปลี่ยนป้ายเป็นค่าที่เราเตอร์ตัวถัดไปเข้าใจ ก่อนส่งออกไป'
+  },
+  {
+    q: 'ทำไมในเฟส setup ของวงจรเสมือน จึงต้องมีแพ็กเก็ต acknowledgment วิ่งย้อนกลับจากปลายทาง',
+    a: ['เพื่อยืนยันว่าปลายทางเปิดเครื่องอยู่เท่านั้น', 'เพื่อวัดเวลา round-trip สำหรับตั้ง timer', 'เพราะป้ายขาออกของเราเตอร์ตัวหนึ่งคือป้ายขาเข้าของตัวถัดไป จึงต้องรอให้ตัวถัดไปเลือกป้ายก่อน', 'เพื่อส่งขนาด MTU ของเส้นทางกลับมา'],
+    c: 2,
+    why: 'ขา request ทำได้แค่จดพอร์ตเข้า/ป้ายเข้า ส่วนช่อง “ป้ายขาออก” จะเติมได้ก็ต่อเมื่อเราเตอร์ถัดไปเลือกป้ายที่ตัวเองจะใช้แล้วแจ้งกลับมา ตารางจึงสมบูรณ์ตอน ack เดินย้อนกลับ'
+  },
+  {
+    q: 'IP checksum ครอบคลุมส่วนใดของ datagram',
+    a: ['ทั้ง header และ data', 'เฉพาะ data', 'เฉพาะ header', 'เฉพาะ 8 ไบต์แรกของ data'],
+    c: 2,
+    why: 'IP checksum ครอบคลุมเฉพาะเฮดเดอร์ เพราะเฮดเดอร์เปลี่ยนทุกฮอป (TTL ลดลง) จึงต้องคำนวณใหม่ทุกฮอป ถ้าคิดทั้งแพ็กเก็ตจะช้าเกินไป ส่วนความถูกต้องของ data มี CRC ของ data link และ checksum ของ transport ดูแลอยู่'
+  },
+  {
+    q: 'ข้อความใดถูกต้องเกี่ยวกับ flow control ที่ Network Layer ของอินเทอร์เน็ตเวอร์ชันปัจจุบัน',
+    a: ['มี flow control แบบ sliding window', 'มี flow control ผ่านฟิลด์ window ในเฮดเดอร์ IP', 'ไม่มี flow control เลย', 'มีเฉพาะเมื่อใช้ IPv6'],
+    c: 2,
+    why: 'สไลด์ระบุชัดว่า “No flow control is provided for the current version of Internet network layer.” หน้าที่นี้ถูกยกไปให้ Transport Layer (TCP) ทำแทน'
+  },
+  {
+    q: 'การประกอบ fragment กลับเป็น datagram เดิม เกิดขึ้นที่ใด',
+    a: ['ที่เราเตอร์ตัวแรกที่พบ fragment', 'ที่เราเตอร์ทุกตัวระหว่างทาง', 'ที่เครื่องปลายทางสุดท้ายเท่านั้น', 'ที่เครื่องต้นทางหลังได้รับ ACK'],
+    c: 2,
+    why: 'fragment แต่ละชิ้นอาจเดินคนละเส้นทางและไม่จำเป็นต้องผ่านเราเตอร์ตัวเดียวกัน การประกอบกลับจึงทำได้แค่ที่จุดที่ทุกชิ้นมาเจอกันแน่ ๆ คือปลายทางสุดท้าย'
+  },
+  {
+    q: 'ข้อใดคือความแตกต่างของเวลาหน่วงระหว่างสองแบบบริการ สำหรับการส่งข้อความสั้นมากเพียงแพ็กเก็ตเดียว',
+    a: ['ทั้งสองแบบใช้เวลาเท่ากันเสมอ', 'แบบ connection-oriented ช้ากว่า เพราะบวกเวลา setup และ teardown เข้าไป', 'แบบ connectionless ช้ากว่า เพราะต้องค้นตารางด้วย label', 'แบบ connection-oriented เร็วกว่าเสมอ ไม่ว่าข้อความจะสั้นหรือยาว'],
+    c: 1,
+    why: 'สำหรับแพ็กเก็ตเดียว connectionless = nT + nτ + w ส่วน connection-oriented ต้องบวก setup + teardown เข้าไปด้วย จึงช้ากว่า ข้อได้เปรียบของ VC จะโผล่ก็ต่อเมื่อมีแพ็กเก็ตจำนวนมากมาเฉลี่ยค่าตั้งวงจร'
+  },
+  {
+    q: 'ในกระบวนการที่เราเตอร์ประมวลผล datagram หนึ่งก้อน เหตุใดจึงต้องคำนวณ header checksum ใหม่ทุกครั้ง',
+    a: ['เพราะที่อยู่ปลายทางถูกเปลี่ยน', 'เพราะฟิลด์ TTL ถูกลดลง 1 ทำให้เฮดเดอร์เปลี่ยน', 'เพราะข้อมูลถูกเข้ารหัสใหม่', 'เพราะต้องเปลี่ยนหมายเลขพอร์ต'],
+    c: 1,
+    why: 'เราเตอร์ลด TTL ลง 1 ทุกครั้ง (และอาจแก้ฟิลด์ fragmentation ด้วย) เมื่อเนื้อในเฮดเดอร์เปลี่ยน ค่า checksum เดิมจึงใช้ไม่ได้ ต้องคิดใหม่ ส่วน SA/DA ไม่ถูกเปลี่ยนโดยเราเตอร์ปกติ'
+  },
+  {
+    q: 'ข้อใด "ไม่ใช่" ลักษณะของ circuit switching',
+    a: ['ส่งข้อความทั้งก้อนโดยไม่แบ่งเป็นแพ็กเก็ต', 'ต้องสร้างเส้นทางก่อนจึงจะส่งข้อมูลได้', 'ทรัพยากรถูกจองไว้ตลอดการเชื่อมต่อ', 'แต่ละส่วนของข้อความอาจเดินคนละเส้นทาง'],
+    c: 3,
+    why: 'การเดินคนละเส้นทางเป็นลักษณะเฉพาะของ packet switching แบบ datagram ส่วน circuit switching ทุกอย่างวิ่งบนวงจรเดียวที่จองไว้แล้ว'
+  }
+]);
+</script>
+</body>
+</html>

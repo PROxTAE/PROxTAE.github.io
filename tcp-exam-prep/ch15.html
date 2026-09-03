@@ -1,0 +1,1048 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 15 · TCP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 15 · Transport Layer</div>
+          <h1>TCP</h1>
+          <div class="chead__en">Transmission Control Protocol</div>
+          <p class="chead__lede">บทที่หนักที่สุดของครึ่งหลัง — TCP รวมทุกเครื่องมือจากบทที่ 13 เข้าด้วยกัน:
+             <em>เชื่อมต่อ, ควบคุมจังหวะ, ตรวจและแก้ข้อผิดพลาด, และควบคุมความคับคั่ง</em>
+             ทั้งหมดนี้ทำงานบน IP ที่ไม่รับประกันอะไรเลย</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>บอกทุกฟิลด์ของ TCP segment และธง 6 ตัว</li>
+              <li>คำนวณ sequence number และ acknowledgment number ได้</li>
+              <li>วาด three-way handshake และการปิดการเชื่อมต่อได้ พร้อมค่า seq/ack ที่ถูกต้อง</li>
+              <li>อธิบาย flow control, silly window syndrome และทางแก้ทั้งสามแบบ</li>
+              <li>อธิบาย congestion control ทั้งสามเฟส และวาดกราฟ cwnd ได้</li>
+              <li>คำนวณ RTO จาก RTT<sub>M</sub> ตามสูตร และอธิบาย Karn's algorithm</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s151"><span class="tag">15-1</span> บริการของ TCP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>บริการ</th><th>รายละเอียด</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Process-to-process</strong></td><td>ใช้หมายเลขพอร์ตเหมือน UDP</td></tr>
+                <tr><td><strong>Stream delivery</strong></td>
+                    <td>TCP มองข้อมูลเป็น <strong>สายธารของไบต์ (stream of bytes)</strong> ไม่ใช่ก้อนข้อความ<br>
+                        มี <strong>sending buffer</strong> และ <strong>receiving buffer</strong> ทั้งสองฝั่ง
+                        ทำให้ผู้ส่งกับผู้รับทำงานคนละความเร็วได้</td></tr>
+                <tr><td><strong>Segment</strong></td>
+                    <td>TCP รวบไบต์จากบัฟเฟอร์มาห่อเป็น <strong>segment</strong> แล้วส่งลง IP<br>
+                        ขนาดของ segment ไม่จำเป็นต้องเท่ากัน</td></tr>
+                <tr><td><strong>Full-duplex</strong></td><td>ข้อมูลไหลได้ทั้งสองทางพร้อมกัน → ใช้ piggybacking ได้</td></tr>
+                <tr><td><strong>Connection-oriented</strong></td>
+                    <td>สร้างเส้นทางเสมือน (virtual path) ก่อนส่ง<br>
+                        <strong>สังเกต:</strong> TCP ใช้บริการของ IP ซึ่งเป็น connectionless
+                        แต่ TCP เองเป็น connection-oriented ได้ เพราะการเชื่อมต่อของ TCP
+                        <strong>เป็นเรื่องเชิงตรรกะ ไม่ใช่ทางกายภาพ</strong> — TCP ควบคุมการเชื่อมต่อเอง
+                        โดยใช้ IP แค่ส่ง segment ทีละก้อนเท่านั้น</td></tr>
+                <tr><td><strong>Reliable</strong></td><td>ใช้ acknowledgment ยืนยันการรับ และส่งซ้ำเมื่อสูญหาย</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="numbering">ระบบหมายเลข — จุดที่ต้องเข้าใจให้แม่นที่สุด</h3>
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>TCP <strong>นับเป็นไบต์ ไม่ใช่นับเป็นแพ็กเก็ต</strong> — ไบต์ทุกไบต์ที่ถูกส่งในการเชื่อมต่อหนึ่งถูกให้หมายเลข
+               โดย <strong>เริ่มจากตัวเลขสุ่ม</strong> (Initial Sequence Number)</p>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ฟิลด์</th><th>ความหมาย</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Sequence number</strong></td>
+                    <td>หมายเลขของ <strong>ไบต์แรก</strong> ที่บรรจุอยู่ใน segment นี้</td></tr>
+                <tr><td><strong>Acknowledgment number</strong></td>
+                    <td>หมายเลขของ <strong>ไบต์ถัดไปที่ฝ่ายนี้คาดว่าจะได้รับ</strong> — เป็นแบบ <strong>สะสม (cumulative)</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 15.1</span> คำนวณ sequence number ของแต่ละ segment</div>
+            <div class="calc__body">
+              <p>โจทย์: ส่งไฟล์ขนาด 5,000 ไบต์ · ไบต์แรกมีหมายเลข 10,001 · แบ่งเป็น 5 segment ละ 1,000 ไบต์</p>
+              <div class="eq">segment 1 : ไบต์  10,001 – 11,000   →  sequence number = <span class="ok">10,001</span>
+segment 2 : ไบต์  11,001 – 12,000   →  sequence number = <span class="ok">11,001</span>
+segment 3 : ไบต์  12,001 – 13,000   →  sequence number = <span class="ok">12,001</span>
+segment 4 : ไบต์  13,001 – 14,000   →  sequence number = <span class="ok">13,001</span>
+segment 5 : ไบต์  14,001 – 15,000   →  sequence number = <span class="ok">14,001</span></div>
+              <div class="ans"><b>สูตร:</b> sequence number ของ segment ถัดไป = sequence number เดิม + จำนวนไบต์ข้อมูลใน segment นั้น</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s153"><span class="tag">15-3</span> รูปแบบ Segment</h2>
+          <div class="sec__rule"></div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 300" width="700" role="img" aria-label="รูปแบบเฮดเดอร์ TCP">
+                <text class="mnsm" x="30" y="18">0</text><text class="mnsm" x="180" y="18">8</text>
+                <text class="mnsm" x="330" y="18">16</text><text class="mnsm" x="650" y="18">31</text>
+                <line x1="30" y1="24" x2="670" y2="24" class="st-rule"/>
+
+                <rect x="30" y="30" width="320" height="34" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="51" text-anchor="middle" fill="var(--accent-deep)">Source port number (16)</text>
+                <rect x="350" y="30" width="320" height="34" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="51" text-anchor="middle" fill="var(--accent-deep)">Destination port number (16)</text>
+
+                <rect x="30" y="64" width="640" height="34" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="85" text-anchor="middle" fill="var(--signal)" font-weight="600">Sequence number (32) — หมายเลขของไบต์แรกใน segment นี้</text>
+                <rect x="30" y="98" width="640" height="34" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="119" text-anchor="middle" fill="var(--signal)" font-weight="600">Acknowledgment number (32) — ไบต์ถัดไปที่คาดว่าจะได้รับ</text>
+
+                <rect x="30" y="132" width="80" height="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="70" y="153" text-anchor="middle">HLEN (4)</text>
+                <rect x="110" y="132" width="80" height="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="150" y="153" text-anchor="middle" fill="var(--ink-faint)">Reserved (6)</text>
+                <rect x="190" y="132" width="160" height="34" class="f-surf st-ink"/>
+                <text class="mnsm" x="270" y="153" text-anchor="middle" font-weight="600">Control flags (6)</text>
+                <rect x="350" y="132" width="320" height="34" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="153" text-anchor="middle" fill="var(--accent-deep)">Window size — rwnd (16)</text>
+
+                <rect x="30" y="166" width="320" height="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="190" y="187" text-anchor="middle">Checksum (16) — <tspan fill="var(--signal)">บังคับ</tspan></text>
+                <rect x="350" y="166" width="320" height="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="187" text-anchor="middle">Urgent pointer (16)</text>
+
+                <rect x="30" y="200" width="640" height="30" class="f-surf2 st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="219" text-anchor="middle">Options + Padding (0 – 40 ไบต์)</text>
+
+                <line x1="14" y1="30" x2="14" y2="230" class="st-acc" stroke-width="2"/>
+                <text class="mnsm" x="6" y="130" text-anchor="middle" transform="rotate(-90 6 130)" fill="var(--accent)">20 – 60 ไบต์</text>
+
+                <text class="lbl" x="30" y="256" font-weight="600">ธงควบคุม 6 ตัว (เรียงตามลำดับในเฮดเดอร์)</text>
+                <g>
+                  <rect x="30" y="264" width="100" height="26" rx="3" class="f-surf2 st-rule"/><text class="mnsm" x="80" y="281" text-anchor="middle">URG</text>
+                  <rect x="136" y="264" width="100" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="186" y="281" text-anchor="middle" fill="var(--accent-deep)">ACK</text>
+                  <rect x="242" y="264" width="100" height="26" rx="3" class="f-surf2 st-rule"/><text class="mnsm" x="292" y="281" text-anchor="middle">PSH</text>
+                  <rect x="348" y="264" width="100" height="26" rx="3" class="f-sigw st-sig"/><text class="mnsm" x="398" y="281" text-anchor="middle" fill="var(--signal)">RST</text>
+                  <rect x="454" y="264" width="100" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="504" y="281" text-anchor="middle" fill="var(--accent-deep)">SYN</text>
+                  <rect x="560" y="264" width="110" height="26" rx="3" class="f-accw st-acc"/><text class="mnsm" x="615" y="281" text-anchor="middle" fill="var(--accent-deep)">FIN</text>
+                </g>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 15.5 · 15.6</b>จำลำดับธงด้วยประโยค “<b>U-A-P-R-S-F</b>” — URG, ACK, PSH, RST, SYN, FIN</div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">ธง</th><th>ชื่อเต็ม</th><th>ความหมายเมื่อเป็น 1</th></tr></thead>
+              <tbody>
+                <tr><td class="num">URG</td><td>Urgent</td><td>ฟิลด์ urgent pointer มีค่าใช้งานได้ — มีข้อมูลด่วนที่ต้องส่งขึ้นทันที</td></tr>
+                <tr><td class="num">ACK</td><td>Acknowledgment</td><td>ฟิลด์ acknowledgment number มีค่าใช้งานได้</td></tr>
+                <tr><td class="num">PSH</td><td>Push</td><td>ขอให้ส่งข้อมูลขึ้นให้แอปพลิเคชันทันที ไม่ต้องรอบัฟเฟอร์เต็ม</td></tr>
+                <tr><td class="num">RST</td><td>Reset</td><td><strong>รีเซ็ตการเชื่อมต่อ</strong> — ใช้ปฏิเสธหรือยกเลิกการเชื่อมต่อ</td></tr>
+                <tr><td class="num">SYN</td><td>Synchronize</td><td>ซิงโครไนซ์หมายเลขลำดับ — ใช้ตอนสร้างการเชื่อมต่อ</td></tr>
+                <tr><td class="num">FIN</td><td>Finish</td><td>ยุติการเชื่อมต่อ (ในทิศทางของผู้ส่ง)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>การใช้ <strong>checksum ใน TCP เป็นสิ่งบังคับ</strong> (ต่างจาก UDP ที่ไม่บังคับ)<br>
+               TCP ก็ใช้ pseudoheader เหมือน UDP แต่ค่า protocol เป็น <strong>6</strong> แทนที่จะเป็น 17</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s154"><span class="tag">15-4</span> การเชื่อมต่อ: เปิด ส่ง และปิด</h2>
+          <div class="sec__rule"></div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">เดิน Three-Way Handshake และการปิดการเชื่อมต่อ ทีละก้าว</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="hsNext" type="button">▶ ขั้นถัดไป</button>
+                <button class="btn" id="hsReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage">
+                <svg id="hsSvg" viewBox="0 0 700 420" width="700" role="img" aria-label="three-way handshake"></svg>
+              </div>
+              <div class="out" id="hsTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <h3 id="handshake">กฎการนับ sequence number ที่ต้องจำ</h3>
+          <div class="note note--exam">
+            <span class="note__k">สามกฎ (ออกสอบแทบทุกครั้ง)</span>
+            <p>1. <strong>SYN segment ส่งข้อมูลไม่ได้ แต่กิน sequence number ไป 1 หมายเลข</strong><br>
+               2. <strong>SYN + ACK segment ส่งข้อมูลไม่ได้ แต่กิน sequence number ไป 1 หมายเลขเช่นกัน</strong><br>
+               3. <strong>ACK segment ถ้าไม่มีข้อมูล จะไม่กิน sequence number เลย</strong><br>
+               4. <strong>FIN และ FIN + ACK กิน sequence number ไป 1 หมายเลข ถ้าไม่มีข้อมูลติดไปด้วย</strong></p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Figure 15.9</span> ตัวเลขของ three-way handshake ทีละบรรทัด</div>
+            <div class="calc__body">
+              <div class="eq">① client → server   <span class="hi">SYN</span>
+    seq = 8000                    (ISN สุ่มของ client)
+    ไม่มีข้อมูล แต่กิน seq ไป 1 → หมายเลขถัดไปของ client คือ 8001
+
+② server → client   <span class="hi">SYN + ACK</span>
+    seq = 15000                   (ISN สุ่มของ server — คนละชุดกับ client)
+    ack = <span class="ok">8001</span>                    (= 8000 + 1 · รอไบต์หมายเลข 8001 ต่อไป)
+    rwnd = 5000                   (บอกว่าบัฟเฟอร์รับของ server ว่าง 5000 ไบต์)
+
+③ client → server   <span class="hi">ACK</span>
+    seq = 8001                    (จะมีความหมายก็ต่อเมื่อมีข้อมูลติดไปด้วย)
+    ack = <span class="ok">15001</span>                   (= 15000 + 1)
+    rwnd = 10000                  (บัฟเฟอร์รับของ client ว่าง 10000 ไบต์)
+    ถ้า ACK นี้ไม่มีข้อมูล → <span class="dim">ไม่กิน sequence number</span></div>
+              <div class="ans"><b>เหตุใดต้องสามก้าว ไม่ใช่สอง:</b> เพราะทั้งสองฝ่ายต้องแจ้ง ISN ของตัวเอง
+                <strong>และ</strong> ต้องได้รับการยืนยันว่าอีกฝ่ายรับ ISN นั้นไปแล้ว — ต้องใช้อย่างน้อย 3 ข้อความจึงครบทั้งสองทิศทาง</div>
+            </div>
+          </div>
+
+          <div class="note note--warn">
+            <span class="note__k">SYN flooding attack</span>
+            <p>ผู้โจมตีส่ง SYN จำนวนมากด้วย source address ปลอม เซิร์ฟเวอร์จึงจอง TCB
+               (โครงสร้างเก็บสถานะการเชื่อมต่อ) ไว้รอ SYN+ACK ที่ไม่มีวันได้รับตอบ
+               จนทรัพยากรหมดและรับการเชื่อมต่อจริงไม่ได้ — นี่คือ <strong>denial-of-service attack</strong><br>
+               <em>SCTP แก้ปัญหานี้ด้วยกลไก cookie ในบทที่ 16</em></p>
+          </div>
+
+          <h3 id="close">การปิดการเชื่อมต่อ</h3>
+          <ul>
+            <li><strong>Three-way handshake</strong> — FIN → FIN+ACK → ACK</li>
+            <li><strong>Half-close</strong> — ฝั่งหนึ่งปิดการส่งของตัวเองแต่ยังรับข้อมูลต่อได้
+                (client ส่ง FIN แล้วยังรอรับผลลัพธ์จาก server อยู่ เช่นกรณีส่งข้อมูลไปให้เรียงลำดับ)</li>
+            <li><strong>Connection reset</strong> — ใช้ธง RST เพื่อ (ก) ปฏิเสธการเชื่อมต่อ
+                (ข) ยกเลิกการเชื่อมต่อกลางคัน (ค) ปิดการเชื่อมต่อที่เงียบหายไปนาน</li>
+          </ul>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">TIME-WAIT · 2MSL</span> ทำไมต้องรอก่อนปิดสนิท</div>
+            <div class="calc__body">
+              <p>หลังส่ง ACK ตัวสุดท้าย ฝั่งที่ปิดก่อนจะเข้าสถานะ <strong>TIME-WAIT</strong>
+                 แล้วรอเป็นเวลา <strong>2 × MSL</strong> (Maximum Segment Lifetime) ก่อนปิดสนิท ด้วยสองเหตุผล</p>
+              <ol class="steps">
+                <li><strong>เผื่อ ACK ตัวสุดท้ายหาย</strong><br>
+                    ถ้า ACK นั้นหาย อีกฝั่งจะ timeout แล้วส่ง FIN ใหม่มา
+                    เวลา 2MSL นานพอให้ FIN ใหม่นั้นเดินทางมาถึงได้ · ถ้าได้รับ FIN ใหม่ระหว่าง TIME-WAIT
+                    ให้ <strong>ส่ง ACK ใหม่แล้วเริ่มนับ 2MSL ใหม่</strong></li>
+                <li><strong>กัน segment เก่าปะปนเข้าการเชื่อมต่อใหม่</strong><br>
+                    ถ้าเปิดการเชื่อมต่อใหม่ด้วยคู่พอร์ตเดิมทันที (เรียกว่า <em>incarnation</em>)
+                    segment ที่ค้างอยู่ในเครือข่ายจากรอบก่อนอาจโผล่เข้ามาปะปน
+                    TCP จึงกำหนดว่าต้องรอ 2MSL ก่อน<br>
+                    <em>ทางแก้อีกทาง:</em> เลือก ISN ของการเชื่อมต่อใหม่ให้มากกว่า sequence number
+                    ตัวสุดท้ายที่ใช้ในรอบก่อน</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s157"><span class="tag">15-7</span> Flow Control และ Silly Window Syndrome</h2>
+          <div class="sec__rule"></div>
+
+          <p>TCP <strong>แยก flow control ออกจาก error control</strong> โดยใช้ฟิลด์
+             <span class="term">rwnd</span> (receive window) ที่ผู้รับประกาศมาในทุก segment
+             เป็นตัวคุมขนาดของ send window ฝั่งผู้ส่ง</p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 15.2</span> กฎห้ามหดหน้าต่าง (window shrinking)</div>
+            <div class="calc__body">
+              <p>ปัญหา: ถ้าผู้รับประกาศ rwnd ที่เล็กลงมาก ขอบขวาของหน้าต่างอาจถอยกลับ
+                 จนไปตัดไบต์ที่ <strong>ถูกส่งออกไปแล้ว</strong> ทิ้งไว้นอกหน้าต่าง</p>
+              <div class="eq">เดิม  : ackNo = 206, rwnd = 12  →  ขอบขวาอยู่ที่ 206 + 12 = <span class="hi">218</span>
+ผู้ส่งได้ส่งไบต์ 206 ถึง 214 ออกไปแล้ว
+
+ใหม่  : ackNo = 210, rwnd = 4   →  ขอบขวาอยู่ที่ 210 + 4  = <span class="hi">214</span>
+
+<span class="dim">210 + 4 &lt; 206 + 12</span>  →  ขอบขวาถอยหลัง
+→ ไบต์ 214 ที่ส่งไปแล้ว <span class="hi">หลุดออกนอกหน้าต่าง</span> ผู้ส่งไม่รู้จะจัดการอย่างไร</div>
+              <p><strong>กฎที่ TCP บังคับไว้</strong></p>
+              <div class="eq"><span class="ok">new ackNo + new rwnd  ≥  last ackNo + last rwnd</span></div>
+              <div class="ans"><b>ทางป้องกัน:</b> ผู้รับควร <strong>เลื่อนการแจ้ง rwnd ออกไปก่อน</strong>
+                จนกว่าจะมีที่ว่างในบัฟเฟอร์มากพอ (คือรอให้โปรเซสของตัวเองบริโภคข้อมูลไปอีก)
+                แทนที่จะประกาศค่าที่เล็กลงทันที</div>
+            </div>
+          </div>
+
+          <h3 id="sws">Silly Window Syndrome — โรคส่งข้อมูลทีละนิด</h3>
+          <p>อาการ: TCP ส่ง segment ที่มีข้อมูลนิดเดียว (เช่น 1 ไบต์) แต่ต้องแบกเฮดเดอร์ 20 ไบต์ของ TCP
+             และ 20 ไบต์ของ IP ไปด้วย → <strong>สิ้นเปลืองอย่างมหาศาล</strong></p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ต้นเหตุ</th><th>เกิดจาก</th><th>ทางแก้</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>ฝั่งผู้ส่ง</strong></td>
+                  <td>แอปพลิเคชันผลิตข้อมูลช้ามาก เช่นทีละ 1 ไบต์ (โปรแกรม TELNET ที่ส่งทุกตัวอักษรที่พิมพ์)</td>
+                  <td><strong>Nagle's algorithm</strong><br>
+                      1. ส่งไบต์แรกที่ได้รับออกไปทันที (ต่อให้มีแค่ 1 ไบต์)<br>
+                      2. หลังจากนั้น <strong>สะสมข้อมูลไว้ในบัฟเฟอร์จนกว่าจะได้ ACK ของก้อนก่อน หรือจนสะสมได้ครบขนาด MSS</strong>
+                      แล้วจึงส่งก้อนถัดไป<br>
+                      3. ทำซ้ำเช่นนี้ตลอด<br>
+                      <em>ความฉลาดของอัลกอริทึมนี้คือ มันปรับตัวเองตามทั้ง (1) ความเร็วของแอปพลิเคชัน
+                      และ (2) ความเร็วของเครือข่าย โดยอัตโนมัติ — เครือข่ายเร็ว ACK กลับไว ก็ส่งบ่อย ·
+                      เครือข่ายช้า ก็สะสมได้ก้อนใหญ่ขึ้น</em></td>
+                </tr>
+                <tr>
+                  <td><strong>ฝั่งผู้รับ</strong></td>
+                  <td>แอปพลิเคชันบริโภคข้อมูลช้ามาก เช่นทีละ 1 ไบต์ → ผู้รับประกาศ rwnd = 1 →
+                      ผู้ส่งก็ส่งมาแค่ 1 ไบต์ → วนอยู่แบบนี้</td>
+                  <td><strong>ทางแก้ที่ 1 — Clark's solution</strong><br>
+                      ส่ง ACK ทันทีเมื่อได้รับข้อมูล (เพื่อไม่ให้ผู้ส่ง timeout)
+                      แต่ <strong>ประกาศ rwnd = 0</strong> ไว้ก่อน
+                      จนกว่าจะมีที่ว่างพอสำหรับ segment ขนาดเต็ม (MSS) <strong>หรือครึ่งหนึ่งของบัฟเฟอร์ว่าง</strong><br><br>
+                      <strong>ทางแก้ที่ 2 — Delayed acknowledgment</strong><br>
+                      หน่วงการส่ง ACK ออกไปก่อน จนกว่าจะมีที่ว่างพอสมควร<br>
+                      • ข้อดี: ผู้ส่งเลื่อนหน้าต่างไม่ได้ จึงส่งไม่ได้ · และลดจำนวน ACK ในเครือข่ายด้วย<br>
+                      • ข้อเสีย: อาจทำให้ผู้ส่ง timeout แล้วส่งซ้ำโดยไม่จำเป็น<br>
+                      • ข้อกำหนด: <strong>หน่วงได้ไม่เกิน 500 ms</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s158"><span class="tag">15-8</span> Error Control</h2>
+          <div class="sec__rule"></div>
+
+          <p>TCP ใช้เครื่องมือสามอย่าง: <strong>checksum, acknowledgment, time-out</strong></p>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p><strong>ACK segment ไม่กิน sequence number และไม่ถูก acknowledge กลับ</strong>
+               (ถ้าต้อง ACK ของ ACK ก็จะไม่จบสิ้น)</p>
+          </div>
+
+          <h3 id="acktype">สองชนิดของ acknowledgment</h3>
+          <ul>
+            <li><strong>Cumulative ACK (ACK)</strong> — แบบดั้งเดิม บอกว่า “ได้รับทุกไบต์จนถึงตรงนี้แล้ว”</li>
+            <li><strong>Selective ACK (SACK)</strong> — แบบที่เพิ่มมาภายหลัง
+                ใส่ไว้ใน <strong>ส่วน option ท้ายเฮดเดอร์ TCP</strong>
+                ใช้บอกช่วงของข้อมูลที่ได้รับแบบไม่เรียงลำดับ และช่วงที่ซ้ำ</li>
+          </ul>
+
+          <div class="note note--exam">
+            <span class="note__k">กฎการสร้าง ACK ทั้ง 6 ข้อ</span>
+            <p><strong>1.</strong> เมื่อฝ่ายหนึ่งส่ง segment ข้อมูลออกไป ต้องแนบ ACK ไปด้วยเสมอ (piggyback)
+               โดยบอกหมายเลขไบต์ถัดไปที่คาดว่าจะได้รับ<br>
+               <strong>2.</strong> ถ้ามี segment ที่มาถูกลำดับค้างอยู่เพียงก้อนเดียวโดยยังไม่ได้ ACK →
+               <strong>ให้หน่วงการส่ง ACK</strong> จนกว่า segment ถัดไปจะมาถึง หรือครบ <strong>500 ms</strong><br>
+               <strong>3.</strong> ต้องไม่มี segment ที่มาถูกลำดับแล้วยังไม่ได้ ACK <strong>เกินสองก้อน</strong> ในเวลาใดก็ตาม
+               (เพื่อไม่ให้ผู้ส่งต้องส่งซ้ำโดยไม่จำเป็น)<br>
+               <strong>4.</strong> เมื่อ segment มาถึงโดยมี sequence number <strong>สูงกว่าที่คาด</strong> (มาไม่เรียงลำดับ) →
+               <strong>ส่ง ACK ทันที</strong> โดยประกาศหมายเลขที่รออยู่ — ข้อนี้เองที่ทำให้เกิด <strong>fast retransmission</strong><br>
+               <strong>5.</strong> เมื่อ segment ที่หายไปมาถึงในที่สุด → ส่ง ACK ทันทีเพื่อประกาศหมายเลขถัดไป<br>
+               <strong>6.</strong> ถ้ามี segment ซ้ำมาถึง → <strong>ส่ง ACK ทันที</strong></p>
+          </div>
+
+          <h3 id="fastrtx">Fast Retransmission — ส่งซ้ำโดยไม่ต้องรอ timeout</h3>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">กลไก</span> ทำไม “ACK ซ้ำ 3 ตัว” ถึงบอกได้ว่ามีของหาย</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ผู้ส่งส่ง segment 1, 2, 3, 4 ออกไป · <strong>segment 2 หายระหว่างทาง</strong></li>
+                <li>ผู้รับได้ 1 → ส่ง ACK ประกาศว่ารอ segment 2</li>
+                <li>ผู้รับได้ 3 (ไม่เรียงลำดับ) → ตามกฎข้อ 4 ส่ง ACK <strong>ทันที</strong> ประกาศว่ายังรอ 2 อยู่ → <em>ACK ซ้ำตัวที่ 1</em></li>
+                <li>ผู้รับได้ 4 → ส่ง ACK ประกาศรอ 2 อีก → <em>ACK ซ้ำตัวที่ 2</em></li>
+                <li>ผู้รับได้ segment ถัดไป → ACK ซ้ำตัวที่ 3</li>
+                <li>ผู้ส่งเห็น <strong>ACK ที่มี ackNo เดิมซ้ำกัน 3 ตัว</strong> →
+                    สรุปว่า segment 2 หายไปแน่นอน → <strong>ส่งซ้ำทันทีโดยไม่รอ timer หมด</strong></li>
+              </ol>
+              <div class="ans"><b>ทำไมต้องเป็น 3 ตัว:</b> ACK ซ้ำหนึ่งหรือสองตัวอาจเกิดจากแค่ segment มาถึงสลับลำดับเล็กน้อย
+                ซึ่งไม่ได้แปลว่าหาย · การรอถึง 3 ตัวเป็นการแลกระหว่างความเร็วในการกู้คืน กับการไม่ส่งซ้ำโดยไม่จำเป็น</div>
+            </div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note (ออกสอบ)</span>
+            <p>ข้อมูลอาจมาถึงไม่เรียงลำดับและถูก <strong>เก็บไว้ในบัฟเฟอร์ของ TCP ฝั่งรับชั่วคราว</strong>
+               แต่ TCP <strong>รับประกันว่าจะไม่ส่งข้อมูลที่ไม่เรียงลำดับขึ้นไปให้โปรเซส</strong><br><br>
+               <strong>TCP จำลองได้ใกล้เคียงที่สุดด้วยโพรโทคอล Selective-Repeat</strong>
+               (เพราะเก็บ out-of-order ไว้ได้ และส่งซ้ำเฉพาะที่หาย)
+               แม้ ACK ของมันจะเป็นแบบสะสมเหมือน Go-Back-N ก็ตาม</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s159"><span class="tag">15-9</span> Congestion Control</h2>
+          <div class="sec__rule"></div>
+
+          <p>ผู้ส่งถูกจำกัดด้วยหน้าต่างสองบานพร้อมกัน</p>
+          <div class="eq">ขนาดหน้าต่างที่ใช้จริง = <span class="ok">min ( rwnd , cwnd )</span>
+
+  rwnd  = receive window   — ผู้รับบอกมาว่า <span class="p">“บัฟเฟอร์ฉันรับได้เท่านี้”</span>   (flow control)
+  cwnd  = congestion window — ผู้ส่งประเมินเองว่า <span class="sub">“เครือข่ายรับไหวเท่านี้”</span>  (congestion control)</div>
+
+          <h3 id="phases">สามเฟสของนโยบายควบคุมความคับคั่ง</h3>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>เฟส</th><th>cwnd เพิ่มอย่างไร</th><th>เริ่มเมื่อไร</th><th>จบเมื่อไร</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>1 · Slow start</strong><br><em>exponential increase</em></td>
+                  <td><strong>เพิ่ม 1 MSS ต่อ ACK ที่ได้รับ</strong><br>
+                      ผลคือ cwnd <strong>เป็นสองเท่าทุกหนึ่ง RTT</strong><br>
+                      1 → 2 → 4 → 8 → 16 …</td>
+                  <td>เริ่มการเชื่อมต่อ หรือหลังเกิด timeout</td>
+                  <td>เมื่อ cwnd ถึงค่า <strong>ssthresh</strong> (threshold)</td>
+                </tr>
+                <tr>
+                  <td><strong>2 · Congestion avoidance</strong><br><em>additive increase</em></td>
+                  <td><strong>เพิ่ม 1 MSS ต่อหนึ่ง RTT</strong> (ไม่ใช่ต่อ ACK)<br>
+                      16 → 17 → 18 → 19 …</td>
+                  <td>เมื่อ cwnd ≥ ssthresh</td>
+                  <td>เมื่อตรวจพบความคับคั่ง</td>
+                </tr>
+                <tr>
+                  <td><strong>3 · Congestion detection</strong><br><em>multiplicative decrease</em></td>
+                  <td><strong>กรณี timeout</strong> (ความคับคั่งรุนแรง)<br>
+                      ssthresh = cwnd ÷ 2 · <strong>cwnd = 1</strong> · กลับไปเฟส slow start<br><br>
+                      <strong>กรณี ACK ซ้ำ 3 ตัว</strong> (ความคับคั่งเบา — เพราะยังมี ACK กลับมาอยู่)<br>
+                      ssthresh = cwnd ÷ 2 · <strong>cwnd = ssthresh</strong> · อยู่ในเฟส congestion avoidance ต่อ</td>
+                  <td colspan="2">ทันทีที่ตรวจพบสัญญาณของความคับคั่ง</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">ทำไมสองกรณีถึงตอบสนองต่างกัน</span>
+            <p><strong>Timeout</strong> = ไม่ได้ยินอะไรกลับมาเลย → เครือข่ายน่าจะแย่มาก → รีเซ็ตแรง ๆ ให้ cwnd = 1<br>
+               <strong>ACK ซ้ำ 3 ตัว</strong> = ยังมี segment เดินทางถึงและ ACK ยังกลับมาได้ →
+               เครือข่ายยังทำงานอยู่ แค่ทิ้งของไปบ้าง → ลดลงครึ่งเดียวก็พอ ไม่ต้องเริ่มใหม่หมด</p>
+          </div>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">จำลอง Congestion Window — กดเลือกเหตุการณ์เองแต่ละรอบ</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="cwOk" type="button">▶ รอบปกติ (ได้ ACK ครบ)</button>
+                <button class="btn" id="cwDup" type="button">⚠ ACK ซ้ำ 3 ตัว</button>
+                <button class="btn" id="cwTo" type="button">✗ Timeout</button>
+                <button class="btn" id="cwReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage">
+                <svg id="cwSvg" viewBox="0 0 700 300" width="700" role="img" aria-label="กราฟ congestion window"></svg>
+              </div>
+              <div class="out" id="cwTxt" style="margin-top:12px"></div>
+              <div class="lab__hint">ลองกด “รอบปกติ” หลายครั้งจนผ่าน threshold แล้วสังเกตว่าเส้นกราฟเปลี่ยนจากโค้งชันเป็นเส้นตรงลาดเมื่อไร</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s1510"><span class="tag">15-10</span> ไทเมอร์ทั้งสี่ของ TCP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ไทเมอร์</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Retransmission (RTO)</strong></td>
+                    <td>ตั้งเมื่อส่ง segment ออกไป · ถ้าหมดเวลาก่อนได้ ACK → ส่งซ้ำ · ค่าถูกคำนวณแบบปรับตัวได้</td></tr>
+                <tr><td><strong>Persistence</strong></td>
+                    <td>แก้ปัญหา <strong>deadlock จาก rwnd = 0</strong><br>
+                        สถานการณ์: ผู้รับประกาศ rwnd = 0 → ผู้ส่งหยุด · ต่อมาผู้รับมีที่ว่างจึงส่ง ACK ที่ประกาศ rwnd &gt; 0
+                        แต่ <strong>ACK นั้นหายไป</strong> · ผู้รับคิดว่าแจ้งแล้ว ส่วนผู้ส่งยังรออยู่ →
+                        <strong>ทั้งคู่รอกันตลอดกาล</strong><br>
+                        ทางแก้: เมื่อไทเมอร์นี้หมดเวลา ผู้ส่งจะยิง <strong>probe segment ขนาด 1 ไบต์</strong>
+                        ออกไปเพื่อบังคับให้ผู้รับตอบ ACK พร้อมค่า rwnd ปัจจุบันกลับมา</td></tr>
+                <tr><td><strong>Keepalive</strong></td>
+                    <td>ป้องกันการเชื่อมต่อค้างเมื่ออีกฝ่ายล่มไปเงียบ ๆ · ปกติตั้งไว้ 2 ชั่วโมง
+                        ถ้าไม่มีข้อมูลเลยจะยิง probe 10 ครั้ง ห่างกัน 75 วินาที ถ้ายังเงียบก็ปิดการเชื่อมต่อ</td></tr>
+                <tr><td><strong>TIME-WAIT (2MSL)</strong></td>
+                    <td>ใช้ตอนปิดการเชื่อมต่อ ตามเหตุผลสองข้อที่อธิบายไว้ด้านบน</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="rto">การคำนวณ RTO</h3>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สูตร</span> RTO คำนวณจากค่าที่วัดได้จริง แล้วปรับตัวตลอดเวลา</div>
+            <div class="calc__body">
+              <div class="eq"><span class="p">RTT<sub>M</sub></span> (measured)  = เวลาที่วัดได้จริงจาก segment หนึ่งไปจนได้ ACK
+
+<span class="p">RTT<sub>S</sub></span> (smoothed) = ค่าเฉลี่ยแบบถ่วงน้ำหนัก
+   ครั้งแรก        : RTT<sub>S</sub> = RTT<sub>M</sub>
+   ครั้งต่อ ๆ ไป   : RTT<sub>S</sub> = (1 − α) · RTT<sub>S</sub>  +  α · RTT<sub>M</sub>        โดย α = <span class="hi">1/8</span>
+
+<span class="p">RTT<sub>D</sub></span> (deviation) = ค่าความผันผวน
+   ครั้งแรก        : RTT<sub>D</sub> = RTT<sub>M</sub> ÷ 2
+   ครั้งต่อ ๆ ไป   : RTT<sub>D</sub> = (1 − β) · RTT<sub>D</sub>  +  β · |RTT<sub>S</sub> − RTT<sub>M</sub>|   โดย β = <span class="hi">1/4</span>
+
+<span class="ok">RTO = RTT<sub>S</sub> + 4 · RTT<sub>D</sub></span></div>
+              <p><strong>ทำไมต้องบวก 4 × ความผันผวน:</strong> ถ้าใช้แค่ค่าเฉลี่ย เวลาที่แกว่งเกินค่าเฉลี่ยเล็กน้อย
+                 ก็จะทำให้ timeout ทันที เกิดการส่งซ้ำโดยไม่จำเป็น การเผื่อเป็นสี่เท่าของความผันผวนเป็นเกราะกันเรื่องนี้</p>
+            </div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>ใน TCP <strong>วัด RTT ได้ครั้งละหนึ่งค่าเท่านั้นในเวลาหนึ่ง ๆ</strong>
+               เพราะ segment กับ ACK ไม่ได้จับคู่กันหนึ่งต่อหนึ่ง (ACK เป็นแบบสะสม)<br><br>
+               <strong>Karn's algorithm:</strong> TCP <strong>ไม่นำ RTT ของ segment ที่ถูกส่งซ้ำมาคำนวณ RTO ใหม่</strong><br>
+               <em>เหตุผล:</em> เมื่อได้ ACK กลับมา เราไม่มีทางรู้ว่ามันตอบก้อนแรกหรือก้อนที่ส่งซ้ำ
+               ถ้าเดาผิดจะได้ค่า RTT ที่ผิดพลาดอย่างมาก<br>
+               แทนที่จะคำนวณใหม่ ให้ใช้ <strong>exponential backoff — เพิ่ม RTO เป็นสองเท่าทุกครั้งที่ timeout</strong>
+               แล้วรอจนกว่าจะส่ง segment ใหม่ (ที่ไม่ใช่การส่งซ้ำ) และได้ ACK ของมันกลับมา จึงค่อยคำนวณ RTO ใหม่</p>
+          </div>
+
+          <!-- ============ LAB 3 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 03</span><span class="t">เครื่องคิดเลข RTO — ป้อนค่า RTT ที่วัดได้ทีละครั้ง</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="rtoInit">RTO เริ่มต้น (วินาที)</label>
+                  <input type="number" id="rtoInit" value="6" step="0.5" min="0.1" style="width:140px"></div>
+                <div class="field" style="flex:1;min-width:240px"><label for="rtoList">ค่า RTT ที่วัดได้ตามลำดับ (คั่นด้วยจุลภาค)</label>
+                  <input type="text" id="rtoList" value="1.5, 2.5, 4.0" style="width:100%"></div>
+                <button class="btn" id="rtoEx" type="button">Example 15.3</button>
+              </div>
+              <div class="out" id="rtoOut"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 15.3</span> เดินตัวเลขทีละบรรทัด</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><strong>ตอนส่ง SYN</strong> — ยังไม่มีค่าวัดใด ๆ
+                  <div class="eq">RTT<sub>M</sub> = ยังไม่มี · RTT<sub>S</sub> = ยังไม่มี · RTT<sub>D</sub> = ยังไม่มี
+RTO = <span class="hi">6.00 วินาที</span>  (ค่าตั้งต้นที่กำหนดไว้)</div>
+                </li>
+                <li><strong>SYN + ACK มาถึง</strong> — วัดได้ RTT<sub>M</sub> = 1.5 วินาที (ค่าวัดครั้งแรก)
+                  <div class="eq">RTT<sub>S</sub> = RTT<sub>M</sub>       = <span class="hi">1.5</span>
+RTT<sub>D</sub> = RTT<sub>M</sub> ÷ 2   = <span class="hi">0.75</span>
+RTO  = 1.5 + 4(0.75) = 1.5 + 3.0 = <span class="ok">4.5 วินาที</span></div>
+                </li>
+                <li><strong>ส่ง segment ข้อมูลก้อนแรก</strong> → เริ่มจับเวลาใหม่<br>
+                    <strong>segment ก้อนที่สอง ไม่เริ่มจับเวลา</strong> เพราะมีการวัดค้างอยู่แล้ว<br>
+                    ACK ตัวสุดท้ายที่มาถึงถูกใช้ปิดการวัดของ segment ก้อนแรก — ได้ RTT<sub>M</sub> = 2.5 วินาที
+                  <div class="eq">RTT<sub>S</sub> = (1 − 1/8)(1.5) + (1/8)(2.5)
+     = (7/8)(1.5) + (1/8)(2.5)
+     = 1.3125 + 0.3125 = <span class="hi">1.625</span>
+
+RTT<sub>D</sub> = (1 − 1/4)(0.75) + (1/4)|1.625 − 2.5|
+     = (3/4)(0.75) + (1/4)(0.875)
+     = 0.5625 + 0.21875 = <span class="hi">0.78125</span>   (หนังสือปัดเป็น 0.78)
+
+RTO  = 1.625 + 4(0.78125) = 1.625 + 3.125 = <span class="ok">4.75 วินาที</span>
+       (ถ้าใช้ค่าปัด 0.78 จะได้ ≈ 4.74 ตามหนังสือ)</div>
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 15.4</span> เมื่อเกิดการส่งซ้ำ — Karn's algorithm ทำงาน</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ส่ง segment ออกไปด้วย RTO = 4.74 วินาที แต่ <strong>segment หาย</strong></li>
+                <li>ไทเมอร์หมดเวลาที่ 4.74 วินาที → ส่ง segment ซ้ำ
+                  <div class="eq">ตั้ง RTO ใหม่แบบ exponential backoff:
+RTO<sub>ใหม่</sub> = 2 × 4.74 = <span class="hi">9.48 วินาที</span></div>
+                </li>
+                <li>คราวนี้ ACK มาถึงก่อน timeout — <strong>แต่ห้ามนำเวลานี้ไปคำนวณ RTO ใหม่</strong>
+                    ตาม Karn's algorithm เพราะเป็น ACK ของ segment ที่ถูกส่งซ้ำ</li>
+                <li>ต้องรอจนกว่าจะส่ง <strong>segment ใหม่</strong> (ที่ไม่ใช่การส่งซ้ำ) และได้รับ ACK ของมัน
+                    จึงค่อยคำนวณ RTT<sub>S</sub>, RTT<sub>D</sub> และ RTO ใหม่ตามสูตรปกติ</li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s1511"><span class="tag">15-11</span> Options</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Option</th><th class="num">ขนาด</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td><strong>End of option (EOP)</strong></td><td class="num">1 ไบต์</td>
+                    <td>ปิดท้ายส่วน option · <strong>ใช้ได้เพียงครั้งเดียว</strong> และต้องเป็นตัวสุดท้าย</td></tr>
+                <tr><td><strong>No operation (NOP)</strong></td><td class="num">1 ไบต์</td>
+                    <td>ไบต์เติมช่องว่าง เพื่อจัดขอบ option ให้ตรงหน่วย 4 ไบต์ · <strong>ใช้ได้หลายครั้ง</strong></td></tr>
+                <tr><td><strong>Maximum Segment Size (MSS)</strong></td><td class="num">4 ไบต์</td>
+                    <td>บอกขนาดข้อมูลสูงสุดที่ฝ่ายนี้รับได้<br>
+                        <strong>ถูกกำหนดตอนสร้างการเชื่อมต่อเท่านั้น และเปลี่ยนไม่ได้ระหว่างการเชื่อมต่อ</strong><br>
+                        <em>สังเกต:</em> ค่านี้บอกขนาดที่ <em>ผู้ส่ง option นี้</em> รับได้ ไม่ใช่ที่จะส่งออก</td></tr>
+                <tr><td><strong>Window scale factor</strong></td><td class="num">3 ไบต์</td>
+                    <td>ฟิลด์ window size มีแค่ 16 บิต (สูงสุด 65,535) ซึ่งเล็กเกินไปสำหรับลิงก์เร็ว
+                        option นี้กำหนดตัวคูณ (เลื่อนบิต) ให้หน้าต่างใหญ่ขึ้นได้<br>
+                        <strong>กำหนดได้ตอนสร้างการเชื่อมต่อเท่านั้น เปลี่ยนระหว่างทางไม่ได้</strong></td></tr>
+                <tr><td><strong>Timestamp</strong></td><td class="num">10 ไบต์</td>
+                    <td>ใช้ได้สองอย่าง: (1) <strong>คำนวณ RTT</strong> ได้แม่นยำขึ้น
+                        (2) <strong>PAWS</strong> — Protection Against Wrapped Sequence numbers
+                        กันความสับสนเมื่อ sequence number 32 บิตวนรอบบนลิงก์ที่เร็วมาก</td></tr>
+                <tr><td><strong>SACK-permitted / SACK</strong></td><td class="num">2 / ไม่คงที่</td>
+                    <td>เจรจาตอนสร้างการเชื่อมต่อว่าจะใช้ SACK ไหม แล้วใช้ SACK บอกช่วงข้อมูลที่ได้รับ
+                        แบบไม่เรียงลำดับและช่วงที่ซ้ำ</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 15.6 – 15.8</span> การอ่านค่า SACK</div>
+            <div class="calc__body">
+              <p><strong>Ex 15.6 — บอกช่วงที่มาไม่เรียงลำดับ</strong></p>
+              <div class="eq">ACK  = 2001                    ← ได้รับครบถึงไบต์ 2000 แล้ว กำลังรอไบต์ 2001
+SACK = 4001 : 6000             ← แต่ก็ได้รับช่วง 4001–6000 ไว้แล้วด้วย (มาไม่เรียงลำดับ)
+
+→ ผู้ส่งรู้ว่าต้องส่งซ้ำเฉพาะช่วง <span class="ok">2001 – 4000</span> เท่านั้น
+  ไม่ต้องส่งซ้ำ 4001–6000 ที่ผู้รับมีอยู่แล้ว</div>
+
+              <p style="margin-top:14px"><strong>Ex 15.7 — บอกทั้งข้อมูลซ้ำและข้อมูลไม่เรียงลำดับ</strong></p>
+              <div class="eq">ACK  = 4001
+SACK = <span class="hi">ก้อนแรก</span> : 2001 : 3000   ← ช่วงนี้ถูก ACK ไปแล้ว (น้อยกว่า 4001) → เป็น <span class="hi">ข้อมูลซ้ำ</span>
+       ก้อนถัดไป : 5001 : 6000  ← ยังไม่ถูก ACK → เป็นข้อมูลที่มาไม่เรียงลำดับ
+
+กติกา: <span class="ok">เฉพาะก้อนแรกเท่านั้นที่ใช้บอกข้อมูลซ้ำได้</span>
+ผู้ส่งรู้ว่าเป็นข้อมูลซ้ำเพราะ ไบต์เหล่านั้นถูกครอบด้วยค่า ACK ไปแล้ว</div>
+
+              <p style="margin-top:14px"><strong>Ex 15.8 — ข้อมูลซ้ำที่อยู่ในช่วงไม่เรียงลำดับ</strong></p>
+              <div class="eq">ACK  = 2001
+SACK = ก้อนแรก : 4001 : 5000   ← ยังไม่ถูก ACK แต่เป็นส่วนย่อยของก้อนถัดไป
+       ก้อนถัดไป : 4001 : 6000
+
+→ ก้อนแรก (4001–5000) เป็น <span class="hi">ส่วนหนึ่ง</span> ของก้อนถัดไป (4001–6000)
+  ผู้ส่งจึงเข้าใจว่าก้อนแรกคือ <span class="ok">ข้อมูลที่ถูกส่งซ้ำเข้ามา</span></div>
+              <div class="ans"><b>กติกาที่ต้องจำ:</b> ใน SACK <strong>ก้อนแรกเท่านั้น</strong> ที่ใช้ระบุข้อมูลซ้ำ
+                ส่วนก้อนที่เหลือใช้ระบุข้อมูลที่มาไม่เรียงลำดับ</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>เฮดเดอร์ TCP</td><td>20 – 60 ไบต์</td></tr>
+                <tr><td>ธง 6 ตัวเรียงอย่างไร</td><td>URG · ACK · PSH · RST · SYN · FIN</td></tr>
+                <tr><td>Sequence number คืออะไร</td><td>หมายเลขของ<strong>ไบต์แรก</strong>ใน segment นั้น</td></tr>
+                <tr><td>Acknowledgment number คืออะไร</td><td>หมายเลข<strong>ไบต์ถัดไป</strong>ที่คาดว่าจะได้รับ (สะสม)</td></tr>
+                <tr><td>SYN กิน seq number ไหม</td><td>กิน 1 · SYN+ACK กิน 1 · FIN กิน 1 · ACK เปล่า ๆ ไม่กิน</td></tr>
+                <tr><td>Checksum ของ TCP</td><td><strong>บังคับ</strong> (UDP ไม่บังคับ) · pseudoheader ใช้ protocol = 6</td></tr>
+                <tr><td>หน้าต่างที่ใช้จริง</td><td>min(rwnd, cwnd)</td></tr>
+                <tr><td>กฎห้ามหดหน้าต่าง</td><td>new ackNo + new rwnd ≥ last ackNo + last rwnd</td></tr>
+                <tr><td>SWS ฝั่งผู้ส่ง แก้ด้วย</td><td>Nagle's algorithm</td></tr>
+                <tr><td>SWS ฝั่งผู้รับ แก้ด้วย</td><td>Clark's solution หรือ delayed ACK (ไม่เกิน 500 ms)</td></tr>
+                <tr><td>Fast retransmission เกิดเมื่อ</td><td>ได้รับ ACK ซ้ำ (ackNo เดิม) <strong>3 ตัว</strong></td></tr>
+                <tr><td>Slow start เพิ่มอย่างไร</td><td>เท่าตัวทุก RTT (เพิ่ม 1 MSS ต่อ ACK) จนถึง ssthresh</td></tr>
+                <tr><td>Congestion avoidance เพิ่มอย่างไร</td><td>เพิ่ม 1 MSS ต่อ RTT (additive)</td></tr>
+                <tr><td>Timeout ทำอย่างไร</td><td>ssthresh = cwnd/2 · <strong>cwnd = 1</strong> · กลับไป slow start</td></tr>
+                <tr><td>ACK ซ้ำ 3 ตัว ทำอย่างไร</td><td>ssthresh = cwnd/2 · <strong>cwnd = ssthresh</strong> · อยู่ใน congestion avoidance</td></tr>
+                <tr><td>สูตร RTO</td><td>RTO = RTT<sub>S</sub> + 4·RTT<sub>D</sub> · α = 1/8 · β = 1/4</td></tr>
+                <tr><td>Karn's algorithm</td><td>ไม่ใช้ RTT ของ segment ที่ส่งซ้ำ · ใช้ exponential backoff แทน</td></tr>
+                <tr><td>ไทเมอร์ทั้งสี่</td><td>Retransmission · Persistence · Keepalive · TIME-WAIT (2MSL)</td></tr>
+                <tr><td>Persistence timer แก้อะไร</td><td>deadlock เมื่อ ACK ที่ประกาศ rwnd &gt; 0 สูญหาย</td></tr>
+                <tr><td>TCP จำลองด้วยโพรโทคอลใด</td><td>Selective-Repeat</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* ---------------- Lab 01 : handshake + termination ---------------- */
+(function () {
+  var svg = document.getElementById('hsSvg');
+  var txt = document.getElementById('hsTxt');
+  var step = 0;
+
+  var MSG = [
+    { dir: 1, flags: 'SYN', lines: ['seq: 8000'], t: 'ขั้นที่ 1 — client ส่ง SYN',
+      d: 'client เลือก ISN แบบสุ่มได้ 8000 · SYN <b>ส่งข้อมูลไม่ได้ แต่กิน sequence number ไป 1</b> ดังนั้นหมายเลขถัดไปของ client คือ 8001 · ฟิลด์ ack ยังไม่มีความหมาย (ธง ACK = 0)' },
+    { dir: -1, flags: 'SYN + ACK', lines: ['seq: 15000', 'ack: 8001', 'rwnd: 5000'], t: 'ขั้นที่ 2 — server ตอบ SYN + ACK',
+      d: 'server เลือก ISN ของตัวเองได้ 15000 (คนละชุดกับ client อย่างสิ้นเชิง) · ack = 8000 + 1 = <b>8001</b> คือไบต์ถัดไปที่ server รออยู่ · rwnd = 5000 บอกว่าบัฟเฟอร์รับของ server ว่าง 5000 ไบต์ · segment นี้ก็กิน sequence number ไป 1 เช่นกัน' },
+    { dir: 1, flags: 'ACK', lines: ['seq: 8001', 'ack: 15001', 'rwnd: 10000'], t: 'ขั้นที่ 3 — client ตอบ ACK · การเชื่อมต่อเปิดแล้ว',
+      d: 'ack = 15000 + 1 = <b>15001</b> · <b>ACK ที่ไม่มีข้อมูลจะไม่กิน sequence number</b> ดังนั้น segment ข้อมูลก้อนแรกของ client จะยังใช้ seq = 8001 อยู่ · ถ้า ACK นี้แนบข้อมูลไปด้วย (piggybacking) ก็จะกิน sequence number ตามจำนวนไบต์ข้อมูลนั้น' },
+    { dir: 1, flags: 'DATA + ACK', lines: ['seq: 8001', 'ack: 15001', '2000 ไบต์'], t: 'ระยะส่งข้อมูล',
+      d: 'client ส่งข้อมูล 2000 ไบต์ (ไบต์หมายเลข 8001 ถึง 10000) · segment ถัดไปของ client จะมี seq = 8001 + 2000 = <b>10001</b>' },
+    { dir: -1, flags: 'ACK', lines: ['seq: 15001', 'ack: 10001', 'rwnd: 3000'], t: 'server ตอบรับข้อมูล',
+      d: 'ack = <b>10001</b> แปลว่า “ได้รับครบถึงไบต์ 10000 แล้ว กำลังรอไบต์ 10001” · rwnd ลดจาก 5000 เหลือ 3000 เพราะข้อมูลบางส่วนยังค้างในบัฟเฟอร์ที่โปรเซสยังบริโภคไม่ทัน' },
+    { dir: 1, flags: 'FIN', lines: ['seq: 10001', 'ack: 15001'], t: 'ปิด — ขั้นที่ 1: client ส่ง FIN',
+      d: 'client ไม่มีข้อมูลจะส่งอีกแล้ว · <b>FIN กิน sequence number ไป 1</b> ถ้าไม่มีข้อมูลติดไปด้วย · client เข้าสถานะ FIN-WAIT-1' },
+    { dir: -1, flags: 'FIN + ACK', lines: ['seq: 15001', 'ack: 10002'], t: 'ปิด — ขั้นที่ 2: server ตอบ FIN + ACK',
+      d: 'ack = 10001 + 1 = <b>10002</b> (บวก 1 เพราะ FIN กิน sequence number) · server ประกาศปิดฝั่งตัวเองไปด้วยในตัวเดียวกัน · FIN+ACK นี้ก็กิน sequence number ไป 1' },
+    { dir: 1, flags: 'ACK', lines: ['seq: 10002', 'ack: 15002'], t: 'ปิด — ขั้นที่ 3: client ตอบ ACK แล้วเข้า TIME-WAIT',
+      d: 'ack = 15001 + 1 = <b>15002</b> · client เข้าสถานะ <b>TIME-WAIT</b> รอเป็นเวลา <b>2 × MSL</b> ก่อนปิดสนิท เพื่อ (1) เผื่อ ACK ตัวนี้หายแล้ว server ส่ง FIN ซ้ำมา และ (2) กัน segment เก่าปะปนเข้าการเชื่อมต่อใหม่ที่ใช้คู่พอร์ตเดิม' }
+  ];
+
+  function draw() {
+    svg.innerHTML = '';
+    var XC = 130, XS = 570, TOP = 56;
+    var defs = svgEl('defs', {});
+    [['hR', 'var(--accent)'], ['hL', 'var(--signal)']].forEach(function (p) {
+      var m = svgEl('marker', { id: p[0], markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' });
+      m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: p[1] }));
+      defs.appendChild(m);
+    });
+    svg.appendChild(defs);
+
+    svg.appendChild(svgEl('text', { x: XC, y: 22, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'Client'));
+    svg.appendChild(svgEl('text', { x: XS, y: 22, 'text-anchor': 'middle', class: 'lbl', 'font-weight': 600 }, 'Server'));
+    svg.appendChild(svgEl('line', { x1: XC, y1: 32, x2: XC, y2: 400, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('line', { x1: XS, y1: 32, x2: XS, y2: 400, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+
+    for (var i = 0; i < Math.min(step, MSG.length); i++) {
+      var m = MSG[i];
+      var y = TOP + i * 44;
+      var isRight = m.dir === 1;
+      var col = isRight ? 'var(--accent)' : 'var(--signal)';
+      svg.appendChild(svgEl('line', {
+        x1: isRight ? XC : XS, y1: y, x2: isRight ? XS : XC, y2: y + 18,
+        stroke: col, 'stroke-width': i === step - 1 ? 2.6 : 1.5,
+        'marker-end': isRight ? 'url(#hR)' : 'url(#hL)'
+      }));
+      svg.appendChild(svgEl('rect', {
+        x: 258, y: y - 12, width: 184, height: 24, rx: 3,
+        fill: i === step - 1 ? (isRight ? 'var(--accent-wash)' : 'var(--signal-wash)') : 'var(--surface)',
+        stroke: col
+      }));
+      svg.appendChild(svgEl('text', { x: 350, y: y + 4, 'text-anchor': 'middle', class: 'mnsm', fill: col, 'font-weight': 600 }, m.flags));
+      svg.appendChild(svgEl('text', {
+        x: isRight ? XC + 10 : XS - 10, y: y - 4, class: 'mnsm',
+        'text-anchor': isRight ? 'start' : 'end', fill: 'var(--ink-soft)'
+      }, m.lines.join('  ')));
+    }
+
+    if (step >= MSG.length) {
+      var yy = TOP + MSG.length * 44 + 8;
+      svg.appendChild(svgEl('rect', { x: XC - 56, y: yy, width: 112, height: 30, rx: 4, fill: 'var(--violet-wash)', stroke: 'var(--violet)' }));
+      svg.appendChild(svgEl('text', { x: XC, y: yy + 19, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--violet)', 'font-weight': 600 }, 'TIME-WAIT · 2MSL'));
+    }
+
+    var cur = MSG[Math.max(0, Math.min(step - 1, MSG.length - 1))];
+    txt.innerHTML = step === 0
+      ? '<div class="row"><span class="k">เริ่มต้น</span><span class="v">กด “ขั้นถัดไป” เพื่อเริ่ม three-way handshake</span></div>'
+      : '<div class="row"><span class="k">ขั้นที่ ' + step + ' / ' + MSG.length + '</span><span class="v hi">' + cur.t + '</span></div>' +
+        '<div class="row"><span class="k">รายละเอียด</span><span class="v">' + cur.d + '</span></div>';
+    document.getElementById('hsNext').textContent = step >= MSG.length ? '↻ เริ่มใหม่' : '▶ ขั้นถัดไป';
+  }
+  document.getElementById('hsNext').addEventListener('click', function () { step = step >= MSG.length ? 0 : step + 1; draw(); });
+  document.getElementById('hsReset').addEventListener('click', function () { step = 0; draw(); });
+  draw();
+})();
+
+/* ---------------- Lab 02 : congestion window ---------------- */
+(function () {
+  var svg = document.getElementById('cwSvg');
+  var txt = document.getElementById('cwTxt');
+  var cwnd, ssthresh, hist, log;
+
+  function reset() {
+    cwnd = 1; ssthresh = 16;
+    hist = [{ r: 0, cwnd: 1, ss: 16, phase: 'slow start', ev: 'เริ่มการเชื่อมต่อ' }];
+    log = ['เริ่มต้น: cwnd = 1 MSS · ssthresh = 16 MSS · อยู่ในเฟส <b>slow start</b>'];
+    draw();
+  }
+
+  function step(kind) {
+    var r = hist.length;
+    var phase, ev;
+    if (kind === 'ok') {
+      if (cwnd < ssthresh) {
+        var old = cwnd; cwnd = Math.min(cwnd * 2, 64); phase = 'slow start';
+        ev = 'ได้ ACK ครบ';
+        log.push('รอบที่ ' + r + ': <b>slow start</b> — cwnd เป็นสองเท่า ' + old + ' → <b>' + cwnd + '</b>' +
+          (cwnd >= ssthresh ? ' · ถึง ssthresh แล้ว รอบหน้าจะเข้าเฟส congestion avoidance' : ''));
+      } else {
+        cwnd = Math.min(cwnd + 1, 64); phase = 'congestion avoidance';
+        ev = 'ได้ ACK ครบ';
+        log.push('รอบที่ ' + r + ': <b>congestion avoidance</b> — cwnd เพิ่มทีละ 1 → <b>' + cwnd + '</b>');
+      }
+    } else if (kind === 'dup') {
+      var oldc = cwnd;
+      ssthresh = Math.max(2, Math.floor(cwnd / 2));
+      cwnd = ssthresh; phase = 'congestion avoidance';
+      ev = 'ACK ซ้ำ 3 ตัว';
+      log.push('รอบที่ ' + r + ': <b style="color:var(--warn)">ได้ ACK ซ้ำ 3 ตัว</b> — ความคับคั่งเบา (ยังมี ACK กลับมา) → ssthresh = ' +
+        oldc + ' ÷ 2 = <b>' + ssthresh + '</b> · cwnd = ssthresh = <b>' + cwnd + '</b> · <b>อยู่ในเฟส congestion avoidance ต่อ ไม่กลับไป slow start</b>');
+    } else {
+      var oldc2 = cwnd;
+      ssthresh = Math.max(2, Math.floor(cwnd / 2));
+      cwnd = 1; phase = 'slow start';
+      ev = 'Timeout';
+      log.push('รอบที่ ' + r + ': <b style="color:var(--err)">Timeout</b> — ความคับคั่งรุนแรง (ไม่ได้ยินอะไรกลับมาเลย) → ssthresh = ' +
+        oldc2 + ' ÷ 2 = <b>' + ssthresh + '</b> · <b>cwnd = 1</b> · กลับไปเริ่มเฟส slow start ใหม่');
+    }
+    hist.push({ r: r, cwnd: cwnd, ss: ssthresh, phase: phase, ev: ev });
+    if (hist.length > 26) { hist = hist.slice(-26); log = log.slice(-10); }
+    draw();
+  }
+
+  function draw() {
+    svg.innerHTML = '';
+    var L = 54, R = 676, T = 24, B = 250;
+    var maxC = Math.max(20, Math.max.apply(null, hist.map(function (h) { return h.cwnd; })) + 4);
+    var n = Math.max(12, hist.length);
+    var xf = function (i) { return L + (R - L) * (i / (n - 1)); };
+    var yf = function (c) { return B - (B - T) * (c / maxC); };
+
+    /* grid */
+    for (var g = 0; g <= 4; g++) {
+      var v = Math.round(maxC * g / 4), y = yf(v);
+      svg.appendChild(svgEl('line', { x1: L, y1: y, x2: R, y2: y, stroke: 'var(--rule)', 'stroke-dasharray': '2 4' }));
+      svg.appendChild(svgEl('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', class: 'mnsm', fill: 'var(--ink-faint)' }, v));
+    }
+    svg.appendChild(svgEl('text', { x: L - 8, y: T - 8, 'text-anchor': 'end', class: 'mnsm', fill: 'var(--ink-faint)' }, 'cwnd'));
+    svg.appendChild(svgEl('text', { x: R, y: B + 20, 'text-anchor': 'end', class: 'mnsm', fill: 'var(--ink-faint)' }, 'รอบ (RTT) →'));
+    svg.appendChild(svgEl('line', { x1: L, y1: B, x2: R, y2: B, stroke: 'var(--rule-strong)' }));
+    svg.appendChild(svgEl('line', { x1: L, y1: T, x2: L, y2: B, stroke: 'var(--rule-strong)' }));
+
+    /* ssthresh step line */
+    var ssPath = '';
+    hist.forEach(function (h, i) {
+      var x0 = xf(i), x1 = xf(Math.min(i + 1, n - 1));
+      ssPath += (i === 0 ? 'M' : 'L') + x0 + ' ' + yf(h.ss) + ' L' + x1 + ' ' + yf(h.ss) + ' ';
+    });
+    svg.appendChild(svgEl('path', { d: ssPath, fill: 'none', stroke: 'var(--violet)', 'stroke-dasharray': '6 4', 'stroke-width': 1.6 }));
+    svg.appendChild(svgEl('text', { x: xf(hist.length - 1) + 6, y: yf(hist[hist.length - 1].ss) - 6, class: 'mnsm', fill: 'var(--violet)' },
+      'ssthresh = ' + hist[hist.length - 1].ss));
+
+    /* cwnd line */
+    var d = '';
+    hist.forEach(function (h, i) { d += (i === 0 ? 'M' : 'L') + xf(i) + ' ' + yf(h.cwnd) + ' '; });
+    svg.appendChild(svgEl('path', { d: d, fill: 'none', stroke: 'var(--accent)', 'stroke-width': 2.4 }));
+
+    hist.forEach(function (h, i) {
+      var col = h.ev === 'Timeout' ? 'var(--err)' : h.ev === 'ACK ซ้ำ 3 ตัว' ? 'var(--warn)' :
+        h.phase === 'slow start' ? 'var(--signal)' : 'var(--accent)';
+      svg.appendChild(svgEl('circle', { cx: xf(i), cy: yf(h.cwnd), r: 4, fill: col, stroke: 'var(--surface)', 'stroke-width': 1.4 }));
+      if (h.ev === 'Timeout' || h.ev === 'ACK ซ้ำ 3 ตัว') {
+        svg.appendChild(svgEl('line', { x1: xf(i), y1: T, x2: xf(i), y2: B, stroke: col, 'stroke-dasharray': '3 4', opacity: 0.6 }));
+        svg.appendChild(svgEl('text', { x: xf(i) + 4, y: T + 10, class: 'mnsm', fill: col }, h.ev === 'Timeout' ? 'timeout' : '3 dup'));
+      }
+    });
+
+    /* legend */
+    svg.appendChild(svgEl('rect', { x: L, y: B + 30, width: 12, height: 3, fill: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: L + 18, y: B + 36, class: 'mnsm' }, 'cwnd'));
+    svg.appendChild(svgEl('rect', { x: L + 70, y: B + 30, width: 12, height: 3, fill: 'var(--violet)' }));
+    svg.appendChild(svgEl('text', { x: L + 88, y: B + 36, class: 'mnsm' }, 'ssthresh'));
+    svg.appendChild(svgEl('circle', { cx: L + 160, cy: B + 32, r: 4, fill: 'var(--signal)' }));
+    svg.appendChild(svgEl('text', { x: L + 170, y: B + 36, class: 'mnsm' }, 'slow start (เท่าตัวทุกรอบ)'));
+    svg.appendChild(svgEl('circle', { cx: L + 330, cy: B + 32, r: 4, fill: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: L + 340, y: B + 36, class: 'mnsm' }, 'congestion avoidance (+1 ต่อรอบ)'));
+
+    var last = hist[hist.length - 1];
+    txt.innerHTML =
+      '<div class="row"><span class="k">cwnd ปัจจุบัน</span><span class="v hi">' + last.cwnd + ' MSS</span></div>' +
+      '<div class="row"><span class="k">ssthresh ปัจจุบัน</span><span class="v">' + last.ss + ' MSS</span></div>' +
+      '<div class="row"><span class="k">เฟสปัจจุบัน</span><span class="v ok">' + last.phase + '</span></div>' +
+      '<div class="row"><span class="k">หน้าต่างที่ใช้จริง</span><span class="v">min(rwnd, cwnd) — ถ้า rwnd ของผู้รับเล็กกว่า cwnd ก็จะถูกจำกัดด้วย rwnd แทน</span></div>' +
+      log.slice(-6).map(function (l) {
+        return '<div class="row"><span class="k">บันทึก</span><span class="v">' + l + '</span></div>';
+      }).join('');
+  }
+
+  document.getElementById('cwOk').addEventListener('click', function () { step('ok'); });
+  document.getElementById('cwDup').addEventListener('click', function () { step('dup'); });
+  document.getElementById('cwTo').addEventListener('click', function () { step('to'); });
+  document.getElementById('cwReset').addEventListener('click', reset);
+  reset();
+})();
+
+/* ---------------- Lab 03 : RTO calculator ---------------- */
+(function () {
+  var out = document.getElementById('rtoOut');
+  function run() {
+    var init = +document.getElementById('rtoInit').value || 6;
+    var list = document.getElementById('rtoList').value.split(',')
+      .map(function (s) { return parseFloat(s.trim()); })
+      .filter(function (x) { return !isNaN(x) && x > 0; });
+
+    var a = 1 / 8, b = 1 / 4;
+    var rtts = null, rttd = null, rto = init;
+    var rows = '<div class="row"><span class="k">เริ่มต้น (ยังไม่มีค่าวัด)</span><span class="v">RTT<sub>S</sub> = ยังไม่มี · RTT<sub>D</sub> = ยังไม่มี · RTO = <b>' + init.toFixed(2) + ' s</b></span></div>';
+
+    list.forEach(function (m, i) {
+      var detail;
+      if (rtts === null) {
+        rtts = m; rttd = m / 2;
+        detail = 'ค่าวัดครั้งแรก → RTT<sub>S</sub> = RTT<sub>M</sub> = <b>' + rtts.toFixed(4) + '</b> · RTT<sub>D</sub> = RTT<sub>M</sub> ÷ 2 = <b>' + rttd.toFixed(4) + '</b>';
+      } else {
+        var ps = rtts, pd = rttd;
+        var nd = (1 - b) * pd + b * Math.abs(ps - m);
+        var ns = (1 - a) * ps + a * m;
+        detail = 'RTT<sub>S</sub> = (7/8)(' + ps.toFixed(4) + ') + (1/8)(' + m.toFixed(4) + ') = <b>' + ns.toFixed(4) + '</b>' +
+          '<br>RTT<sub>D</sub> = (3/4)(' + pd.toFixed(4) + ') + (1/4)|' + ps.toFixed(4) + ' − ' + m.toFixed(4) + '| = <b>' + nd.toFixed(4) + '</b>';
+        rtts = ns; rttd = nd;
+      }
+      rto = rtts + 4 * rttd;
+      rows += '<div class="row"><span class="k">วัดครั้งที่ ' + (i + 1) + ' · RTT<sub>M</sub> = ' + m + ' s</span><span class="v">' + detail +
+        '<br>RTO = ' + rtts.toFixed(4) + ' + 4(' + rttd.toFixed(4) + ') = <b style="color:var(--ok)">' + rto.toFixed(4) + ' s</b></span></div>';
+    });
+
+    rows += '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      '<div class="row"><span class="k">ถ้าเกิด timeout ตอนนี้</span><span class="v hi">exponential backoff → RTO = 2 × ' + rto.toFixed(4) + ' = ' + (rto * 2).toFixed(4) + ' s</span></div>' +
+      '<div class="row"><span class="k">Karn\'s algorithm</span><span class="v">ACK ของ segment ที่ถูกส่งซ้ำ <b>ห้ามนำมาคำนวณ RTT ใหม่</b> — ต้องรอ segment ใหม่ที่ไม่ใช่การส่งซ้ำก่อน</span></div>';
+
+    out.innerHTML = rows;
+  }
+  ['rtoInit', 'rtoList'].forEach(function (i) { document.getElementById(i).addEventListener('input', run); });
+  document.getElementById('rtoEx').addEventListener('click', function () {
+    document.getElementById('rtoInit').value = 6;
+    document.getElementById('rtoList').value = '1.5, 2.5';
+    run();
+  });
+  run();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ค่าในฟิลด์ acknowledgment number ของ TCP หมายถึงอะไร',
+    a: ['หมายเลขไบต์สุดท้ายที่ได้รับ', 'หมายเลขไบต์ถัดไปที่ฝ่ายนี้คาดว่าจะได้รับ', 'จำนวนไบต์ที่ได้รับทั้งหมด', 'หมายเลขของ segment ที่ได้รับ'],
+    c: 1,
+    why: 'acknowledgment number บอก “ไบต์ถัดไปที่รออยู่” และเป็นแบบสะสม (cumulative) หมายความว่ารับรองว่าทุกไบต์ก่อนหน้านั้นได้รับครบถูกต้องแล้ว'
+  },
+  {
+    q: 'ในการ three-way handshake หลังจาก client ส่ง SYN ด้วย seq = 8000 server จะตอบด้วย ack number เท่าใด',
+    a: ['8000', '8001', '15000', '15001'],
+    c: 1,
+    why: 'SYN segment ส่งข้อมูลไม่ได้ แต่กิน sequence number ไป 1 หมายเลข ดังนั้นไบต์ถัดไปที่ server รออยู่คือ 8001'
+  },
+  {
+    q: 'ข้อใดถูกต้องเกี่ยวกับการกิน sequence number',
+    a: ['SYN ไม่กิน · ACK เปล่า ๆ กิน 1', 'SYN กิน 1 · SYN+ACK กิน 1 · FIN กิน 1 · ACK เปล่า ๆ ไม่กิน', 'ทุก segment กิน 1 เสมอ', 'ไม่มี segment ใดกิน sequence number'],
+    c: 1,
+    why: 'segment ที่ทำหน้าที่ควบคุมการเชื่อมต่อ (SYN, SYN+ACK, FIN, FIN+ACK) กิน sequence number ไป 1 เพื่อให้ยืนยันการรับได้ ส่วน ACK ที่ไม่มีข้อมูลไม่กิน เพราะถ้ากินก็ต้อง ACK ของ ACK ไม่รู้จบ'
+  },
+  {
+    q: 'ขนาดหน้าต่างที่ผู้ส่ง TCP ใช้จริงคำนวณอย่างไร',
+    a: ['rwnd + cwnd', 'max(rwnd, cwnd)', 'min(rwnd, cwnd)', 'cwnd อย่างเดียว'],
+    c: 2,
+    why: 'rwnd มาจากความสามารถของผู้รับ (flow control) ส่วน cwnd มาจากการประเมินสภาพเครือข่ายของผู้ส่งเอง (congestion control) ผู้ส่งต้องเคารพข้อจำกัดทั้งสองอย่าง จึงใช้ค่าที่น้อยกว่า'
+  },
+  {
+    q: 'Silly window syndrome ที่เกิดจากฝั่งผู้ส่ง แก้ด้วยวิธีใด',
+    a: ["Clark's solution", "Nagle's algorithm", 'Delayed acknowledgment', 'Persistence timer'],
+    c: 1,
+    why: "Nagle's algorithm: ส่งไบต์แรกทันที จากนั้นสะสมข้อมูลไว้จนกว่าจะได้ ACK ของก้อนก่อนหรือสะสมได้ครบ MSS ความฉลาดคือมันปรับตัวตามทั้งความเร็วของแอปพลิเคชันและของเครือข่ายอัตโนมัติ · Clark's solution และ delayed ACK ใช้แก้ฝั่งผู้รับ"
+  },
+  {
+    q: 'Fast retransmission ถูกกระตุ้นเมื่อใด',
+    a: ['เมื่อไทเมอร์ retransmission หมดเวลา', 'เมื่อได้รับ ACK ที่มี ackNo เดิมซ้ำกัน 3 ตัว', 'เมื่อ rwnd เป็น 0', 'เมื่อ checksum ผิด'],
+    c: 1,
+    why: 'ACK ซ้ำเกิดจากกฎข้อ 4 (segment มาไม่เรียงลำดับ → ส่ง ACK ทันที) การได้รับซ้ำ 3 ตัวเป็นสัญญาณว่ามี segment หายจริง ผู้ส่งจึงส่งซ้ำทันทีโดยไม่รอ timeout · ที่ต้องเป็น 3 เพราะซ้ำ 1–2 ตัวอาจเกิดจากการสลับลำดับเล็กน้อยเท่านั้น'
+  },
+  {
+    q: 'ในเฟส slow start ค่า cwnd เพิ่มขึ้นอย่างไร',
+    a: ['เพิ่มทีละ 1 MSS ต่อหนึ่ง RTT', 'เพิ่มทีละ 1 MSS ต่อ ACK ที่ได้รับ ทำให้เป็นสองเท่าทุก RTT', 'เพิ่มเป็นสองเท่าต่อ ACK', 'คงที่'],
+    c: 1,
+    why: 'ในเฟส slow start cwnd เพิ่ม 1 MSS ทุกครั้งที่ได้ ACK เมื่อได้ ACK ครบทั้งหน้าต่างในหนึ่ง RTT ผลรวมจึงทำให้ cwnd เป็นสองเท่า (1 → 2 → 4 → 8) ชื่อ "slow" หมายถึงเริ่มจากค่าน้อย ไม่ได้แปลว่าโตช้า'
+  },
+  {
+    q: 'เมื่อเกิด timeout ในการควบคุมความคับคั่ง TCP จะทำอย่างไร',
+    a: ['ssthresh = cwnd/2 และ cwnd = ssthresh', 'ssthresh = cwnd/2 และ cwnd = 1 กลับไปเฟส slow start', 'cwnd = 1 แต่ ssthresh ไม่เปลี่ยน', 'ปิดการเชื่อมต่อ'],
+    c: 1,
+    why: 'timeout แปลว่าไม่ได้ยินอะไรกลับมาเลย ซึ่งบ่งชี้ความคับคั่งรุนแรง TCP จึงรีเซ็ตแรง ๆ ให้ cwnd = 1 และเริ่ม slow start ใหม่ · ต่างจากกรณี ACK ซ้ำ 3 ตัวที่ยังมี ACK กลับมาอยู่ จึงตั้ง cwnd = ssthresh แล้วอยู่ในเฟส congestion avoidance ต่อ'
+  },
+  {
+    q: 'สูตรคำนวณ RTO ของ TCP คือข้อใด',
+    a: ['RTO = RTT_S', 'RTO = 2 × RTT_M', 'RTO = RTT_S + 4 × RTT_D', 'RTO = RTT_S × RTT_D'],
+    c: 2,
+    why: 'RTT_S คือค่าเฉลี่ยถ่วงน้ำหนัก (α = 1/8) และ RTT_D คือความผันผวน (β = 1/4) การเผื่อ 4 เท่าของความผันผวนป้องกันไม่ให้ timeout เร็วเกินไปเมื่อเวลาแกว่งเล็กน้อย'
+  },
+  {
+    q: "Karn's algorithm กำหนดว่าอย่างไร",
+    a: ['ให้เพิ่ม RTO เป็นสองเท่าทุกครั้งที่ส่งสำเร็จ', 'ห้ามนำ RTT ของ segment ที่ถูกส่งซ้ำมาคำนวณ RTO ใหม่ ให้ใช้ exponential backoff แทน', 'ให้วัด RTT ของทุก segment พร้อมกัน', 'ให้ตั้ง RTO คงที่ตลอดการเชื่อมต่อ'],
+    c: 1,
+    why: 'เมื่อได้ ACK หลังการส่งซ้ำ เราแยกไม่ออกว่ามันตอบก้อนแรกหรือก้อนที่ส่งซ้ำ ถ้าเดาผิดค่า RTT จะผิดพลาดมาก จึงไม่คำนวณใหม่ แต่ใช้วิธีเพิ่ม RTO เป็นสองเท่าทุกครั้งที่ timeout จนกว่าจะมี segment ใหม่ให้วัด'
+  },
+  {
+    q: 'Persistence timer ของ TCP แก้ปัญหาอะไร',
+    a: ['แพ็กเก็ตซ้ำ', 'deadlock ที่เกิดเมื่อ ACK ซึ่งประกาศ rwnd > 0 สูญหายไป ทำให้ทั้งสองฝ่ายรอกันตลอดกาล', 'checksum ผิดพลาด', 'การเชื่อมต่อที่เปิดค้างไว้นาน'],
+    c: 1,
+    why: 'ผู้รับประกาศ rwnd = 0 ผู้ส่งจึงหยุด ต่อมาผู้รับมีที่ว่างและส่ง ACK แจ้ง rwnd > 0 แต่ ACK หาย ผู้รับคิดว่าแจ้งแล้ว ผู้ส่งยังรออยู่ · persistence timer ทำให้ผู้ส่งยิง probe ขนาด 1 ไบต์เพื่อบังคับให้ผู้รับตอบ rwnd ปัจจุบันกลับมา'
+  },
+  {
+    q: 'สถานะ TIME-WAIT ที่รอเป็นเวลา 2MSL มีไว้เพื่ออะไร',
+    a: ['เพื่อรอให้ข้อมูลทั้งหมดถูกส่งครบ', 'เพื่อเผื่อกรณี ACK ตัวสุดท้ายหายแล้วอีกฝ่ายส่ง FIN ซ้ำมา และเพื่อกัน segment เก่าปะปนเข้าการเชื่อมต่อใหม่', 'เพื่อคำนวณ RTO ครั้งสุดท้าย', 'เพื่อล้าง congestion window'],
+    c: 1,
+    why: 'สองเหตุผลนี้ต้องตอบได้ทั้งคู่ · ถ้ามี FIN ใหม่มาถึงระหว่าง TIME-WAIT ให้ส่ง ACK ใหม่แล้วเริ่มนับ 2MSL ใหม่ · ทางเลี่ยงอีกทางสำหรับปัญหาที่สองคือให้ ISN ของการเชื่อมต่อใหม่มากกว่า sequence number สุดท้ายของรอบก่อน'
+  },
+  {
+    q: 'ค่า MSS ที่เจรจากันผ่าน option ถูกกำหนดเมื่อใด',
+    a: ['เปลี่ยนได้ตลอดเวลาระหว่างการเชื่อมต่อ', 'กำหนดตอนสร้างการเชื่อมต่อเท่านั้น และเปลี่ยนไม่ได้ระหว่างการเชื่อมต่อ', 'กำหนดโดยเราเตอร์ระหว่างทาง', 'กำหนดโดยชั้น IP'],
+    c: 1,
+    why: 'ทั้ง MSS และ window scale factor ถูกเจรจาตอน handshake เท่านั้น แล้วคงที่ตลอดการเชื่อมต่อ · MSS ที่แต่ละฝ่ายส่งไปหมายถึงขนาดที่ "ตัวเองรับได้" ไม่ใช่ที่จะส่งออก'
+  },
+  {
+    q: 'ในตัวเลือก SACK ก้อนแรกใช้บอกอะไร',
+    a: ['ช่วงข้อมูลที่มาไม่เรียงลำดับเสมอ', 'ใช้บอกข้อมูลที่ซ้ำได้ (ส่วนก้อนที่เหลือใช้บอกข้อมูลที่มาไม่เรียงลำดับ)', 'ขนาดหน้าต่าง', 'ค่า checksum'],
+    c: 1,
+    why: 'กติกาคือเฉพาะก้อนแรกเท่านั้นที่ใช้ระบุข้อมูลซ้ำได้ ผู้ส่งรู้ว่าเป็นข้อมูลซ้ำเพราะ (ก) ไบต์เหล่านั้นถูกครอบด้วยค่า ACK ไปแล้ว หรือ (ข) มันเป็นส่วนย่อยของก้อนถัดไปในรายการ'
+  },
+  {
+    q: 'TCP ถูกจำลองด้วยโพรโทคอลใดจากบทที่ 13 ได้ใกล้เคียงที่สุด',
+    a: ['Simple protocol', 'Stop-and-Wait', 'Go-Back-N', 'Selective-Repeat'],
+    c: 3,
+    why: 'TCP เก็บ segment ที่มาไม่เรียงลำดับไว้ในบัฟเฟอร์ได้ และส่งซ้ำเฉพาะที่หาย (ยิ่งชัดเมื่อใช้ SACK) ซึ่งเป็นลักษณะของ Selective-Repeat · แม้ค่า ACK ของมันจะเป็นแบบสะสมเหมือน Go-Back-N ก็ตาม'
+  }
+]);
+</script>
+</body>
+</html>

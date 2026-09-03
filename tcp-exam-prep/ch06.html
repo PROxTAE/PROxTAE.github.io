@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 6 · การส่งและ Forwarding แพ็กเก็ต</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 6 · Network Layer</div>
+          <h1>การส่งและ Forwarding แพ็กเก็ต IP</h1>
+          <div class="chead__en">Delivery and Forwarding of IP Packets</div>
+          <p class="chead__lede">บทที่ 5 บอกว่า “ที่อยู่หน้าตาเป็นอย่างไร” ส่วนบทนี้บอกว่า
+             “เราเตอร์เอาที่อยู่นั้นไปทำอะไรต่อ” — ตั้งแต่การเดินตารางเราต์แบบ <em>longest mask matching</em>
+             ไปจนถึงการมองเข้าไปในตัวเราเตอร์ว่ามีชิ้นส่วนอะไรบ้าง</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>แยก direct delivery กับ indirect delivery ได้</li>
+              <li>อธิบายเทคนิค forwarding ทั้งสี่: next-hop, network-specific, host-specific, default</li>
+              <li>เดินตารางเราต์แบบ classless ด้วย longest mask matching ได้ทีละแถว</li>
+              <li>อธิบาย address aggregation และ hierarchical routing</li>
+              <li>อธิบาย MPLS และ label-based forwarding</li>
+              <li>บอกชิ้นส่วนของเราเตอร์และหน้าที่ของแต่ละชิ้น</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s61"><span class="tag">6-1</span> Delivery — ส่งตรง หรือ ส่งผ่าน</h2>
+          <div class="sec__rule"></div>
+
+          <p>คำว่า <strong>delivery</strong> หมายถึงการที่ Network Layer กำกับดูแลให้เครือข่ายจริงข้างล่างนำแพ็กเก็ตไปส่ง
+             แบ่งเป็นสองแบบตามคำถามเดียว: <strong>“ปลายทางอยู่บนเครือข่ายเดียวกับผู้ส่งหรือไม่”</strong></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 260" width="700" role="img" aria-label="direct delivery กับ indirect delivery">
+                <defs>
+                  <marker id="a6a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--ok)"/></marker>
+                  <marker id="a6b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--signal)"/></marker>
+                </defs>
+                <text class="lbl" x="20" y="20" font-weight="600" fill="var(--ok)">Direct delivery — ปลายทางอยู่เครือข่ายเดียวกัน</text>
+                <rect x="20" y="30" width="300" height="70" rx="5" class="f-surf st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="30" y="46" fill="var(--ink-faint)">Network 200.1.1.0/24</text>
+                <circle cx="80" cy="76" r="16" class="f-accw st-acc"/><text class="mnsm" x="80" y="80" text-anchor="middle">A</text>
+                <circle cx="260" cy="76" r="16" class="f-accw st-acc"/><text class="mnsm" x="260" y="80" text-anchor="middle">B</text>
+                <path d="M98 76 L240 76" stroke="var(--ok)" fill="none" marker-end="url(#a6a)"/>
+                <text class="sm" x="340" y="62">ส่งถึงกันโดยตรง ไม่ต้องผ่านเราเตอร์</text>
+                <text class="sm" x="340" y="82">next-hop address = <tspan class="mn">destination address</tspan> ของแพ็กเก็ตเอง</text>
+
+                <text class="lbl" x="20" y="140" font-weight="600" fill="var(--signal)">Indirect delivery — ปลายทางอยู่คนละเครือข่าย</text>
+                <rect x="20" y="150" width="180" height="70" rx="5" class="f-surf st-rule" stroke-dasharray="4 3"/>
+                <rect x="480" y="150" width="180" height="70" rx="5" class="f-surf st-rule" stroke-dasharray="4 3"/>
+                <circle cx="70" cy="196" r="16" class="f-accw st-acc"/><text class="mnsm" x="70" y="200" text-anchor="middle">A</text>
+                <circle cx="610" cy="196" r="16" class="f-accw st-acc"/><text class="mnsm" x="610" y="200" text-anchor="middle">B</text>
+                <rect x="248" y="176" width="44" height="40" rx="4" class="f-surf st-ink"/><text class="mnsm" x="270" y="200" text-anchor="middle">R1</text>
+                <rect x="388" y="176" width="44" height="40" rx="4" class="f-surf st-ink"/><text class="mnsm" x="410" y="200" text-anchor="middle">R2</text>
+                <path d="M88 196 L242 196" stroke="var(--signal)" fill="none" marker-end="url(#a6b)"/>
+                <path d="M294 196 L382 196" stroke="var(--signal)" fill="none" marker-end="url(#a6b)"/>
+                <path d="M434 196 L590 196" stroke="var(--ok)" fill="none" marker-end="url(#a6a)"/>
+                <text class="mnsm" x="165" y="186" text-anchor="middle" fill="var(--signal)">indirect</text>
+                <text class="mnsm" x="338" y="186" text-anchor="middle" fill="var(--signal)">indirect</text>
+                <text class="mnsm" x="512" y="186" text-anchor="middle" fill="var(--ok)">direct (ช่วงสุดท้าย)</text>
+                <text class="sm" x="20" y="248">แพ็กเก็ตทุกก้อนจบด้วย direct delivery เสมอ — เพราะฮอปสุดท้ายคือเราเตอร์ส่งให้ปลายทางในเครือข่ายเดียวกัน</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 6.1 · 6.2</b>การส่งแบบ indirect อาจมีหลายทอด แต่ทอดสุดท้ายเป็น direct delivery เสมอ</div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">จุดที่ต้องแม่น</span>
+            <p>ผู้ส่งรู้ได้อย่างไรว่าเป็น direct หรือ indirect? — เอา <strong>destination address AND mask ของตัวเอง</strong>
+               ถ้าผลลัพธ์เท่ากับ network address ของตัวเอง แปลว่าอยู่วงเดียวกัน (direct)
+               ถ้าไม่เท่า ต้องส่งไปให้เราเตอร์ (indirect)</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s62"><span class="tag">6-2</span> Forwarding — วางแพ็กเก็ตลงเส้นทาง</h2>
+          <div class="sec__rule"></div>
+
+          <p><strong>Forwarding</strong> คือการนำแพ็กเก็ตส่งไปยัง <strong>next hop</strong> ซึ่งอาจเป็นปลายทางจริง
+             หรือเป็นอุปกรณ์เชื่อมต่อตัวถัดไป</p>
+
+          <h3 id="techniques">เทคนิค forwarding สี่แบบ — ทำไมตารางถึงเล็กลงเรื่อย ๆ</h3>
+          <p>ปัญหาคือ ถ้าจดทุกปลายทางไว้ในตาราง ตารางจะมีขนาดเท่าจำนวนโฮสต์ทั้งอินเทอร์เน็ต ซึ่งเป็นไปไม่ได้
+             เทคนิคทั้งสี่คือลำดับการ “บีบ” ตารางให้เล็กลง</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">#</th><th>เทคนิค</th><th>ตารางเก็บอะไร</th><th>ผลต่อขนาดตาราง</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="num">1</td><td><strong>Next-hop method</strong></td>
+                  <td>เก็บเฉพาะ <strong>ที่อยู่ของฮอปถัดไป</strong> ไม่ใช่เส้นทางทั้งเส้น</td>
+                  <td>แต่ละเราเตอร์รู้แค่ “ก้าวถัดไป” ไม่ต้องรู้เส้นทางทั้งหมด</td>
+                </tr>
+                <tr>
+                  <td class="num">2</td><td><strong>Network-specific method</strong></td>
+                  <td>เก็บ <strong>ที่อยู่เครือข่าย</strong> แถวเดียว แทนที่จะเก็บทุกโฮสต์ในเครือข่ายนั้น</td>
+                  <td>ลดจากหลายพันแถวเหลือแถวเดียว — <em>วิธีหลักที่ใช้จริง</em></td>
+                </tr>
+                <tr>
+                  <td class="num">3</td><td><strong>Host-specific method</strong></td>
+                  <td>เก็บ <strong>ที่อยู่ของโฮสต์เจาะจง</strong> เป็นข้อยกเว้น</td>
+                  <td>เพิ่มแถว แต่ให้ผู้ดูแลควบคุมเส้นทางบางเครื่องได้ (เช่น เหตุผลด้านความปลอดภัยหรือทดสอบ)</td>
+                </tr>
+                <tr>
+                  <td class="num">4</td><td><strong>Default method</strong></td>
+                  <td>แถวเดียว <span class="term">0.0.0.0/0</span> สำหรับ “อย่างอื่นทั้งหมด”</td>
+                  <td>แทนที่อินเทอร์เน็ตที่เหลือทั้งโลกด้วยแถวเดียว</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 300" width="700" role="img" aria-label="เปรียบเทียบตารางแบบ host-specific กับ network-specific และ default">
+                <text class="lbl" x="20" y="20" font-weight="600">Host-specific (ตารางบวม)</text>
+                <rect x="20" y="30" width="180" height="106" rx="3" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="32" y="46">Destination   Next hop</text>
+                <line x1="20" y1="52" x2="200" y2="52" class="st-rule"/>
+                <text class="mnsm" x="32" y="68">A             R1</text>
+                <text class="mnsm" x="32" y="84">B             R1</text>
+                <text class="mnsm" x="32" y="100">C             R1</text>
+                <text class="mnsm" x="32" y="116">D             R1</text>
+                <text class="mnsm" x="32" y="132" fill="var(--err)">…อีกหลายพันแถว</text>
+
+                <text class="mn" x="228" y="88" fill="var(--signal)">→ ยุบเป็น →</text>
+
+                <text class="lbl" x="340" y="20" font-weight="600" fill="var(--ok)">Network-specific (ตารางเล็ก)</text>
+                <rect x="340" y="30" width="180" height="58" rx="3" class="f-accw st-acc"/>
+                <text class="mnsm" x="352" y="46">Destination   Next hop</text>
+                <line x1="340" y1="52" x2="520" y2="52" class="st-acc"/>
+                <text class="mnsm" x="352" y="68" fill="var(--accent-deep)">N2            R1</text>
+                <text class="sm" x="340" y="106">A, B, C, D ล้วนอยู่ในเครือข่าย N2 จึงเก็บแค่แถวเดียว</text>
+
+                <line x1="20" y1="160" x2="680" y2="160" class="st-rule"/>
+
+                <text class="lbl" x="20" y="186" font-weight="600">Default routing — แถวสุดท้ายรับงานทั้งอินเทอร์เน็ต</text>
+                <circle cx="70" cy="234" r="18" class="f-accw st-acc"/><text class="mnsm" x="70" y="238" text-anchor="middle">Host A</text>
+                <rect x="150" y="214" width="80" height="40" rx="4" class="f-surf st-rule" stroke-dasharray="3 3"/>
+                <text class="mnsm" x="190" y="238" text-anchor="middle">N1</text>
+                <rect x="262" y="200" width="44" height="30" rx="4" class="f-surf st-ink"/><text class="mnsm" x="284" y="219" text-anchor="middle">R1</text>
+                <rect x="262" y="248" width="44" height="30" rx="4" class="f-sigw st-sig"/><text class="mnsm" x="284" y="267" text-anchor="middle" fill="var(--signal)">R2</text>
+                <text class="mnsm" x="284" y="292" text-anchor="middle" fill="var(--signal)">default router</text>
+                <path d="M88 234 L146 226" class="st-rule"/>
+                <path d="M232 226 L258 215" class="st-acc"/>
+                <path d="M232 240 L258 258" class="st-sig"/>
+                <rect x="330" y="196" width="120" height="38" rx="4" class="f-surf st-rule" stroke-dasharray="3 3"/>
+                <text class="mnsm" x="390" y="220" text-anchor="middle">N2 (รู้จัก)</text>
+                <ellipse cx="420" cy="266" rx="86" ry="30" class="f-sigw st-sig"/>
+                <text class="mnsm" x="420" y="270" text-anchor="middle" fill="var(--signal)">อินเทอร์เน็ตที่เหลือ</text>
+                <g>
+                  <rect x="530" y="196" width="150" height="80" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="542" y="212">ตารางของ Host A</text>
+                  <line x1="530" y1="218" x2="680" y2="218" class="st-rule"/>
+                  <text class="mnsm" x="542" y="234">N2        R1</text>
+                  <text class="mnsm" x="542" y="252">……        ……</text>
+                  <text class="mnsm" x="542" y="270" fill="var(--signal)">Default   R2</text>
+                </g>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 6.4 · 6.5 · 6.6</b>สามเทคนิคที่ใช้ร่วมกันในตารางเดียว — เรียงจากเจาะจงมากไปเจาะจงน้อย</div>
+          </div>
+
+          <h3 id="tablecols">ตารางเราต์: classful ใช้ 3 คอลัมน์, classless ใช้อย่างน้อย 4</h3>
+          <div class="note note--key">
+            <span class="note__k">Note (ออกสอบ)</span>
+            <p>ใน <strong>classful addressing</strong> ตารางมี 3 คอลัมน์ก็พอ (network address, next hop, interface)
+               เพราะ mask ดูจากคลาสได้เอง<br>
+               ใน <strong>classless addressing</strong> ต้องมีอย่างน้อย <strong>4 คอลัมน์</strong>
+               เพราะ mask ไม่สามารถเดาจากที่อยู่ได้อีกต่อไป จึงต้องเก็บไว้ในตารางด้วย</p>
+          </div>
+
+          <h3 id="lpm">Longest mask matching — หัวใจของการค้นตารางแบบ classless</h3>
+          <p>ตารางถูกเรียงจาก <strong>mask ยาวที่สุดไปสั้นที่สุด</strong> แล้วไล่ตรวจจากบนลงล่าง
+             แถวแรกที่ match คือคำตอบ เหตุผลที่ต้องเรียงแบบนี้คือ
+             <strong>mask ยาวกว่า = เจาะจงกว่า</strong> ควรได้สิทธิ์ก่อน</p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Table 6.1</span> ตารางเราต์ของ R1 (Example 6.7)</div>
+            <div class="calc__body">
+              <div class="tbl-wrap" style="margin-top:0">
+                <table>
+                  <thead><tr><th class="num">Mask</th><th class="num">Network address</th><th class="num">Next-hop address</th><th class="num">Interface</th></tr></thead>
+                  <tbody>
+                    <tr><td class="num">/26</td><td class="num">180.70.65.192</td><td class="num">—</td><td class="num">m2</td></tr>
+                    <tr><td class="num">/25</td><td class="num">180.70.65.128</td><td class="num">—</td><td class="num">m0</td></tr>
+                    <tr><td class="num">/24</td><td class="num">201.4.22.0</td><td class="num">—</td><td class="num">m3</td></tr>
+                    <tr><td class="num">/22</td><td class="num">201.4.16.0</td><td class="num">—</td><td class="num">m1</td></tr>
+                    <tr><td class="num">Default (/0)</td><td class="num">0.0.0.0</td><td class="num">180.70.65.200</td><td class="num">m2</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p style="margin-top:12px">ช่อง next-hop ที่เป็น “—” หมายถึง <strong>เครือข่ายนั้นต่อกับเราเตอร์โดยตรง</strong>
+                 จึงเป็น direct delivery และ next-hop ที่จะส่งให้ ARP คือ destination address ของแพ็กเก็ตเอง</p>
+            </div>
+          </div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">เดินตารางเราต์ทีละแถว — Longest Mask Matching</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="lpmIp">Destination address ของแพ็กเก็ต</label>
+                  <input type="text" id="lpmIp" value="180.70.65.140" style="width:190px"></div>
+                <button class="btn" id="lpmA" type="button">Ex 6.8</button>
+                <button class="btn" id="lpmB" type="button">Ex 6.9</button>
+                <button class="btn" id="lpmC" type="button">Ex 6.10</button>
+              </div>
+              <div id="lpmOut"></div>
+              <div class="lab__hint">ทุกแถวคำนวณ <span class="mono">destination AND mask</span> แล้วเทียบกับ network address ของแถวนั้น — แถวแรกที่ตรงคือคำตอบ</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 6.8</span> แพ็กเก็ตปลายทาง 180.70.65.140</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>แถวที่ 1 — ใช้ mask /26 (255.255.255.192)
+                  <div class="eq">180.70.65.<span class="hi">140</span>  AND  255.255.255.<span class="hi">192</span>
+
+  140 = 10001100
+  192 = 11000000
+  AND = 10000000 = 128    →  ได้ 180.70.65.<span class="hi">128</span>
+
+เทียบกับ network address ของแถว = 180.70.65.192  →  <span class="dim">ไม่ตรง ✗</span></div>
+                </li>
+                <li>แถวที่ 2 — ใช้ mask /25 (255.255.255.128)
+                  <div class="eq">  140 = 10001100
+  128 = 10000000
+  AND = 10000000 = 128    →  ได้ 180.70.65.<span class="ok">128</span>
+
+เทียบกับ network address ของแถว = 180.70.65.128  →  <span class="ok">ตรง ✓</span></div>
+                </li>
+                <li>หยุดค้นทันที ส่ง <strong>interface m0</strong> พร้อม next-hop address ให้ ARP
+                    (แถวนี้เป็นเครือข่ายที่ต่อโดยตรง next-hop จึงเป็น 180.70.65.140 เอง)</li>
+              </ol>
+              <div class="ans"><b>คำตอบ:</b> ส่งออกอินเทอร์เฟซ m0 · next-hop = 180.70.65.140 (direct delivery)</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 6.10</span> แพ็กเก็ตปลายทาง 18.24.32.78 — ไม่ตรงแถวไหนเลย</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ลอง /26 → 18.24.32.64 ≠ 180.70.65.192 ✗</li>
+                <li>ลอง /25 → 18.24.32.0 ≠ 180.70.65.128 ✗</li>
+                <li>ลอง /24 → 18.24.32.0 ≠ 201.4.22.0 ✗</li>
+                <li>ลอง /22 → 18.24.32.0 ≠ 201.4.16.0 ✗</li>
+                <li>ถึงท้ายตาราง → ใช้แถว <strong>default</strong> → next-hop <strong>180.70.65.200</strong> อินเทอร์เฟซ <strong>m2</strong></li>
+              </ol>
+              <div class="ans"><b>ตีความ:</b> นี่คือแพ็กเก็ตที่กำลังจะออกไปที่อื่นบนอินเทอร์เน็ต จึงถูกโยนให้ default router รับช่วงต่อ</div>
+            </div>
+          </div>
+
+          <h3 id="aggregation">Address aggregation และ hierarchical routing</h3>
+          <p>ถ้าเครือข่ายหลายวงที่ไปทางเดียวกันมี prefix ที่ต่อเนื่องกัน เราเตอร์สามารถ
+             <strong>ยุบหลายแถวให้เหลือแถวเดียวด้วย mask ที่สั้นลง</strong> เรียกว่า address aggregation
+             ผลคือตารางเราต์บนอินเทอร์เน็ตเล็กลงมหาศาล</p>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 6.12</span> Hierarchical routing ของ ISP</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>Regional ISP ได้บล็อก 16,384 ที่อยู่ เริ่มที่ 120.14.64.0
+                  <div class="eq">n = 32 − log₂16384 = 32 − 14 = <span class="ok">/18</span>
+บล็อก = 120.14.64.0/18   (120.14.64.0 ถึง 120.14.127.255)</div>
+                </li>
+                <li>แบ่งเป็น 4 subblock ละ 4,096 ที่อยู่
+                  <div class="eq">n = 32 − log₂4096 = 32 − 12 = <span class="ok">/20</span>
+
+local ISP 1 : 120.14. <span class="hi">64</span>.0/20  →  120.14. 79.255
+local ISP 2 : 120.14. <span class="hi">80</span>.0/20  →  120.14. 95.255   (สงวนไว้ใช้ภายหลัง)
+local ISP 3 : 120.14. <span class="hi">96</span>.0/20  →  120.14.111.255
+local ISP 4 : 120.14.<span class="hi">112</span>.0/20  →  120.14.127.255</div>
+                </li>
+                <li>ประโยชน์: เราเตอร์นอก ISP นี้เก็บแค่ <strong>แถวเดียว</strong> คือ 120.14.64.0/18
+                    ไม่ต้องรู้เลยว่าข้างในถูกแบ่งอย่างไร</li>
+              </ol>
+              <div class="note note--exam" style="margin-bottom:0">
+                <span class="note__k">ข้อยกเว้นที่ทำให้ต้องมี longest match</span>
+                <p>ถ้าลูกค้ารายหนึ่งย้ายไปใช้ ISP อื่นแต่ขอเก็บที่อยู่เดิมไว้ เราเตอร์ระดับบนต้องมี
+                   <strong>สองแถว</strong> — แถว /18 ที่รวมทั้งก้อน และแถว /24 ที่เจาะจงลูกค้ารายนั้น
+                   longest mask matching จะทำให้แถว /24 ชนะ ลูกค้ารายนั้นจึงถูกส่งไปทางใหม่ ส่วนที่เหลือยังไปทางเดิม</p>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="label">Forwarding แบบใช้ Label (MPLS)</h3>
+          <p>ข้อเสียของ longest mask matching คือ <strong>ต้องลองทีละแถว</strong> — ยิ่งตารางใหญ่ยิ่งช้า
+             ทางแก้คือใช้ <strong>label เป็นดัชนี (index)</strong> ของตาราง ทำให้เข้าถึงข้อมูลได้ทันทีในก้าวเดียว</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 210" width="700" role="img" aria-label="การค้นตารางด้วย label เป็นดัชนี">
+                <defs><marker id="a6c" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker></defs>
+                <text class="lbl" x="20" y="20" font-weight="600">Switching table — label ใช้เป็น “เลขแถว” ตรง ๆ</text>
+                <g>
+                  <rect x="20" y="30" width="260" height="160" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="32" y="46">Label</text><text class="mnsm" x="120" y="46">Interface</text><text class="mnsm" x="200" y="46">Next label</text>
+                  <line x1="20" y1="52" x2="280" y2="52" class="st-rule"/>
+                  <text class="mnsm" x="32" y="68">0000</text>
+                  <text class="mnsm" x="32" y="86">0001</text>
+                  <text class="mnsm" x="32" y="104">0002</text>
+                  <text class="mnsm" x="32" y="122">0003</text>
+                  <rect x="20" y="128" width="260" height="20" fill="var(--signal-wash)"/>
+                  <text class="mnsm" x="32" y="142" fill="var(--signal)">0004</text>
+                  <text class="mnsm" x="132" y="142" fill="var(--signal)">2</text>
+                  <text class="mnsm" x="212" y="142" fill="var(--signal)">0012</text>
+                  <text class="mnsm" x="32" y="164">0005</text>
+                  <text class="mnsm" x="32" y="182">0006</text>
+                </g>
+                <rect x="330" y="88" width="110" height="34" rx="3" class="f-sigw st-sig"/>
+                <text class="mnsm" x="385" y="109" text-anchor="middle" fill="var(--signal)">Label = 0004</text>
+                <path d="M328 105 L286 138" class="st-acc" marker-end="url(#a6c)"/>
+                <text class="sm" x="300" y="176">เข้าถึงแถวได้ทันที O(1)</text>
+                <rect x="490" y="70" width="70" height="70" rx="4" class="f-surf st-ink"/>
+                <text class="mnsm" x="525" y="110" text-anchor="middle">Switch</text>
+                <path d="M442 105 L486 105" class="st-acc" marker-end="url(#a6c)"/>
+                <path d="M562 90 L620 90" class="st-rule"/><text class="mnsm" x="632" y="94">พอร์ต 1</text>
+                <path d="M562 120 L620 120" class="st-acc" marker-end="url(#a6c)"/><text class="mnsm" x="632" y="124" fill="var(--accent)">พอร์ต 2</text>
+                <text class="mnsm" x="632" y="140" fill="var(--signal)">label 0012</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 6.19</b>เทียบกับ longest match ที่ต้องลองทุกแถว — การใช้ label เป็นดัชนีให้คำตอบทันที</div>
+          </div>
+
+          <h3 id="mpls">รูปแบบเฮดเดอร์ MPLS</h3>
+          <p>MPLS แทรกเฮดเดอร์ขนาด 32 บิตเข้าไป <strong>ระหว่างเฮดเดอร์ของ data link กับเฮดเดอร์ของ IP</strong>
+             จึงมักถูกเรียกว่าโพรโทคอล “ชั้น 2.5”</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 220" width="700" role="img" aria-label="ตำแหน่งและรูปแบบเฮดเดอร์ MPLS">
+                <text class="sm" x="20" y="20">ตำแหน่งที่แทรก</text>
+                <rect x="20" y="28" width="120" height="34" rx="3" class="f-surf2 st-rule"/><text class="mnsm" x="80" y="49" text-anchor="middle">Data-link header</text>
+                <rect x="144" y="28" width="120" height="34" rx="3" class="f-sigw st-sig"/><text class="mnsm" x="204" y="49" text-anchor="middle" fill="var(--signal)">MPLS header</text>
+                <rect x="268" y="28" width="120" height="34" rx="3" class="f-accw st-acc"/><text class="mnsm" x="328" y="49" text-anchor="middle" fill="var(--accent-deep)">IP header</text>
+                <rect x="392" y="28" width="180" height="34" rx="3" class="f-surf2 st-rule"/><text class="mnsm" x="482" y="49" text-anchor="middle">IP payload</text>
+
+                <text class="sm" x="20" y="100">โครงสร้าง 32 บิตของ MPLS header</text>
+                <g>
+                  <rect x="20" y="110" width="400" height="34" rx="3" class="f-accw st-acc"/>
+                  <text class="mnsm" x="220" y="131" text-anchor="middle" fill="var(--accent-deep)">Label (20 บิต)</text>
+                  <rect x="420" y="110" width="80" height="34" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="460" y="131" text-anchor="middle">Exp (3)</text>
+                  <rect x="500" y="110" width="46" height="34" rx="3" class="f-sigw st-sig"/>
+                  <text class="mnsm" x="523" y="131" text-anchor="middle" fill="var(--signal)">S (1)</text>
+                  <rect x="546" y="110" width="134" height="34" rx="3" class="f-surf2 st-rule"/>
+                  <text class="mnsm" x="613" y="131" text-anchor="middle">TTL (8)</text>
+                </g>
+                <text class="sm" x="20" y="170">Exp = experimental (ใช้กับ QoS) · <tspan fill="var(--signal)">S = bottom-of-stack</tspan> · TTL = ทำหน้าที่เหมือน TTL ของ IP</text>
+                <text class="sm" x="20" y="196">ซ้อนหลายเฮดเดอร์ต่อกันได้ (stack of labels) — บิต S = 1 เฉพาะเฮดเดอร์ล่างสุด ใช้บอกว่า “หมดสแตกแล้ว”</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 6.20 · 6.21</b>MPLS เปลี่ยนอินเทอร์เน็ตจาก connectionless เป็น connection-oriented ได้ โดยไม่ต้องแก้ IP</div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s63"><span class="tag">6-3</span> เปิดกล่องเราเตอร์</h2>
+          <div class="sec__rule"></div>
+
+          <p>เราเตอร์ประกอบด้วยสี่ส่วนหลัก</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 300" width="700" role="img" aria-label="ส่วนประกอบของเราเตอร์">
+                <defs><marker id="a6d" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="var(--accent)"/></marker></defs>
+                <rect x="16" y="16" width="668" height="268" rx="6" class="f-surf st-ink" stroke-width="1.5"/>
+                <text class="lbl" x="30" y="36" font-weight="600">Router</text>
+
+                <!-- routing processor -->
+                <rect x="230" y="42" width="240" height="46" rx="4" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="62" text-anchor="middle" fill="var(--signal)" font-weight="600">Routing Processor</text>
+                <text class="mnsm" x="350" y="78" text-anchor="middle">รัน RIP/OSPF/BGP · สร้างและดูแลตารางเราต์</text>
+
+                <!-- input ports -->
+                <text class="sm" x="40" y="112">Input ports</text>
+                <g>
+                  <rect x="40" y="120" width="180" height="60" rx="4" class="f-accw st-acc"/>
+                  <text class="mnsm" x="52" y="138">1) Physical — รับสัญญาณ → บิต</text>
+                  <text class="mnsm" x="52" y="154">2) Data link — แกะ frame → datagram</text>
+                  <text class="mnsm" x="52" y="170">3) Queue + ค้นตาราง (lookup)</text>
+                </g>
+                <rect x="40" y="192" width="180" height="30" rx="4" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="130" y="211" text-anchor="middle">input queue (แพ็กเก็ตรอ)</text>
+
+                <!-- fabric -->
+                <rect x="250" y="112" width="200" height="130" rx="4" class="f-surf2 st-rule" stroke-width="1.5"/>
+                <text class="mnsm" x="350" y="134" text-anchor="middle" font-weight="600">Switching Fabric</text>
+                <text class="mnsm" x="350" y="154" text-anchor="middle">ย้ายแพ็กเก็ตจากพอร์ตเข้า</text>
+                <text class="mnsm" x="350" y="170" text-anchor="middle">ไปพอร์ตออกที่ถูกต้อง</text>
+                <text class="mnsm" x="350" y="196" text-anchor="middle" fill="var(--accent)">• crossbar switch</text>
+                <text class="mnsm" x="350" y="212" text-anchor="middle" fill="var(--accent)">• banyan switch</text>
+                <text class="mnsm" x="350" y="228" text-anchor="middle" fill="var(--accent)">• Batcher-banyan switch</text>
+
+                <!-- output -->
+                <text class="sm" x="480" y="112">Output ports</text>
+                <g>
+                  <rect x="480" y="120" width="180" height="60" rx="4" class="f-accw st-acc"/>
+                  <text class="mnsm" x="492" y="138">1) Queue (แพ็กเก็ตรอออก)</text>
+                  <text class="mnsm" x="492" y="154">2) Data link — หุ้มเป็น frame ใหม่</text>
+                  <text class="mnsm" x="492" y="170">3) Physical — บิต → สัญญาณ</text>
+                </g>
+                <rect x="480" y="192" width="180" height="30" rx="4" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="570" y="211" text-anchor="middle">output queue</text>
+
+                <path d="M222 150 L246 150" class="st-acc" marker-end="url(#a6d)"/>
+                <path d="M454 150 L476 150" class="st-acc" marker-end="url(#a6d)"/>
+                <path d="M350 92 L350 108" class="st-sig" stroke-dasharray="3 3"/>
+                <text class="sm" x="350" y="266" text-anchor="middle" fill="var(--ink-faint)">คิวทั้งสองฝั่งคือจุดที่แพ็กเก็ตอาจถูกทิ้งเมื่อเครือข่ายคับคั่ง — เป็นที่มาของ congestion</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 6.22 – 6.24</b>สังเกตว่า routing processor ทำงาน “ช้า” (สร้างตาราง) ส่วน input/output port ทำงาน “เร็ว” (ส่งต่อแพ็กเก็ต)</div>
+          </div>
+
+          <h3 id="fabric">Switching fabric สามแบบ</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>แบบ</th><th>หลักการ</th><th>ข้อดี / ข้อเสีย</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Crossbar switch</strong></td>
+                  <td>ตะแกรง n × n มีจุดตัด (crosspoint) ทุกจุด เปิดจุดที่ต้องการก็เชื่อมพอร์ตเข้ากับพอร์ตออก</td>
+                  <td>ง่ายและเร็วมาก แต่ต้องใช้จุดตัด <strong>n²</strong> จุด → แพงและใหญ่เกินไปเมื่อ n มาก</td>
+                </tr>
+                <tr>
+                  <td><strong>Banyan switch</strong></td>
+                  <td>สร้างจากสวิตช์เล็ก 2×2 หลายชั้น สำหรับ n = 2<sup>k</sup> พอร์ต ใช้ <strong>k ชั้น</strong>
+                      แต่ละชั้นตัดสินใจด้วย <strong>บิตหนึ่งบิตของเลขพอร์ตปลายทาง</strong> (0 = ขึ้นบน, 1 = ลงล่าง)</td>
+                  <td>ใช้ชิ้นส่วนน้อยกว่ามาก แต่เกิด <strong>การชนกัน (collision)</strong> ได้ ถ้าสองแพ็กเก็ตแย่งลิงก์ภายในเส้นเดียวกัน</td>
+                </tr>
+                <tr>
+                  <td><strong>Batcher-banyan</strong></td>
+                  <td>เอา <strong>Batcher sorter</strong> มาต่อหน้า banyan เพื่อเรียงแพ็กเก็ตตามเลขพอร์ตปลายทางก่อน
+                      แล้วค่อยป้อนเข้า banyan</td>
+                  <td>แก้ปัญหาการชนได้ (banyan ไม่ชนถ้าอินพุตถูกเรียงมาแล้ว) มักเสริม <strong>trap module</strong>
+                      เพื่อคัดแพ็กเก็ตที่ปลายทางซ้ำกันออกไปก่อน</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- ============ LAB 2 : banyan ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">การเดินทางในสวิตช์ Banyan — บิตต่อบิต</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="byOut">พอร์ตปลายทาง (0–7)</label>
+                  <select id="byOut">
+                    <option>0</option><option>1</option><option>2</option><option>3</option>
+                    <option>4</option><option>5</option><option selected>6</option><option>7</option>
+                  </select></div>
+              </div>
+              <div class="stage">
+                <svg id="bySvg" viewBox="0 0 660 300" width="660" role="img" aria-label="เส้นทางในสวิตช์ banyan"></svg>
+              </div>
+              <div class="out" id="byOutTxt" style="margin-top:12px"></div>
+              <div class="lab__hint">ภาพนี้แสดง “กฎการตัดสินใจ” ของ banyan แบบต้นไม้ — สวิตช์จริงเป็นตาข่ายของหน่วย 2×2 ที่ให้ผลเหมือนกัน</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>ส่งแบบไหนเมื่อปลายทางอยู่วงเดียวกัน</td><td>Direct delivery (next hop = ปลายทางเอง)</td></tr>
+                <tr><td>เทคนิคที่ลดตารางได้มากที่สุด</td><td>Network-specific + default</td></tr>
+                <tr><td>classful ตารางกี่คอลัมน์</td><td>3 คอลัมน์</td></tr>
+                <tr><td>classless ตารางกี่คอลัมน์</td><td>อย่างน้อย 4 (ต้องเก็บ mask ด้วย)</td></tr>
+                <tr><td>เรียงตารางอย่างไร</td><td>mask ยาวสุด → สั้นสุด → default อยู่ท้าย</td></tr>
+                <tr><td>เจอแถวที่ match แล้วทำอย่างไร</td><td>หยุดค้นทันที ใช้แถวนั้น</td></tr>
+                <tr><td>MPLS แทรกที่ไหน</td><td>ระหว่าง data-link header กับ IP header (32 บิต)</td></tr>
+                <tr><td>บิต S ใน MPLS คืออะไร</td><td>bottom-of-stack — บอกว่าเป็นเฮดเดอร์ล่างสุดของสแตก</td></tr>
+                <tr><td>crossbar ใช้จุดตัดกี่จุด</td><td>n² จุด</td></tr>
+                <tr><td>banyan n = 2^k ใช้กี่ชั้น</td><td>k ชั้น (ตัดสินใจชั้นละหนึ่งบิต)</td></tr>
+                <tr><td>Batcher มีไว้ทำไม</td><td>เรียงแพ็กเก็ตก่อนเข้า banyan เพื่อไม่ให้ชนกัน</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------------- Lab 01 : longest mask matching ---------------- */
+(function () {
+  var TABLE = [
+    { n: 26, net: '180.70.65.192', hop: '—', ifc: 'm2' },
+    { n: 25, net: '180.70.65.128', hop: '—', ifc: 'm0' },
+    { n: 24, net: '201.4.22.0',    hop: '—', ifc: 'm3' },
+    { n: 22, net: '201.4.16.0',    hop: '—', ifc: 'm1' },
+    { n: 0,  net: '0.0.0.0',       hop: '180.70.65.200', ifc: 'm2', def: true }
+  ];
+  var ipEl = document.getElementById('lpmIp');
+  var out = document.getElementById('lpmOut');
+
+  function run() {
+    var v = H.ipToInt(ipEl.value);
+    if (v === null) { out.innerHTML = '<div class="out" style="color:var(--err)">รูปแบบที่อยู่ไม่ถูกต้อง</div>'; return; }
+
+    var rows = '', hit = null;
+    TABLE.forEach(function (r, i) {
+      var mask = H.maskOf(r.n);
+      var res = (v & mask) >>> 0;
+      var want = H.ipToInt(r.net);
+      var match = !hit && (r.def || res === want);
+      if (match && !hit) hit = r;
+      var state = hit === r
+        ? '<span style="color:var(--ok)">✓ ' + (r.def ? 'ใช้แถว default' : 'ตรงกัน — หยุดค้น') + '</span>'
+        : (hit ? '<span style="color:var(--ink-faint)">ไม่ได้ตรวจ (พบคำตอบไปแล้ว)</span>'
+               : '<span style="color:var(--err)">✗ ไม่ตรง</span>');
+      rows += '<tr' + (hit === r ? ' style="background:var(--ok-wash)"' : '') + '>' +
+        '<td class="num">' + (i + 1) + '</td>' +
+        '<td class="num">/' + r.n + '<br><span style="color:var(--ink-faint)">' + H.intToIp(mask) + '</span></td>' +
+        '<td class="num">' + (hit && hit !== r ? '—' : H.intToIp(res)) + '</td>' +
+        '<td class="num">' + r.net + '</td>' +
+        '<td>' + state + '</td>' +
+        '<td class="num">' + r.ifc + '</td></tr>';
+    });
+
+    var hop = hit.def ? hit.hop : H.intToIp(v) + ' <span style="color:var(--ink-faint)">(direct)</span>';
+    out.innerHTML =
+      '<div class="tbl-wrap" style="margin-top:0"><table><thead><tr>' +
+      '<th class="num">แถว</th><th class="num">Mask</th><th class="num">dest AND mask</th>' +
+      '<th class="num">Network address</th><th>ผล</th><th class="num">Interface</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div class="out" style="margin-top:12px">' +
+      '<div class="row"><span class="k">ปลายทาง</span><span class="v">' + H.intToIp(v) + '</span></div>' +
+      '<div class="row"><span class="k">ฐานสอง</span><span class="v"><span class="bits">' + H.ipToBin(v) + '</span></span></div>' +
+      '<div class="row"><span class="k">แถวที่ชนะ</span><span class="v ok">' +
+        (hit.def ? 'Default (0.0.0.0/0)' : hit.net + '/' + hit.n) + '</span></div>' +
+      '<div class="row"><span class="k">ส่งออกอินเทอร์เฟซ</span><span class="v hi">' + hit.ifc + '</span></div>' +
+      '<div class="row"><span class="k">Next-hop ที่ส่งให้ ARP</span><span class="v">' + hop + '</span></div>' +
+      '</div>';
+  }
+  ipEl.addEventListener('input', run);
+  function preset(a) { return function () { ipEl.value = a; run(); }; }
+  document.getElementById('lpmA').addEventListener('click', preset('180.70.65.140'));
+  document.getElementById('lpmB').addEventListener('click', preset('201.4.22.35'));
+  document.getElementById('lpmC').addEventListener('click', preset('18.24.32.78'));
+  run();
+})();
+
+/* ---------------- Lab 02 : banyan routing ---------------- */
+(function () {
+  var svg = document.getElementById('bySvg');
+  var txt = document.getElementById('byOutTxt');
+  var sel = document.getElementById('byOut');
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function el(t, attrs, text) {
+    var e = document.createElementNS(NS, t);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function draw() {
+    var dest = parseInt(sel.value, 10);
+    var bits = ('00' + dest.toString(2)).slice(-3);
+    svg.innerHTML = '';
+
+    var X = [60, 220, 380, 560];
+    /* node y positions per stage: stage0 has 1 node, stage1 has 2, stage2 has 4, stage3 has 8 outputs */
+    function ys(count) {
+      var arr = [], step = 260 / count;
+      for (var i = 0; i < count; i++) arr.push(20 + step * (i + 0.5));
+      return arr;
+    }
+    var levels = [ys(1), ys(2), ys(4), ys(8)];
+
+    /* stage labels */
+    ['เข้า', 'Stage 1 · บิตที่ 2', 'Stage 2 · บิตที่ 1', 'Stage 3 · บิตที่ 0'].forEach(function (l, i) {
+      svg.appendChild(el('text', { x: X[i], y: 14, 'text-anchor': 'middle', class: 'mnsm' }, l));
+    });
+
+    /* the winning path node index at each level */
+    var pathIdx = [0];
+    for (var s = 0; s < 3; s++) pathIdx.push(pathIdx[s] * 2 + (+bits[s]));
+
+    /* draw edges */
+    for (var lv = 0; lv < 3; lv++) {
+      for (var i = 0; i < levels[lv].length; i++) {
+        for (var b = 0; b < 2; b++) {
+          var to = i * 2 + b;
+          var on = (pathIdx[lv] === i && +bits[lv] === b);
+          svg.appendChild(el('path', {
+            d: 'M' + (X[lv] + 16) + ' ' + levels[lv][i] + ' C' +
+               (X[lv] + 70) + ' ' + levels[lv][i] + ' ' +
+               (X[lv + 1] - 70) + ' ' + levels[lv + 1][to] + ' ' +
+               (X[lv + 1] - 16) + ' ' + levels[lv + 1][to],
+            fill: 'none',
+            stroke: on ? 'var(--signal)' : 'var(--rule)',
+            'stroke-width': on ? 2.5 : 1
+          }));
+          if (lv === 0 || (pathIdx[lv] === i)) {
+            svg.appendChild(el('text', {
+              x: X[lv] + 42, y: levels[lv][i] + (b ? 16 : -6) + (levels[lv + 1][to] - levels[lv][i]) * 0.12,
+              class: 'mnsm', fill: on ? 'var(--signal)' : 'var(--ink-faint)'
+            }, b === 0 ? '0 ↑' : '1 ↓'));
+          }
+        }
+      }
+    }
+
+    /* draw nodes */
+    for (var lv2 = 0; lv2 < 3; lv2++) {
+      for (var j = 0; j < levels[lv2].length; j++) {
+        var on2 = pathIdx[lv2] === j;
+        svg.appendChild(el('rect', {
+          x: X[lv2] - 16, y: levels[lv2][j] - 12, width: 32, height: 24, rx: 3,
+          fill: on2 ? 'var(--signal-wash)' : 'var(--surface)',
+          stroke: on2 ? 'var(--signal)' : 'var(--rule-strong)'
+        }));
+        svg.appendChild(el('text', {
+          x: X[lv2], y: levels[lv2][j] + 4, 'text-anchor': 'middle', class: 'mnsm',
+          fill: on2 ? 'var(--signal)' : 'var(--ink-faint)'
+        }, '2×2'));
+      }
+    }
+    /* outputs */
+    for (var o = 0; o < 8; o++) {
+      var win = o === dest;
+      svg.appendChild(el('rect', {
+        x: X[3] - 16, y: levels[3][o] - 11, width: 60, height: 22, rx: 3,
+        fill: win ? 'var(--ok-wash)' : 'var(--surface-2)',
+        stroke: win ? 'var(--ok)' : 'var(--rule)'
+      }));
+      svg.appendChild(el('text', {
+        x: X[3] + 14, y: levels[3][o] + 4, 'text-anchor': 'middle', class: 'mnsm',
+        fill: win ? 'var(--ok)' : 'var(--ink-faint)'
+      }, 'out ' + o));
+    }
+
+    txt.innerHTML =
+      '<div class="row"><span class="k">พอร์ตปลายทาง</span><span class="v hi">' + dest + '</span></div>' +
+      '<div class="row"><span class="k">เขียนเป็นเลขฐานสอง 3 บิต</span><span class="v"><span class="bits">' +
+        bits.split('').map(function (b) { return '<span class="p">' + b + '</span>'; }).join(' ') + '</span></span></div>' +
+      '<div class="row"><span class="k">Stage 1 (บิตซ้ายสุด = ' + bits[0] + ')</span><span class="v">' +
+        (bits[0] === '0' ? 'ออกทางบน' : 'ออกทางล่าง') + '</span></div>' +
+      '<div class="row"><span class="k">Stage 2 (บิตกลาง = ' + bits[1] + ')</span><span class="v">' +
+        (bits[1] === '0' ? 'ออกทางบน' : 'ออกทางล่าง') + '</span></div>' +
+      '<div class="row"><span class="k">Stage 3 (บิตขวาสุด = ' + bits[2] + ')</span><span class="v">' +
+        (bits[2] === '0' ? 'ออกทางบน' : 'ออกทางล่าง') + '</span></div>' +
+      '<div class="row"><span class="k">ผลลัพธ์</span><span class="v ok">ถึงพอร์ตขาออกหมายเลข ' + dest + ' ✓</span></div>';
+  }
+  sel.addEventListener('change', draw);
+  draw();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'เมื่อ IP datagram ถูกส่งจากโฮสต์ไปยังปลายทางที่อยู่คนละเครือข่าย ช่วงสุดท้ายของการเดินทางเป็นการส่งแบบใด',
+    a: ['Indirect delivery เสมอ', 'Direct delivery เสมอ', 'ขึ้นกับว่าใช้ TCP หรือ UDP', 'ไม่มีการส่งช่วงสุดท้าย'],
+    c: 1,
+    why: 'ทุกเส้นทางจบด้วย direct delivery เสมอ เพราะฮอปสุดท้ายคือเราเตอร์ที่ต่ออยู่กับเครือข่ายเดียวกับปลายทาง จึงส่งให้ปลายทางได้โดยตรง'
+  },
+  {
+    q: 'ตารางเราต์แบบ classless ต้องมีอย่างน้อยกี่คอลัมน์ และเพราะเหตุใด',
+    a: ['3 คอลัมน์ เพราะ mask ดูจากคลาสได้', '4 คอลัมน์ เพราะต้องเก็บ mask ไว้ในตารางด้วย', '2 คอลัมน์ ก็เพียงพอ', '5 คอลัมน์ เพราะต้องเก็บ TTL'],
+    c: 1,
+    why: 'ใน classful ที่อยู่บอกคลาสได้ จึงบอก mask ได้ ตารางจึงมี 3 คอลัมน์ แต่ classless ไม่มีคลาส mask จึงต้องถูกเก็บไว้เป็นคอลัมน์เพิ่ม รวมเป็นอย่างน้อย 4'
+  },
+  {
+    q: 'ตารางเราต์เรียงจาก /26, /25, /24, /22, default เมื่อแพ็กเก็ตปลายทาง 180.70.65.140 เข้ามา แถวใดจะชนะ',
+    a: ['แถว /26 (180.70.65.192)', 'แถว /25 (180.70.65.128)', 'แถว /24 (201.4.22.0)', 'แถว default'],
+    c: 1,
+    why: '/26: 140 AND 192 = 128 → ได้ 180.70.65.128 ซึ่งไม่ตรงกับ 180.70.65.192 ✗ ต่อมา /25: 140 AND 128 = 128 → ได้ 180.70.65.128 ตรงกับ network address ของแถวนั้นพอดี ✓ จึงหยุดค้นที่แถวนี้และส่งออก m0'
+  },
+  {
+    q: 'เหตุใดตารางเราต์แบบ classless ต้องเรียงจาก mask ยาวไปสั้น',
+    a: ['เพื่อให้ค้นหาเร็วขึ้นเท่านั้น', 'เพราะ mask ยาวกว่าหมายถึงเจาะจงกว่า จึงต้องได้สิทธิ์ก่อน', 'เพราะ mask สั้นใช้หน่วยความจำมากกว่า', 'เป็นข้อกำหนดของ hardware'],
+    c: 1,
+    why: 'หลักการ longest mask matching คือแถวที่เจาะจงที่สุดควรชนะ เช่นถ้ามีทั้ง 120.14.64.0/18 (ทั้ง ISP) และ 120.14.66.0/24 (ลูกค้าที่ย้ายไป ISP อื่น) แถว /24 ต้องชนะเพื่อให้ลูกค้ารายนั้นไปทางที่ถูก'
+  },
+  {
+    q: 'ช่อง next-hop address ในตารางเราต์ที่เว้นว่างไว้ (—) หมายความว่าอย่างไร',
+    a: ['เส้นทางนั้นใช้ไม่ได้', 'เครือข่ายนั้นต่ออยู่กับเราเตอร์โดยตรง next hop คือ destination address ของแพ็กเก็ตเอง', 'ต้องใช้ default router', 'ยังไม่ได้กำหนดค่า'],
+    c: 1,
+    why: 'เมื่อเครือข่ายต่อโดยตรง (direct delivery) ไม่ต้องผ่านเราเตอร์ตัวอื่น ที่อยู่ที่จะส่งให้ ARP ไปหา MAC จึงเป็น destination address ของแพ็กเก็ตนั้นเอง'
+  },
+  {
+    q: 'Address aggregation ให้ประโยชน์อะไร',
+    a: ['ทำให้แพ็กเก็ตเดินทางเร็วขึ้นบนสาย', 'ยุบหลายแถวในตารางเราต์ให้เหลือแถวเดียวด้วย mask ที่สั้นลง ทำให้ตารางเล็กลง', 'เพิ่มจำนวนที่อยู่ที่ใช้ได้', 'ทำให้ไม่ต้องใช้ ARP'],
+    c: 1,
+    why: 'เมื่อบล็อกหลายก้อนที่ต่อเนื่องกันไปทางเดียวกัน สามารถประกาศเป็นบล็อกใหญ่ก้อนเดียว เราเตอร์ระดับบนจึงเก็บแถวเดียวแทนที่จะเก็บหลายแถว — นี่คือสิ่งที่ทำให้ตารางเราต์บนอินเทอร์เน็ตไม่ระเบิด'
+  },
+  {
+    q: 'เฮดเดอร์ MPLS ถูกแทรกไว้ที่ตำแหน่งใด',
+    a: ['ก่อนเฮดเดอร์ของ data link', 'ระหว่างเฮดเดอร์ของ data link กับเฮดเดอร์ของ IP', 'ระหว่างเฮดเดอร์ IP กับ TCP', 'ต่อท้าย payload'],
+    c: 1,
+    why: 'MPLS เป็นโพรโทคอลที่มักเรียกว่า “ชั้น 2.5” เพราะแทรกอยู่ระหว่าง data-link header กับ IP header ขนาด 32 บิต แบ่งเป็น Label 20 บิต, Exp 3 บิต, S 1 บิต, TTL 8 บิต'
+  },
+  {
+    q: 'ข้อได้เปรียบหลักของการ forwarding ด้วย label เทียบกับการใช้ destination address คืออะไร',
+    a: ['ไม่ต้องใช้ตารางเลย', 'label ใช้เป็นดัชนีของตารางได้โดยตรง จึงเข้าถึงข้อมูลได้ทันที ไม่ต้องไล่เทียบทีละแถว', 'label มีขนาดใหญ่กว่าจึงเก็บข้อมูลได้มากกว่า', 'ไม่ต้องใช้เราเตอร์'],
+    c: 1,
+    why: 'longest mask matching ต้องลอง AND ทีละแถวจนเจอ แต่ label เป็นตัวเลขที่ใช้เป็น index ของอาร์เรย์ได้เลย จึงได้คำตอบในเวลาคงที่'
+  },
+  {
+    q: 'สวิตช์ Banyan ขนาด 8 พอร์ต ใช้กี่ชั้น (stage) และตัดสินใจอย่างไรในแต่ละชั้น',
+    a: ['8 ชั้น ตัดสินใจจากที่อยู่ IP', '3 ชั้น ตัดสินใจจากบิตหนึ่งบิตของเลขพอร์ตปลายทางในแต่ละชั้น', '2 ชั้น ตัดสินใจจากลำดับการมาถึง', '4 ชั้น ตัดสินใจแบบสุ่ม'],
+    c: 1,
+    why: 'สำหรับ n = 2^k พอร์ต ใช้ k ชั้น กรณี 8 พอร์ตคือ k = 3 แต่ละชั้นดูบิตหนึ่งบิต (0 = ออกทางบน, 1 = ออกทางล่าง) เช่นปลายทาง 6 = 110 → ล่าง, ล่าง, บน'
+  },
+  {
+    q: 'Batcher switch ถูกนำมาต่อหน้า banyan switch เพื่ออะไร',
+    a: ['เพื่อเพิ่มจำนวนพอร์ต', 'เพื่อเรียงแพ็กเก็ตตามเลขพอร์ตปลายทางก่อน ทำให้ banyan ไม่เกิดการชนกัน', 'เพื่อคำนวณ checksum', 'เพื่อบีบอัดข้อมูล'],
+    c: 1,
+    why: 'ปัญหาของ banyan คือแพ็กเก็ตสองก้อนอาจแย่งลิงก์ภายในเส้นเดียวกัน แต่มีคุณสมบัติว่าถ้าอินพุตถูกเรียงลำดับมาแล้วจะไม่มีการชน Batcher จึงทำหน้าที่เรียงให้ก่อน (และมักมี trap module คัดปลายทางซ้ำออก)'
+  },
+  {
+    q: 'จุดใดในเราเตอร์ที่แพ็กเก็ตอาจถูกทิ้งเมื่อเครือข่ายคับคั่ง',
+    a: ['ที่ routing processor', 'ที่คิว (queue) ของ input port และ output port', 'ที่สายสัญญาณ', 'ที่ตารางเราต์'],
+    c: 1,
+    why: 'คิวมีขนาดจำกัด เมื่อแพ็กเก็ตเข้ามาเร็วกว่าที่จะประมวลผลหรือส่งออกได้ คิวจะเต็มและแพ็กเก็ตถูกทิ้ง นี่คือกลไกที่ทำให้เกิด congestion และเป็นเหตุผลที่ TCP ต้องมี congestion control'
+  }
+]);
+</script>
+</body>
+</html>

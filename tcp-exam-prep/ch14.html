@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 14 · UDP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 14 · Transport Layer</div>
+          <h1>UDP</h1>
+          <div class="chead__en">User Datagram Protocol</div>
+          <p class="chead__lede">UDP แทบไม่ทำอะไรเลย — ไม่มีการเชื่อมต่อ ไม่รับประกันการส่ง ไม่เรียงลำดับ ไม่ควบคุมจังหวะ
+             แต่ <em>ความไม่ทำอะไรนี่เอง</em> ที่ทำให้มันเป็นตัวเลือกที่ถูกต้องสำหรับงานบางประเภท</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>บอกทั้ง 4 ฟิลด์ของเฮดเดอร์ UDP และคำนวณขนาดข้อมูลได้</li>
+              <li>อธิบายบริการที่ UDP ให้และไม่ให้</li>
+              <li>คำนวณ checksum ของ UDP พร้อม pseudoheader ได้</li>
+              <li>ตัดสินใจได้ว่าแอปพลิเคชันแบบใดควรใช้ UDP และแบบใดไม่ควร</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s142"><span class="tag">14-2</span> รูปแบบ User Datagram</h2>
+          <div class="sec__rule"></div>
+
+          <p>แพ็กเก็ตของ UDP เรียกว่า <strong>user datagram</strong> มีเฮดเดอร์ <strong>ขนาดคงที่ 8 ไบต์</strong>
+             (ต่างจาก IP และ TCP ที่ยาวไม่คงที่)</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 190" width="700" role="img" aria-label="รูปแบบเฮดเดอร์ UDP">
+                <text class="mnsm" x="30" y="18">0</text><text class="mnsm" x="330" y="18">16</text><text class="mnsm" x="650" y="18">31</text>
+                <line x1="30" y1="24" x2="670" y2="24" class="st-rule"/>
+                <rect x="30" y="30" width="320" height="40" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="50" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Source port number</text>
+                <text class="mnsm" x="190" y="64" text-anchor="middle">16 บิต</text>
+                <rect x="350" y="30" width="320" height="40" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="50" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Destination port number</text>
+                <text class="mnsm" x="510" y="64" text-anchor="middle">16 บิต</text>
+                <rect x="30" y="70" width="320" height="40" class="f-sigw st-sig"/>
+                <text class="mnsm" x="190" y="90" text-anchor="middle" fill="var(--signal)" font-weight="600">Total length</text>
+                <text class="mnsm" x="190" y="104" text-anchor="middle">16 บิต — header + data</text>
+                <rect x="350" y="70" width="320" height="40" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="510" y="90" text-anchor="middle" font-weight="600">Checksum</text>
+                <text class="mnsm" x="510" y="104" text-anchor="middle">16 บิต — ไม่บังคับ</text>
+                <rect x="30" y="112" width="640" height="42" rx="3" class="f-surf2 st-rule" stroke-dasharray="4 3"/>
+                <text class="mnsm" x="350" y="138" text-anchor="middle" fill="var(--ink-faint)">Data (payload)</text>
+                <line x1="14" y1="30" x2="14" y2="110" class="st-acc" stroke-width="2"/>
+                <text class="mnsm" x="6" y="70" text-anchor="middle" transform="rotate(-90 6 70)" fill="var(--accent)">8 ไบต์</text>
+                <text class="sm" x="30" y="178">ความยาวข้อมูล = total length − 8   ·   ค่าต่ำสุดของ total length คือ 8 (ไม่มีข้อมูลเลย)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 14.2</b>เฮดเดอร์แค่ 8 ไบต์ — เทียบกับ TCP ที่ 20–60 ไบต์ นี่คือความ “เบา” ของ UDP</div>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">ฟิลด์ length ซ้ำซ้อนหรือไม่</span>
+            <p>ในทางเทคนิค <strong>ซ้ำซ้อน</strong> เพราะคำนวณได้จากเฮดเดอร์ IP อยู่แล้ว:
+               <span class="term">UDP length = IP total length − IP header length</span><br>
+               แต่ผู้ออกแบบยังเก็บไว้ เพื่อให้ <strong>ซอฟต์แวร์ UDP ทำงานได้โดยไม่ต้องพึ่งข้อมูลจากชั้น IP</strong>
+               (การแยกชั้นให้เป็นอิสระต่อกัน)</p>
+          </div>
+
+          <!-- ============ LAB 1 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">ถอดรหัสเฮดเดอร์ UDP จาก hex dump</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field" style="flex:1;min-width:260px"><label for="udpHex">ค่า hex (อย่างน้อย 8 ไบต์)</label>
+                  <input type="text" id="udpHex" value="CB84 000D 001C 001C" style="width:100%"></div>
+                <button class="btn" id="udpEx" type="button">Example 14.1</button>
+              </div>
+              <div class="out" id="udpOut"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 14.1</span> อ่าน hex dump ทีละคำถาม</div>
+            <div class="calc__body">
+              <p>ค่าที่ให้: <span class="mono">CB84 000D 001C 001C</span></p>
+              <ol class="steps">
+                <li><strong>Source port</strong> = 4 หลัก hex แรก
+                  <div class="eq">(CB84)₁₆ = (12×16³) + (11×16²) + (8×16) + 4
+          = 49,152 + 2,816 + 128 + 4 = <span class="ok">52,100</span></div>
+                </li>
+                <li><strong>Destination port</strong> = 4 หลักถัดไป
+                  <div class="eq">(000D)₁₆ = <span class="ok">13</span></div>
+                </li>
+                <li><strong>Total length</strong> = 4 หลักที่สาม
+                  <div class="eq">(001C)₁₆ = (1×16) + 12 = <span class="ok">28 ไบต์</span></div>
+                </li>
+                <li><strong>ความยาวข้อมูล</strong> = total length − ขนาดเฮดเดอร์
+                  <div class="eq">28 − 8 = <span class="ok">20 ไบต์</span></div>
+                </li>
+                <li><strong>ทิศทาง</strong> — destination port = 13 ซึ่งเป็น well-known port (&lt; 1,024)
+                  <div class="eq">→ แพ็กเก็ตนี้ส่งจาก <span class="ok">client ไปยัง server</span>
+   (source port 52,100 อยู่ในช่วง ephemeral ยืนยันว่าเป็นฝั่ง client)</div>
+                </li>
+                <li><strong>โปรเซสของ client</strong> — พอร์ต 13 คือบริการ <span class="ok">Daytime</span></li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s143"><span class="tag">14-3</span> UDP ให้บริการอะไรบ้าง (และไม่ให้อะไรบ้าง)</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>บริการ</th><th class="num">UDP</th><th>รายละเอียด</th></tr></thead>
+              <tbody>
+                <tr><td>Process-to-process</td><td class="num" style="color:var(--ok)">✓ มี</td>
+                    <td>ใช้ port number ทำ multiplexing / demultiplexing</td></tr>
+                <tr><td>Connectionless</td><td class="num" style="color:var(--ok)">✓ เป็น</td>
+                    <td>ไม่มีการสร้าง/รื้อการเชื่อมต่อ · แต่ละ user datagram <strong>เป็นอิสระต่อกันโดยสมบูรณ์</strong>
+                        แม้จะมาจากโปรเซสเดียวกันก็ตาม · ไม่มีการนับลำดับ</td></tr>
+                <tr><td>Flow control</td><td class="num" style="color:var(--err)">✗ ไม่มี</td>
+                    <td>ผู้รับอาจล้นได้ · <strong>ไม่มีหน้าต่างเลื่อน</strong> ผู้ส่งส่งเร็วแค่ไหนก็ได้</td></tr>
+                <tr><td>Error control</td><td class="num" style="color:var(--warn)">~ มีเพียง checksum</td>
+                    <td>ตรวจได้ว่าเสียหาย แต่ <strong>ทำได้แค่ทิ้งทิ้งเงียบ ๆ</strong> ไม่มีการส่งซ้ำ ไม่มี ACK</td></tr>
+                <tr><td>Congestion control</td><td class="num" style="color:var(--err)">✗ ไม่มี</td>
+                    <td>ไม่ทำให้เครือข่ายคับคั่ง <em>โดยตัวมันเอง</em> เพราะแพ็กเก็ตเล็กและไม่ส่งซ้ำ
+                        แต่ก็ไม่ช่วยลดความคับคั่งด้วย</td></tr>
+                <tr><td>Queuing</td><td class="num" style="color:var(--ok)">✓ มี</td>
+                    <td>แต่ละพอร์ตมีคิวขาเข้าและขาออก · คิวถูกสร้างเมื่อโปรเซสเริ่ม และถูกทำลายเมื่อโปรเซสจบ<br>
+                        <strong>ถ้าคิวขาเข้าล้น → ทิ้ง user datagram แล้วขอให้ ICMP ส่ง port-unreachable กลับไป</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>UDP คือตัวอย่างของ <strong>connectionless simple protocol</strong> ที่เรียนในบทที่ 13
+               ต่างเพียงมี <strong>checksum แบบไม่บังคับ</strong> เพิ่มเข้ามาสำหรับตรวจจับความเสียหาย</p>
+          </div>
+
+          <h3 id="pseudo">Checksum และ Pseudoheader</h3>
+          <p>UDP checksum ครอบสามส่วน: <strong>pseudoheader + เฮดเดอร์ UDP + ข้อมูล</strong></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 240" width="700" role="img" aria-label="pseudoheader ที่ใช้คำนวณ checksum ของ UDP">
+                <text class="lbl" x="30" y="20" font-weight="600" fill="var(--violet)">Pseudoheader (ใช้คำนวณอย่างเดียว ไม่ได้ถูกส่งจริง)</text>
+                <rect x="30" y="28" width="640" height="30" class="f-surf2 st-rule" stroke="var(--violet)"/>
+                <text class="mnsm" x="350" y="48" text-anchor="middle" fill="var(--violet)">Source IP address (32 บิต)</text>
+                <rect x="30" y="58" width="640" height="30" class="f-surf2 st-rule" stroke="var(--violet)"/>
+                <text class="mnsm" x="350" y="78" text-anchor="middle" fill="var(--violet)">Destination IP address (32 บิต)</text>
+                <rect x="30" y="88" width="160" height="30" class="f-surf2 st-rule" stroke="var(--violet)"/>
+                <text class="mnsm" x="110" y="108" text-anchor="middle" fill="var(--violet)">All 0s (8 บิต)</text>
+                <rect x="190" y="88" width="160" height="30" class="f-surf2 st-rule" stroke="var(--violet)"/>
+                <text class="mnsm" x="270" y="108" text-anchor="middle" fill="var(--violet)">Protocol = 17 (8 บิต)</text>
+                <rect x="350" y="88" width="320" height="30" class="f-surf2 st-rule" stroke="var(--violet)"/>
+                <text class="mnsm" x="510" y="108" text-anchor="middle" fill="var(--violet)">UDP total length (16 บิต)</text>
+
+                <text class="lbl" x="30" y="142" font-weight="600" fill="var(--accent-deep)">เฮดเดอร์ UDP จริง</text>
+                <rect x="30" y="150" width="320" height="26" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="167" text-anchor="middle">Source port</text>
+                <rect x="350" y="150" width="320" height="26" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="167" text-anchor="middle">Destination port</text>
+                <rect x="30" y="176" width="320" height="26" class="f-accw st-acc"/>
+                <text class="mnsm" x="190" y="193" text-anchor="middle">Length</text>
+                <rect x="350" y="176" width="320" height="26" class="f-accw st-acc"/>
+                <text class="mnsm" x="510" y="193" text-anchor="middle">Checksum (ตั้งเป็น 0 ตอนคำนวณ)</text>
+                <rect x="30" y="202" width="640" height="24" rx="2" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="218" text-anchor="middle" fill="var(--signal)">Data  +  Padding (เติม 0 ให้ครบเลขคู่ของไบต์ ถ้าจำเป็น)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 14.3</b>Pseudoheader และ padding ถูกใช้แค่ตอนคำนวณ แล้วถูก <b>ทิ้ง</b> ไม่ได้ส่งไปกับแพ็กเก็ต</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">ทำไมต้องมี pseudoheader</span></div>
+            <div class="calc__body">
+              <p>เพราะ UDP ต้องการมั่นใจว่า <strong>แพ็กเก็ตมาถึงเครื่องที่ถูกต้องจริง ๆ</strong></p>
+              <ol class="steps">
+                <li>ถ้าเฮดเดอร์ IP เกิดเสียหายจนที่อยู่ปลายทางเปลี่ยนไป แพ็กเก็ตอาจถูกส่งผิดเครื่อง</li>
+                <li>ตัว IP เองมี checksum ที่ครอบเฉพาะเฮดเดอร์ก็จริง แต่ UDP อยากตรวจซ้ำอีกชั้น</li>
+                <li>การเอาที่อยู่ IP มารวมในการคำนวณ ทำให้ <strong>เครื่องที่รับผิดจะคำนวณ checksum แล้วไม่ผ่าน</strong>
+                    จึงทิ้งแพ็กเก็ตไปแทนที่จะส่งขึ้นไปให้โปรเซสที่ไม่เกี่ยวข้อง</li>
+                <li>ฟิลด์ <strong>protocol = 17</strong> ในโครง pseudoheader ป้องกันไม่ให้แพ็กเก็ตของโพรโทคอลอื่น
+                    (เช่น TCP ที่ใช้ค่า 6) ถูกส่งผิดมาที่ UDP</li>
+              </ol>
+            </div>
+          </div>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">คำนวณ UDP Checksum พร้อม Pseudoheader</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="ckSrc">Source IP</label><input type="text" id="ckSrc" value="153.18.8.105" style="width:150px"></div>
+                <div class="field"><label for="ckDst">Destination IP</label><input type="text" id="ckDst" value="171.2.14.10" style="width:150px"></div>
+                <div class="field"><label for="ckSp">Source port</label><input type="number" id="ckSp" value="1087" min="0" max="65535" style="width:110px"></div>
+                <div class="field"><label for="ckDp">Dest port</label><input type="number" id="ckDp" value="13" min="0" max="65535" style="width:110px"></div>
+                <div class="field" style="flex:1;min-width:200px"><label for="ckData">ข้อมูล (ข้อความ)</label><input type="text" id="ckData" value="TESTING" style="width:100%"></div>
+              </div>
+              <div class="out" id="ckOut"></div>
+              <div class="lab__hint">ค่าตั้งต้นคือตัวอย่างในหนังสือ — ข้อมูล 7 ไบต์ซึ่งเป็นเลขคี่ จึงต้องเติม padding 1 ไบต์ก่อนคำนวณ</div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 14.3</span> กรณีพิเศษของค่า checksum</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><strong>ผู้ส่งเลือกที่จะไม่คำนวณ checksum</strong>
+                  <div class="eq">ส่งค่า <span class="ok">0 ทั้งหมด (0x0000)</span> เพื่อบอกผู้รับว่า “ไม่ได้คำนวณ ไม่ต้องตรวจ”</div>
+                </li>
+                <li><strong>คำนวณแล้วผลรวมเป็น 1 ทั้งหมด</strong>
+                  <div class="eq">ผลรวม = 1111111111111111
+complement = 0000000000000000  ← ถ้าส่งค่านี้ จะไปชนกับกรณีข้อ 1
+
+จึงต้อง <span class="hi">complement ซ้ำอีกครั้ง</span> แล้วส่งค่า <span class="ok">1 ทั้งหมด (0xFFFF)</span></div>
+                  <p style="margin:6px 0 0">การ complement ซ้ำนี้มีไว้เพื่อ <strong>ไม่ให้สับสนกับกรณี “ไม่ได้คำนวณ”</strong> โดยเฉพาะ</p>
+                </li>
+                <li><strong>คำนวณแล้วผลรวมเป็น 0 ทั้งหมด</strong>
+                  <div class="eq"><span class="dim">กรณีนี้เกิดขึ้นไม่ได้เลย</span>
+
+เหตุผล: ผลรวมจะเป็นศูนย์ก็ต่อเมื่อทุกท่อนที่นำมาบวกเป็นศูนย์หมด
+       แต่ใน pseudoheader มีฟิลด์ที่ไม่มีทางเป็นศูนย์อยู่แล้ว
+       (protocol = 17 และ UDP length ≥ 8)</div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s144"><span class="tag">14-4</span> เมื่อไรควรใช้ UDP</h2>
+          <div class="sec__rule"></div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ตัวอย่าง</th><th>เหมาะกับ UDP?</th><th>เหตุผล</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Ex 14.4 · DNS</strong></td><td style="color:var(--ok)">✓ เหมาะ</td>
+                    <td>client ส่งคำขอสั้น ๆ และรับคำตอบสั้น ๆ · <strong>ทั้งคำขอและคำตอบใส่ลงใน user datagram เดียวได้</strong>
+                        · แลกเปลี่ยนข้อความทางละหนึ่งครั้ง จึงไม่ต้องกังวลเรื่องลำดับเลย</td></tr>
+                <tr><td><strong>Ex 14.5 · SMTP (อีเมล)</strong></td><td style="color:var(--err)">✗ ไม่เหมาะ</td>
+                    <td>อีเมลอาจยาวมากและมีไฟล์แนบ · ถ้าข้อความไม่พอในหนึ่ง user datagram
+                        แอปพลิเคชันต้องแบ่งเอง แล้วชิ้นส่วนอาจ <strong>มาถึงไม่เรียงลำดับ</strong>
+                        และแอปพลิเคชันอาจเรียงกลับไม่ได้</td></tr>
+                <tr><td><strong>Ex 14.6 · ดาวน์โหลดไฟล์ใหญ่</strong></td><td style="color:var(--err)">✗ ไม่เหมาะ</td>
+                    <td>ต้องการความถูกต้อง 100% — ไม่ยอมให้ไฟล์ขาดหรือเสียแม้แต่ไบต์เดียว
+                        · ความหน่วงระหว่างชิ้นส่วนไม่สำคัญ เพราะรอจนครบแล้วค่อยเปิด</td></tr>
+                <tr><td><strong>Ex 14.7 · สตรีมวิดีโอเรียลไทม์</strong></td><td style="color:var(--ok)">✓ เหมาะ</td>
+                    <td>ถ้ารอส่งซ้ำเฟรมที่หาย <strong>จังหวะการเล่นทั้งหมดจะเสีย</strong> ผู้ชมเห็นจอดำแล้วต้องรอ
+                        · แต่ถ้าใช้ UDP ผู้รับข้ามเฟรมที่หายไปได้ทันที จอวูบแค่เสี้ยววินาทีซึ่งคนส่วนใหญ่ไม่ทันสังเกต<br>
+                        <strong>ข้อควรระวัง:</strong> วิดีโอดูสลับลำดับไม่ได้ แอปพลิเคชันจึงต้องเรียงลำดับเองหรือทิ้งเฟรมที่มาผิดที่</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--exam">
+            <span class="note__k">หลักตัดสินใจสองข้อ</span>
+            <p><strong>ใช้ UDP เมื่อ</strong> ข้อความสั้นพอใส่ใน user datagram เดียว
+               <strong>หรือ</strong> ความทันเวลาสำคัญกว่าความครบถ้วน (real-time)<br>
+               <strong>ใช้ TCP เมื่อ</strong> ข้อความยาวหลายชิ้นและต้องเรียงลำดับ
+               <strong>หรือ</strong> ต้องการความถูกต้องครบถ้วนทุกไบต์</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s145"><span class="tag">14-5</span> แพ็กเกจซอฟต์แวร์ UDP</h2>
+          <div class="sec__rule"></div>
+
+          <p>ประกอบด้วย <strong>5 ส่วน</strong>: control-block table, input queues, control-block module, input module, output module</p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ส่วนประกอบ</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Control-block table</strong></td>
+                    <td>เก็บว่าพอร์ตไหนกำลังถูกโปรเซสไหนใช้อยู่ · แต่ละแถวมี state (FREE/IN-USE),
+                        process ID, port number, queue number</td></tr>
+                <tr><td><strong>Input queues</strong></td>
+                    <td>มีคิวหนึ่งชุดต่อหนึ่งโปรเซส · UDP ในหนังสือใช้เฉพาะคิวขาเข้า</td></tr>
+                <tr><td><strong>Control-block module</strong></td>
+                    <td>ถูกเรียกเมื่อโปรเซสเริ่มทำงาน — สร้างรายการในตารางโดยใช้ช่อง FREE ช่องแรก
+                        <strong>ยังไม่สร้างคิว</strong> จนกว่าจะมี datagram เข้ามาจริง</td></tr>
+                <tr><td><strong>Input module</strong></td>
+                    <td>เมื่อมี user datagram เข้ามา → ค้นตารางด้วย destination port<br>
+                        • <strong>เจอและมีคิวแล้ว</strong> → ใส่ข้อมูลลงคิว<br>
+                        • <strong>เจอแต่ยังไม่มีคิว</strong> → สร้างคิวใหม่ แล้วใส่ข้อมูลลงไป<br>
+                        • <strong>ไม่เจอ</strong> → <strong>ทิ้ง datagram แล้วขอให้ ICMP ส่ง port-unreachable กลับไปหาต้นทาง</strong></td></tr>
+                <tr><td><strong>Output module</strong></td>
+                    <td>สร้าง user datagram จากข้อมูลของโปรเซส ใส่ port number คำนวณ checksum
+                        แล้วส่งต่อลงชั้น IP</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 14.8 – 14.11</span> ลำดับเหตุการณ์ในตาราง control block</div>
+            <div class="calc__body">
+              <div class="tbl-wrap" style="margin-top:0">
+                <table>
+                  <thead><tr><th>เหตุการณ์</th><th>ผลลัพธ์</th></tr></thead>
+                  <tbody>
+                    <tr><td>user datagram มาถึงพอร์ต <strong>52,012</strong></td>
+                        <td>ค้นเจอในตาราง และมีคิวหมายเลข 38 อยู่แล้ว (เคยใช้มาก่อน) →
+                            ใส่ข้อมูลลงคิว 38 · <strong>ตารางไม่เปลี่ยน</strong></td></tr>
+                    <tr><td>โปรเซส ID 4,978 เริ่มทำงาน ขอพอร์ตได้ <strong>52,014</strong></td>
+                        <td>control-block module ใช้ช่อง FREE ช่องแรก ใส่ process ID และ port number ลงไป ·
+                            <strong>ยังไม่จัดสรรคิว</strong> เพราะยังไม่มี datagram เข้ามาสำหรับพอร์ตนี้</td></tr>
+                    <tr><td>user datagram มาถึงพอร์ต <strong>52,011</strong></td>
+                        <td>ค้นเจอในตาราง แต่ <strong>ยังไม่มีคิว</strong> (เป็น datagram แรกของพอร์ตนี้) →
+                            สร้างคิวใหม่ให้หมายเลข 43 แล้วใส่ข้อมูลลงไป</td></tr>
+                    <tr><td>user datagram มาถึงพอร์ต <strong>52,222</strong></td>
+                        <td><strong>ไม่เจอในตารางเลย</strong> → ทิ้ง datagram และร้องขอให้ ICMP
+                            ส่งข้อความ <strong>port unreachable</strong> กลับไปยังต้นทาง</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="ans"><b>จุดสำคัญ:</b> รายการในตารางถูกสร้างตอน <strong>โปรเซสเริ่ม</strong>
+                แต่คิวถูกสร้างตอน <strong>datagram แรกมาถึง</strong> — สองเหตุการณ์นี้แยกกัน</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>ขนาดเฮดเดอร์ UDP</td><td><strong>8 ไบต์คงที่</strong></td></tr>
+                <tr><td>สี่ฟิลด์ของเฮดเดอร์</td><td>source port · destination port · total length · checksum</td></tr>
+                <tr><td>ความยาวข้อมูล</td><td>total length − 8</td></tr>
+                <tr><td>Protocol number ของ UDP ในเฮดเดอร์ IP</td><td>17</td></tr>
+                <tr><td>Checksum ครอบอะไร</td><td>pseudoheader + เฮดเดอร์ UDP + ข้อมูล (+ padding)</td></tr>
+                <tr><td>Pseudoheader มีอะไร</td><td>SA (32) · DA (32) · 0s (8) · protocol 17 (8) · UDP length (16)</td></tr>
+                <tr><td>Pseudoheader ถูกส่งไปด้วยไหม</td><td><strong>ไม่ — ใช้คำนวณอย่างเดียวแล้วทิ้ง</strong></td></tr>
+                <tr><td>ค่า checksum 0x0000 หมายถึงอะไร</td><td>ผู้ส่งไม่ได้คำนวณ checksum</td></tr>
+                <tr><td>ผลรวมเป็น 1 ทั้งหมดต้องส่งค่าอะไร</td><td>0xFFFF (complement ซ้ำ เพื่อไม่ให้ชนกับ 0x0000)</td></tr>
+                <tr><td>UDP มี flow control ไหม</td><td>ไม่มี</td></tr>
+                <tr><td>UDP มี error control ไหม</td><td>มีแค่ checksum — ตรวจได้แต่ทิ้งอย่างเดียว ไม่ส่งซ้ำ</td></tr>
+                <tr><td>เมื่อคิวขาเข้าล้นทำอย่างไร</td><td>ทิ้ง datagram แล้วให้ ICMP ส่ง port unreachable</td></tr>
+                <tr><td>ไม่พบพอร์ตในตารางทำอย่างไร</td><td>ทิ้ง datagram แล้วให้ ICMP ส่ง port unreachable</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var WK = { 7: 'Echo', 9: 'Discard', 11: 'Users', 13: 'Daytime', 17: 'Quote', 19: 'Chargen',
+  20: 'FTP-data', 21: 'FTP-control', 23: 'TELNET', 25: 'SMTP', 53: 'DNS', 67: 'BOOTPs',
+  68: 'BOOTPc', 69: 'TFTP', 80: 'HTTP', 111: 'RPC', 123: 'NTP', 161: 'SNMP', 162: 'SNMP-trap', 434: 'Mobile IP' };
+
+function hexBytes(s) {
+  var t = String(s).replace(/[^0-9a-fA-F]/g, '');
+  if (t.length % 2) t = t.slice(0, -1);
+  var o = [];
+  for (var i = 0; i < t.length; i += 2) o.push(parseInt(t.substr(i, 2), 16));
+  return o;
+}
+function hx(v, w) { return ('0000' + v.toString(16).toUpperCase()).slice(-(w || 2)); }
+function sum16(words) {
+  var s = 0;
+  words.forEach(function (w) { s += w; while (s > 0xFFFF) s = (s & 0xFFFF) + (s >>> 16); });
+  return s & 0xFFFF;
+}
+
+/* ---------------- Lab 01 : UDP header decoder ---------------- */
+(function () {
+  var inp = document.getElementById('udpHex');
+  var out = document.getElementById('udpOut');
+  function row(k, v, c) { return '<div class="row"><span class="k">' + k + '</span><span class="v ' + (c || '') + '">' + v + '</span></div>'; }
+  function run() {
+    var b = hexBytes(inp.value);
+    if (b.length < 8) { out.innerHTML = '<span style="color:var(--err)">ต้องมีอย่างน้อย 8 ไบต์ (16 หลัก hex) — ตอนนี้มี ' + b.length + ' ไบต์</span>'; return; }
+    var sp = (b[0] << 8) | b[1], dp = (b[2] << 8) | b[3];
+    var len = (b[4] << 8) | b[5], ck = (b[6] << 8) | b[7];
+    var dataLen = len - 8;
+    var toServer = dp < 1024;
+    out.innerHTML =
+      row('Source port', sp + '   (0x' + hx(sp, 4) + ')' + (WK[sp] ? '  → ' + WK[sp] : sp >= 49152 ? '  → ephemeral port ของ client' : '')) +
+      row('Destination port', dp + '   (0x' + hx(dp, 4) + ')' + (WK[dp] ? '  → <b>' + WK[dp] + '</b>' : ''), 'hi') +
+      row('Total length', len + ' ไบต์   (0x' + hx(len, 4) + ')') +
+      row('Checksum', '0x' + hx(ck, 4) + (ck === 0 ? '  → ผู้ส่งไม่ได้คำนวณ checksum' : '')) +
+      row('ความยาวข้อมูล', len + ' − 8 = <b>' + dataLen + ' ไบต์</b>', 'ok') +
+      row('ทิศทาง', toServer
+        ? 'destination port &lt; 1,024 (well-known) → <b>จาก client ไปยัง server</b>'
+        : 'destination port ≥ 1,024 → <b>น่าจะเป็นจาก server กลับไปยัง client</b>', 'ok') +
+      row('โปรเซสที่เกี่ยวข้อง', (WK[dp] || WK[sp] || 'ไม่ใช่พอร์ตมาตรฐานที่รู้จัก')) +
+      row('ไบต์ที่ป้อนมา', b.length + ' ไบต์  (header 8 + ข้อมูล ' + (b.length - 8) + ')');
+  }
+  inp.addEventListener('input', run);
+  document.getElementById('udpEx').addEventListener('click', function () { inp.value = 'CB84 000D 001C 001C'; run(); });
+  run();
+})();
+
+/* ---------------- Lab 02 : UDP checksum with pseudoheader ---------------- */
+(function () {
+  var ids = ['ckSrc', 'ckDst', 'ckSp', 'ckDp', 'ckData'];
+  var out = document.getElementById('ckOut');
+  function run() {
+    var sa = H.ipToInt(document.getElementById('ckSrc').value);
+    var da = H.ipToInt(document.getElementById('ckDst').value);
+    var sp = +document.getElementById('ckSp').value || 0;
+    var dp = +document.getElementById('ckDp').value || 0;
+    var txt = document.getElementById('ckData').value;
+    if (sa === null || da === null) { out.innerHTML = '<span style="color:var(--err)">รูปแบบ IP address ไม่ถูกต้อง</span>'; return; }
+
+    var data = [];
+    for (var i = 0; i < txt.length; i++) data.push(txt.charCodeAt(i) & 255);
+    var padded = data.slice();
+    var padding = 0;
+    if (padded.length % 2) { padded.push(0); padding = 1; }
+    var udpLen = 8 + data.length;
+
+    var words = [], rows = '';
+    function add(label, w, cls) {
+      words.push(w);
+      rows += '<div class="row"><span class="k">' + label + '</span><span class="v ' + (cls || '') +
+        '">0x' + hx(w, 4) + '   ' + H.bin8(w >> 8) + ' ' + H.bin8(w & 255) + '</span></div>';
+    }
+    add('pseudo · SA (บน)', (sa >>> 16) & 0xFFFF);
+    add('pseudo · SA (ล่าง)', sa & 0xFFFF);
+    add('pseudo · DA (บน)', (da >>> 16) & 0xFFFF);
+    add('pseudo · DA (ล่าง)', da & 0xFFFF);
+    add('pseudo · 0s + protocol 17', 0x0011, 'hi');
+    add('pseudo · UDP length', udpLen, 'hi');
+    add('UDP · source port', sp);
+    add('UDP · destination port', dp);
+    add('UDP · length', udpLen);
+    add('UDP · checksum (ตั้งเป็น 0)', 0);
+    for (var j = 0; j < padded.length; j += 2) {
+      var w = (padded[j] << 8) | padded[j + 1];
+      var c1 = data[j] !== undefined ? String.fromCharCode(data[j]) : '';
+      var c2 = data[j + 1] !== undefined ? String.fromCharCode(data[j + 1]) : '(pad 0)';
+      add('data · "' + c1 + '" "' + c2 + '"', w);
+    }
+
+    var s = sum16(words);
+    var ck = (~s) & 0xFFFF;
+    if (ck === 0) ck = 0xFFFF;
+
+    out.innerHTML = rows +
+      '<div class="row"><span class="k">&nbsp;</span><span class="v">&nbsp;</span></div>' +
+      '<div class="row"><span class="k">ความยาว UDP</span><span class="v">8 (header) + ' + data.length + ' (data) = ' + udpLen + ' ไบต์</span></div>' +
+      '<div class="row"><span class="k">Padding</span><span class="v">' +
+        (padding ? 'ข้อมูล ' + data.length + ' ไบต์เป็นเลขคี่ → เติม 0 อีก 1 ไบต์ (ใช้คำนวณอย่างเดียว ไม่ได้ส่ง)' : 'ไม่ต้องเติม (ข้อมูลเป็นเลขคู่)') + '</span></div>' +
+      '<div class="row"><span class="k">ผลรวม (one\'s complement)</span><span class="v hi">0x' + hx(s, 4) + '   ' + H.bin8(s >> 8) + ' ' + H.bin8(s & 255) + '</span></div>' +
+      '<div class="row"><span class="k">Complement → checksum</span><span class="v ok">0x' + hx(ck, 4) + '   ' + H.bin8(ck >> 8) + ' ' + H.bin8(ck & 255) + '</span></div>' +
+      '<div class="row"><span class="k">ตรวจฝั่งรับ</span><span class="v">ผู้รับสร้าง pseudoheader เอง แล้วบวกทุกท่อนรวม checksum → ต้องได้ 0xFFFF → complement = 0x0000 → รับแพ็กเก็ต</span></div>';
+  }
+  ids.forEach(function (i) { document.getElementById(i).addEventListener('input', run); });
+  run();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'เฮดเดอร์ของ UDP มีขนาดเท่าใด',
+    a: ['8 ไบต์คงที่', '20 ไบต์คงที่', '20 – 60 ไบต์', '12 ไบต์คงที่'],
+    c: 0,
+    why: 'UDP มีเฮดเดอร์คงที่ 8 ไบต์ ประกอบด้วย 4 ฟิลด์ ๆ ละ 16 บิต · เทียบกับ IP (20–60) และ TCP (20–60) นี่คือความเบาที่ทำให้ UDP เร็ว'
+  },
+  {
+    q: 'user datagram มีค่า total length เป็น 001C₁₆ ข้อมูลมีกี่ไบต์',
+    a: ['28 ไบต์', '20 ไบต์', '18 ไบต์', '12 ไบต์'],
+    c: 1,
+    why: '001C₁₆ = 28 ไบต์ คือความยาวทั้งแพ็กเก็ต · เฮดเดอร์ UDP คงที่ 8 ไบต์เสมอ ดังนั้นข้อมูล = 28 − 8 = 20 ไบต์'
+  },
+  {
+    q: 'แพ็กเก็ต UDP มี destination port = 13 บอกอะไรได้บ้าง',
+    a: ['เป็นแพ็กเก็ตจาก server ไปยัง client', 'เป็นแพ็กเก็ตจาก client ไปยัง server เพราะ 13 เป็น well-known port', 'เป็นแพ็กเก็ต broadcast', 'บอกไม่ได้'],
+    c: 1,
+    why: 'พอร์ตที่น้อยกว่า 1,024 เป็น well-known port ซึ่งใช้โดยเซิร์ฟเวอร์ การที่ปลายทางเป็นพอร์ตนี้จึงหมายความว่าแพ็กเก็ตกำลังมุ่งไปที่เซิร์ฟเวอร์ (พอร์ต 13 คือบริการ Daytime)'
+  },
+  {
+    q: 'Pseudoheader ที่ใช้คำนวณ UDP checksum ประกอบด้วยอะไรบ้าง',
+    a: ['เฉพาะ IP address ต้นทางและปลายทาง', 'SA, DA, 8 บิตศูนย์, protocol = 17, และ UDP total length', 'SA, DA, port numbers และ checksum', 'เฉพาะ protocol number'],
+    c: 1,
+    why: 'pseudoheader ยาว 12 ไบต์ ประกอบด้วย source IP (4), destination IP (4), ศูนย์ (1), protocol 17 (1), UDP length (2) ทั้งหมดนี้ใช้คำนวณอย่างเดียวแล้วถูกทิ้ง ไม่ได้ส่งไปกับแพ็กเก็ต'
+  },
+  {
+    q: 'เหตุใด UDP จึงต้องนำ IP address มารวมในการคำนวณ checksum ผ่าน pseudoheader',
+    a: ['เพื่อให้ checksum ยาวขึ้น', 'เพื่อให้มั่นใจว่าแพ็กเก็ตมาถึงเครื่องและโพรโทคอลที่ถูกต้อง — ถ้าถูกส่งผิดเครื่อง checksum จะไม่ผ่าน', 'เพื่อบีบอัดข้อมูล', 'เพราะ IP ไม่มี checksum'],
+    c: 1,
+    why: 'ถ้าเฮดเดอร์ IP เสียหายจนที่อยู่ปลายทางเปลี่ยน แพ็กเก็ตอาจไปผิดเครื่อง การรวม IP address และ protocol number ในการคำนวณทำให้เครื่องที่รับผิดคำนวณได้ผลไม่ตรง จึงทิ้งแพ็กเก็ตแทนที่จะส่งขึ้นให้โปรเซสที่ไม่เกี่ยวข้อง'
+  },
+  {
+    q: 'ค่า checksum เท่ากับ 0 ทั้งหมด (0x0000) ในแพ็กเก็ต UDP หมายความว่าอย่างไร',
+    a: ['แพ็กเก็ตเสียหาย', 'ผู้ส่งเลือกที่จะไม่คำนวณ checksum', 'ข้อมูลเป็นศูนย์ทั้งหมด', 'เป็นแพ็กเก็ตแรกของการเชื่อมต่อ'],
+    c: 1,
+    why: 'checksum ของ UDP ไม่บังคับ ถ้าผู้ส่งไม่คำนวณให้ส่งค่า 0 ทั้งหมด · นี่คือเหตุผลที่กรณีผลรวมเป็น 1 ทั้งหมด (complement ได้ 0) ต้อง complement ซ้ำแล้วส่ง 0xFFFF แทน เพื่อไม่ให้สับสนกับกรณีนี้'
+  },
+  {
+    q: 'เหตุใดกรณีที่ผลรวมของ checksum เป็น 0 ทั้งหมดจึงเกิดขึ้นไม่ได้',
+    a: ['เพราะฮาร์ดแวร์ป้องกันไว้', 'เพราะใน pseudoheader มีฟิลด์ที่ไม่มีทางเป็นศูนย์ เช่น protocol = 17 และ UDP length ≥ 8', 'เพราะข้อมูลต้องมีอย่างน้อย 1 ไบต์', 'เพราะ checksum เป็นฟิลด์บังคับ'],
+    c: 1,
+    why: 'ผลรวมจะเป็นศูนย์ก็ต่อเมื่อทุกท่อนที่นำมาบวกเป็นศูนย์ แต่ protocol เป็น 17 เสมอ และ UDP length อย่างน้อย 8 เสมอ จึงเป็นไปไม่ได้'
+  },
+  {
+    q: 'DNS ใช้ UDP ได้เพราะเหตุใด',
+    a: ['เพราะ DNS ต้องการความน่าเชื่อถือสูง', 'เพราะคำขอและคำตอบสั้นพอที่จะใส่ใน user datagram เดียว และแลกเปลี่ยนข้อความทางละหนึ่งครั้ง จึงไม่ต้องกังวลเรื่องลำดับ', 'เพราะ DNS เป็นบริการเรียลไทม์', 'เพราะ DNS ไม่ต้องการ port number'],
+    c: 1,
+    why: 'ปัญหาหลักของ connectionless คือข้อความหลายชิ้นอาจมาถึงสลับลำดับ แต่ถ้าทั้งคำขอและคำตอบใส่ในหนึ่ง user datagram ได้ ปัญหานี้ก็ไม่เกิดเลย'
+  },
+  {
+    q: 'เหตุใดสตรีมวิดีโอเรียลไทม์จึงเหมาะกับ UDP มากกว่า TCP',
+    a: ['เพราะ UDP ส่งข้อมูลได้เร็วกว่าตัวสายจริง', 'เพราะถ้ารอส่งซ้ำเฟรมที่หาย จังหวะการเล่นจะเสียและผู้ชมต้องรอ แต่ถ้าข้ามเฟรมนั้นไปเลย ภาพจะวูบแค่เสี้ยววินาที', 'เพราะ UDP รับประกันลำดับของเฟรม', 'เพราะวิดีโอไม่มีความผิดพลาด'],
+    c: 1,
+    why: 'สำหรับข้อมูลเรียลไทม์ ความทันเวลาสำคัญกว่าความครบถ้วน · อย่างไรก็ตามวิดีโอดูสลับลำดับไม่ได้ แอปพลิเคชันที่ใช้ UDP จึงยังต้องเรียงลำดับเองหรือทิ้งเฟรมที่มาผิดที่'
+  },
+  {
+    q: 'เมื่อ user datagram มาถึงพอร์ตที่ไม่มีรายการในตาราง control block UDP จะทำอย่างไร',
+    a: ['เก็บไว้ในคิวรอ', 'สร้างรายการใหม่ในตารางให้อัตโนมัติ', 'ทิ้ง datagram แล้วขอให้ ICMP ส่งข้อความ port unreachable กลับไปยังต้นทาง', 'ส่งต่อไปยังพอร์ตใกล้เคียง'],
+    c: 2,
+    why: 'ไม่มีโปรเซสใดเปิดรอที่พอร์ตนั้น จึงไม่มีที่ให้ส่งข้อมูลขึ้นไป UDP จึงทิ้ง datagram และแจ้งต้นทางผ่าน ICMP destination unreachable code 3 (port unreachable) · นี่คือกลไกเดียวกับที่ traceroute ใช้ตรวจว่าถึงปลายทางแล้ว'
+  },
+  {
+    q: 'ข้อใดเป็นบริการที่ UDP "ไม่มี"',
+    a: ['Multiplexing และ demultiplexing', 'การใช้ port number', 'Flow control และการส่งซ้ำเมื่อข้อมูลหาย', 'Checksum'],
+    c: 2,
+    why: 'UDP มี port number (จึงทำ mux/demux ได้) และมี checksum แบบไม่บังคับ · แต่ไม่มี flow control, ไม่มี ACK, ไม่มีการส่งซ้ำ, ไม่มีการเรียงลำดับ และไม่มี congestion control'
+  },
+  {
+    q: 'ในแพ็กเกจซอฟต์แวร์ UDP รายการในตาราง control block และคิว ถูกสร้างขึ้นเมื่อใด',
+    a: ['ทั้งคู่ถูกสร้างพร้อมกันตอนโปรเซสเริ่มทำงาน', 'รายการในตารางสร้างตอนโปรเซสเริ่มทำงาน ส่วนคิวสร้างตอน datagram แรกมาถึง', 'ทั้งคู่สร้างตอน datagram แรกมาถึง', 'ทั้งคู่ถูกสร้างไว้ล่วงหน้าตั้งแต่บูตเครื่อง'],
+    c: 1,
+    why: 'control-block module สร้างรายการเมื่อโปรเซสขอพอร์ต แต่ยังไม่จัดสรรคิวเพื่อประหยัดทรัพยากร · input module จะสร้างคิวก็ต่อเมื่อมี datagram เข้ามาสำหรับพอร์ตนั้นจริง'
+  }
+]);
+</script>
+</body>
+</html>

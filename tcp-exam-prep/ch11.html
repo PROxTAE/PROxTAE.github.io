@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 11 · Unicast Routing Protocols</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 11 · Network Layer</div>
+          <h1>Unicast Routing Protocols</h1>
+          <div class="chead__en">RIP · OSPF · BGP</div>
+          <p class="chead__lede">บทที่ 6 บอกว่าเราเตอร์ “ใช้” ตารางเราต์อย่างไร บทนี้บอกว่าตารางนั้น
+             <em>ถูกสร้างขึ้นมาได้อย่างไร</em> — ด้วยสามปรัชญาที่ต่างกันสิ้นเชิง:
+             บอกต่อระยะทาง, กระจายแผนที่ทั้งหมด, และบอกต่อเส้นทาง</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>อธิบายแนวคิด autonomous system และแยก intra- กับ inter-domain routing</li>
+              <li>เดินอัลกอริทึม distance vector ได้ทีละรอบ และอธิบายปัญหา count to infinity พร้อมทางแก้</li>
+              <li>บอกรายละเอียดของ RIP: ข้อความ, timer ทั้งสาม, ความต่างของ v1 กับ v2</li>
+              <li>สร้าง shortest path tree ด้วย Dijkstra ได้</li>
+              <li>บอกโครงสร้างของ OSPF: area, ชนิดของลิงก์, ชนิดของแพ็กเก็ต, ชนิดของ LSA</li>
+              <li>อธิบาย path vector routing และรายละเอียดของ BGP</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s111"><span class="tag">11-1</span> พื้นฐาน: cost, ตารางแบบ static/dynamic</h2>
+          <div class="sec__rule"></div>
+
+          <ul>
+            <li><strong>Cost หรือ Metric</strong> — ตัวเลขที่ใช้วัด “ความแพง” ของการเดินผ่านเครือข่ายหนึ่ง
+                แต่ละโพรโทคอลนิยามไม่เหมือนกัน:
+                <br>RIP ใช้ <strong>hop count</strong> (นับจำนวนเครือข่ายที่ต้องข้าม)
+                <br>OSPF ใช้ค่าที่ผู้ดูแลกำหนดได้ เช่นตาม <strong>throughput, round-trip delay, reliability</strong></li>
+            <li><strong>Static routing table</strong> — ผู้ดูแลใส่เอง เปลี่ยนเองเมื่อโครงสร้างเปลี่ยน
+                <br>เหมาะกับเครือข่ายเล็กมากที่ไม่ค่อยเปลี่ยน</li>
+            <li><strong>Dynamic routing table</strong> — ถูกปรับอัตโนมัติเมื่อเครือข่ายเปลี่ยน (สายขาด, เราเตอร์ล่ม)
+                <br>เกิดจากการทำงานของ <strong>routing protocol</strong></li>
+          </ul>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s112"><span class="tag">11-2</span> Autonomous System และการแบ่งงาน</h2>
+          <div class="sec__rule"></div>
+
+          <p>อินเทอร์เน็ตใหญ่เกินกว่าที่โพรโทคอลเดียวจะดูแลตารางของเราเตอร์ทั้งโลกได้
+             จึงถูกแบ่งเป็น <strong>autonomous system (AS)</strong> — กลุ่มของเครือข่ายและเราเตอร์ที่อยู่ภายใต้
+             <strong>การบริหารเดียวกัน</strong></p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="autonomous systems และการแบ่งโพรโทคอล">
+                <rect x="20" y="30" width="190" height="130" rx="10" class="f-accw st-acc" stroke-dasharray="6 4"/>
+                <text class="mnsm" x="115" y="52" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">AS 1</text>
+                <circle cx="70" cy="86" r="14" class="f-surf st-rule"/><circle cx="150" cy="86" r="14" class="f-surf st-rule"/>
+                <circle cx="70" cy="130" r="14" class="f-surf st-rule"/><circle cx="150" cy="130" r="14" class="f-surf st-rule"/>
+                <line x1="84" y1="86" x2="136" y2="86" class="st-rule"/><line x1="70" y1="100" x2="70" y2="116" class="st-rule"/>
+                <line x1="150" y1="100" x2="150" y2="116" class="st-rule"/><line x1="84" y1="130" x2="136" y2="130" class="st-rule"/>
+                <text class="mnsm" x="115" y="152" text-anchor="middle" fill="var(--accent)">ภายในใช้ RIP หรือ OSPF</text>
+
+                <rect x="490" y="30" width="190" height="130" rx="10" class="f-accw st-acc" stroke-dasharray="6 4"/>
+                <text class="mnsm" x="585" y="52" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">AS 2</text>
+                <circle cx="540" cy="86" r="14" class="f-surf st-rule"/><circle cx="620" cy="86" r="14" class="f-surf st-rule"/>
+                <circle cx="540" cy="130" r="14" class="f-surf st-rule"/><circle cx="620" cy="130" r="14" class="f-surf st-rule"/>
+                <line x1="554" y1="86" x2="606" y2="86" class="st-rule"/><line x1="540" y1="100" x2="540" y2="116" class="st-rule"/>
+                <line x1="620" y1="100" x2="620" y2="116" class="st-rule"/><line x1="554" y1="130" x2="606" y2="130" class="st-rule"/>
+                <text class="mnsm" x="585" y="152" text-anchor="middle" fill="var(--accent)">ภายในใช้ RIP หรือ OSPF</text>
+
+                <rect x="290" y="76" width="120" height="44" rx="6" class="f-sigw st-sig" stroke-width="1.5"/>
+                <text class="mnsm" x="350" y="96" text-anchor="middle" fill="var(--signal)" font-weight="600">BGP</text>
+                <text class="mnsm" x="350" y="112" text-anchor="middle">ระหว่าง AS</text>
+                <line x1="210" y1="98" x2="286" y2="98" class="st-sig" stroke-width="2"/>
+                <line x1="414" y1="98" x2="488" y2="98" class="st-sig" stroke-width="2"/>
+
+                <text class="lbl" x="20" y="196" font-weight="600" fill="var(--accent-deep)">Intra-domain (Interior) routing</text>
+                <text class="sm" x="20" y="216">การหาเส้นทาง <tspan font-weight="600">ภายใน</tspan> AS เดียว — โพรโทคอล: RIP (distance vector), OSPF (link state)</text>
+                <text class="lbl" x="20" y="238" font-weight="600" fill="var(--signal)">Inter-domain (Exterior) routing — การหาเส้นทาง <tspan font-weight="600">ระหว่าง</tspan> AS — โพรโทคอล: BGP (path vector)</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 11.1 · 11.2</b>สามโพรโทคอลหลัก — RIP กับ OSPF ทำงานข้างใน BGP ทำงานข้างนอก</div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s113"><span class="tag">11-3</span> Distance Vector Routing</h2>
+          <div class="sec__rule"></div>
+
+          <p>ปรัชญา: <strong>“ไม่มีใครรู้แผนที่ทั้งหมด แต่ทุกคนบอกเพื่อนบ้านว่าตัวเองไปที่ไหนได้ ไกลเท่าไร”</strong>
+             แล้วความรู้จะค่อย ๆ แพร่ไปทั้งเครือข่ายเอง</p>
+
+          <h3 id="bellman">แนวคิด Bellman-Ford</h3>
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สูตร</span> หัวใจของ distance vector</div>
+            <div class="calc__body">
+              <div class="eq">D<sub>x</sub>(y) = min<sub>z ∈ เพื่อนบ้านของ x</sub> { c(x, z) + D<sub>z</sub>(y) }
+
+โดย  D<sub>x</sub>(y)  = ระยะทางที่สั้นที่สุดจาก x ไป y
+     c(x, z)  = ค่าของลิงก์ตรงจาก x ไปเพื่อนบ้าน z
+     D<sub>z</sub>(y)  = ระยะทางที่ z บอกว่ามันไป y ได้</div>
+              <div class="ans"><b>อ่านเป็นภาษาคน:</b> “ระยะทางจากฉันไป y = ค่าที่ฉันเดินไปหาเพื่อนบ้านคนหนึ่ง
+                บวกกับระยะทางที่เพื่อนบ้านคนนั้นบอกว่าไป y ได้ — แล้วเลือกเพื่อนบ้านที่ให้ผลรวมน้อยที่สุด”</div>
+            </div>
+          </div>
+
+          <!-- ============ LAB 1 : DV simulator ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">จำลอง Distance Vector — เดินทีละรอบจนลู่เข้า</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="dvNext" type="button">▶ แลกเปลี่ยนตารางรอบถัดไป</button>
+                <button class="btn" id="dvReset" type="button">เริ่มใหม่</button>
+                <span class="mono" id="dvRound" style="color:var(--ink-faint);font-size:.8rem"></span>
+              </div>
+              <div class="stage" style="margin-bottom:14px">
+                <svg id="dvSvg" viewBox="0 0 700 200" width="700" role="img" aria-label="โครงข่ายสำหรับจำลอง distance vector"></svg>
+              </div>
+              <div id="dvTables"></div>
+              <div class="lab__hint" id="dvHint"></div>
+            </div>
+          </div>
+
+          <h3 id="dvrules">กฎการปรับตารางเมื่อได้รับข้อมูลใหม่</h3>
+          <div class="note note--exam">
+            <span class="note__k">กฎสองข้อ (ออกสอบบ่อย)</span>
+            <p><strong>ถ้าช่อง next-node ต่างกัน</strong> (ข้อมูลมาจากเพื่อนบ้านคนละคนกับที่ใช้อยู่)<br>
+               → เลือกแถวที่ <strong>cost น้อยกว่า</strong> · ถ้าเท่ากัน ให้ <strong>เก็บของเดิมไว้</strong><br><br>
+               <strong>ถ้าช่อง next-node เหมือนกัน</strong> (ข้อมูลมาจากเพื่อนบ้านคนเดิมที่เราใช้เป็นทางผ่านอยู่)<br>
+               → <strong>ต้องเชื่อค่าใหม่เสมอ แม้ค่าใหม่จะเป็นอนันต์ก็ตาม</strong><br>
+               เหตุผล: เพื่อนบ้านคนนั้นคือแหล่งข้อมูลของเรา ถ้ามันบอกว่าเส้นทางแย่ลงหรือขาดไปแล้ว
+               เราไม่มีทางเลือกอื่นนอกจากเชื่อ</p>
+          </div>
+
+          <h3 id="when">แชร์ตารางเมื่อไร</h3>
+          <ul>
+            <li><strong>Periodic update</strong> — ส่งตารางให้เพื่อนบ้านทุก ๆ ช่วงเวลา ปกติ <strong>30 วินาที</strong></li>
+            <li><strong>Triggered update</strong> — ส่งทันทีเมื่อตารางเปลี่ยน ไม่ต้องรอครบรอบ เกิดได้สองกรณี
+              <br>1. หลังจากปรับตารางของตัวเองเสร็จ
+              <br>2. เมื่อตรวจพบว่าลิงก์ไปหาเพื่อนบ้านล่ม</li>
+          </ul>
+
+          <h3 id="infinity">ปัญหา Count to Infinity</h3>
+          <p>จุดอ่อนใหญ่ที่สุดของ distance vector: <strong>ข่าวดีแพร่เร็ว แต่ข่าวร้ายแพร่ช้ามาก</strong>
+             เมื่อเครือข่ายหนึ่งล่ม เราเตอร์อาจ “หลอกกันไปมา” จนค่า cost ไต่ขึ้นเรื่อย ๆ ทีละหนึ่ง</p>
+
+          <!-- ============ LAB 2 : count to infinity ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">Count to Infinity — เปิด/ปิด Split Horizon แล้วเทียบผล</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกโหมด">
+                  <button class="pill" id="ciOff" type="button" aria-pressed="true">ไม่ใช้ split horizon</button>
+                  <button class="pill" id="ciOn" type="button" aria-pressed="false">ใช้ split horizon</button>
+                </div>
+                <button class="btn btn--primary" id="ciNext" type="button">▶ รอบถัดไป</button>
+                <button class="btn" id="ciReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage" style="margin-bottom:14px">
+                <svg id="ciSvg" viewBox="0 0 700 130" width="700" role="img" aria-label="สองโหนดกับเครือข่าย X"></svg>
+              </div>
+              <div id="ciOut"></div>
+            </div>
+          </div>
+
+          <h3 id="fixes">สามวิธีบรรเทาปัญหา</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>วิธี</th><th>ทำอย่างไร</th><th>ข้อจำกัด</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td><strong>Defining infinity</strong></td>
+                  <td>นิยามว่า <strong>16 = อนันต์</strong> เมื่อ cost ไต่ถึง 16 ให้ถือว่าไปไม่ถึง จบการนับ</td>
+                  <td>ทำให้เครือข่ายที่ใช้ RIP มีเส้นผ่านศูนย์กลางได้ไม่เกิน <strong>15 ฮอป</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>Split horizon</strong></td>
+                  <td>ไม่ส่งตารางทั้งอันออกไปทุกอินเทอร์เฟซ แต่ <strong>ตัดข้อมูลที่เรียนรู้มาจากเพื่อนบ้านคนนั้นออก</strong>
+                      ก่อนส่งกลับไปหาเขา<br>เช่น B รู้ทาง X มาจาก A → B จะไม่บอก A ว่าตัวเองไป X ได้</td>
+                  <td>A แยกไม่ออกว่า “B ไม่มีข้อมูล X” หรือ “B ไม่พูดเพราะ split horizon”
+                      จึงต้องรอ timer หมดอายุก่อนถึงจะลบเส้นทางทิ้ง — ช้า</td>
+                </tr>
+                <tr>
+                  <td><strong>Split horizon + Poison reverse</strong></td>
+                  <td>ยังโฆษณา X ให้ A แต่ <strong>ประกาศด้วยค่าอนันต์ (16)</strong>
+                      เป็นการเตือนชัดเจนว่า “อย่าใช้ฉันเป็นทางไป X นะ”</td>
+                  <td>แก้ปัญหาความคลุมเครือได้ แต่ทำให้ข้อความอัปเดตใหญ่ขึ้น</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--warn">
+            <span class="note__k">Three-node instability</span>
+            <p>ถ้าความไม่เสถียรเกิดขึ้นระหว่าง <strong>สามโหนด</strong> ขึ้นไป
+               <strong>split horizon และ poison reverse ก็รับประกันความเสถียรไม่ได้</strong>
+               เพราะ A ไม่ได้เรียนรู้จาก B โดยตรง แต่เรียนผ่าน C ทำให้เกิด loop ของการอัปเดตที่ไต่ขึ้นจนถึงอนันต์
+               นี่คือข้อจำกัดพื้นฐานของ distance vector ที่นำไปสู่การพัฒนา link state routing</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s114"><span class="tag">11-4</span> RIP</h2>
+          <div class="sec__rule"></div>
+
+          <p>RIP คือการนำ distance vector มาใช้จริง โดยมีข้อกำหนดเพิ่มเติมสามข้อ</p>
+          <ol>
+            <li>ในเครือข่ายจริง เราเตอร์ต้องรู้ทางไป <strong>เครือข่าย (network)</strong> ไม่ใช่ไปโหนด →
+                คอลัมน์ปลายทางในตารางจึงเป็น network address</li>
+            <li>metric คือ <strong>hop count</strong> — จำนวนเครือข่ายที่ต้องข้ามเพื่อไปถึงปลายทาง</li>
+            <li>อนันต์ = <strong>16</strong> → เครือข่ายที่ใช้ RIP กว้างได้ไม่เกิน 15 ฮอป</li>
+          </ol>
+
+          <h3 id="ripmsg">ข้อความสองชนิด</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ชนิด</th><th>ส่งเมื่อไร</th><th>รายละเอียด</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Request</strong></td>
+                    <td>เราเตอร์เพิ่งบูตขึ้นมา หรือมีบางรายการในตารางหมดเวลา</td>
+                    <td>ถามได้ทั้งแบบเจาะจงบางรายการ หรือถามทั้งตาราง</td></tr>
+                <tr><td><strong>Response</strong></td>
+                    <td><strong>Solicited</strong> — ตอบกลับ request<br>
+                        <strong>Unsolicited</strong> — ส่งเองทุก 30 วินาที หรือเมื่อตารางเปลี่ยน</td>
+                    <td>บรรจุรายการ (ปลายทาง, ระยะทาง) ได้สูงสุด 25 รายการต่อข้อความ</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="riptimers">Timer ทั้งสามของ RIP — ต้องจำตัวเลข</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="ไทเมอร์สามตัวของ RIP">
+                <rect x="20" y="30" width="200" height="120" rx="6" class="f-accw st-acc"/>
+                <text class="mnsm" x="120" y="54" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Periodic timer</text>
+                <text class="mn" x="120" y="84" text-anchor="middle" fill="var(--accent-deep)" font-size="20">25 – 30 s</text>
+                <text class="mnsm" x="120" y="110" text-anchor="middle">ควบคุมการส่งข้อความ</text>
+                <text class="mnsm" x="120" y="126" text-anchor="middle">อัปเดตตามรอบ</text>
+                <text class="mnsm" x="120" y="142" text-anchor="middle" fill="var(--ink-faint)">มีตัวเดียวต่อเราเตอร์</text>
+
+                <rect x="250" y="30" width="200" height="120" rx="6" class="f-sigw st-sig"/>
+                <text class="mnsm" x="350" y="54" text-anchor="middle" fill="var(--signal)" font-weight="600">Expiration timer</text>
+                <text class="mn" x="350" y="84" text-anchor="middle" fill="var(--signal)" font-size="20">180 s</text>
+                <text class="mnsm" x="350" y="110" text-anchor="middle">ควบคุมความถูกต้องของเส้นทาง</text>
+                <text class="mnsm" x="350" y="126" text-anchor="middle">หมดเวลา → ตั้ง hop count = 16</text>
+                <text class="mnsm" x="350" y="142" text-anchor="middle" fill="var(--ink-faint)">มีหนึ่งตัวต่อหนึ่งเส้นทาง</text>
+
+                <rect x="480" y="30" width="200" height="120" rx="6" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="580" y="54" text-anchor="middle" font-weight="600">Garbage collection</text>
+                <text class="mn" x="580" y="84" text-anchor="middle" font-size="20">120 s</text>
+                <text class="mnsm" x="580" y="110" text-anchor="middle">เส้นทางที่หมดอายุยังไม่ถูกลบ</text>
+                <text class="mnsm" x="580" y="126" text-anchor="middle">จนกว่าไทเมอร์นี้จะหมด</text>
+                <text class="mnsm" x="580" y="142" text-anchor="middle" fill="var(--ink-faint)">มีหนึ่งตัวต่อหนึ่งเส้นทางที่ตาย</text>
+
+                <text class="sm" x="20" y="180" fill="var(--ink-faint)">เหตุผลของ garbage collection: ต้องประกาศให้เพื่อนบ้านรู้ว่า “เส้นทางนี้ตายแล้ว (cost 16)” ก่อน จึงค่อยลบทิ้ง</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 11.14</b>ค่าที่ต้องจำ: 30 / 180 / 120 วินาที</div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 11.5</span> ตารางมี 20 รายการ ไม่ได้รับข่าวของ 5 เส้นทางมา 200 วินาที มีไทเมอร์กี่ตัวทำงานอยู่</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><strong>Periodic timer</strong> — มีตัวเดียวต่อเราเตอร์เสมอ → <strong>1 ตัว</strong></li>
+                <li><strong>Expiration timer</strong> — มีหนึ่งตัวต่อเส้นทางที่ยัง “มีชีวิต”
+                    · 5 เส้นทางเงียบไป 200 วินาที ซึ่งเกิน 180 วินาทีแล้ว จึงหมดอายุไป
+                    <div class="eq">20 − 5 = <span class="ok">15 ตัว</span></div>
+                </li>
+                <li><strong>Garbage collection timer</strong> — เริ่มนับเมื่อ expiration timer หมด
+                    · มี 5 เส้นทางที่เพิ่งหมดอายุ → <strong>5 ตัว</strong>
+                    <br>(200 − 180 = 20 วินาทีที่ผ่านไป ยังไม่ถึง 120 วินาที จึงยังทำงานอยู่ครบ)</li>
+              </ol>
+              <div class="ans"><b>คำตอบ: 1 + 15 + 5 = 21 ไทเมอร์</b></div>
+            </div>
+          </div>
+
+          <h3 id="ripv2">RIPv1 เทียบ RIPv2</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ประเด็น</th><th>RIPv1</th><th>RIPv2</th></tr></thead>
+              <tbody>
+                <tr><td>Addressing</td><td>Classful เท่านั้น (ไม่ส่ง mask ไปด้วย)</td><td><strong>Classless</strong> — มีฟิลด์ subnet mask ในข้อความ</td></tr>
+                <tr><td>Authentication</td><td>ไม่มี</td><td><strong>มี</strong> — ใช้รายการแรกในข้อความเป็นข้อมูลยืนยันตัวตน (family = 0xFFFF)</td></tr>
+                <tr><td>การส่งข้อความ</td><td><strong>Broadcast</strong> — ทั้งเราเตอร์และโฮสต์ต่างรับแพ็กเก็ตขึ้นมาประมวลผลโดยเปล่าประโยชน์</td>
+                    <td><strong>Multicast</strong> ไปที่ที่อยู่ all-router (224.0.0.9) — เฉพาะเราเตอร์ที่รัน RIP เท่านั้นที่รับ</td></tr>
+                <tr><td>Next-hop field</td><td>ไม่มี</td><td>มี — ให้บอกได้ว่าควรส่งไปหาเราเตอร์ตัวอื่นที่ดีกว่า</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>RIP ใช้บริการของ <strong>UDP</strong> ที่ <strong>well-known port 520</strong></p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 11.4</span> อ่านข้อความอัปเดตจาก R1 ไป R2</div>
+            <div class="calc__body">
+              <p>R1 เรียนรู้เครือข่าย 195.2.4.0, 195.2.5.0 และ 195.2.6.0 <strong>มาจาก R2</strong></p>
+              <ol class="steps">
+                <li>เมื่อ R1 จะส่งอัปเดตกลับไปหา R2 มันใช้ <strong>split horizon + poison reverse</strong> →
+                    แทนที่ค่า hop count จริงของสามเครือข่ายนั้นด้วย <strong>16 (อนันต์)</strong>
+                    เพื่อกันไม่ให้ R2 สับสน</li>
+                <li>R2 ใช้ <strong>source address ของ IP datagram</strong> ที่ห่อข้อความ RIP มา (130.10.0.2)
+                    เป็นค่า <strong>next-hop address</strong> ของทุกรายการในข้อความนั้น
+                    <br><em>เหตุผล: ข้อความ RIP ไม่ได้บอกว่า “ส่งมาจากใคร” ในตัวข้อความเอง ต้องดูจากเฮดเดอร์ IP</em></li>
+                <li>R2 <strong>บวก hop count ของทุกรายการเพิ่ม 1</strong>
+                    เพราะค่าที่ส่งมาเป็นระยะทาง “จากมุมมองของ R1” ไม่ใช่ของ R2
+                    <br>R2 ต้องเดินเพิ่มอีกหนึ่งฮอปเพื่อไปถึง R1 ก่อน</li>
+              </ol>
+              <div class="ans"><b>สามขั้นตอนนี้ (poison reverse → ใส่ next hop จาก source IP → บวก 1) คือสิ่งที่ต้องเขียนได้ในข้อสอบ</b></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s115"><span class="tag">11-5</span> Link State Routing</h2>
+          <div class="sec__rule"></div>
+
+          <p>ปรัชญาตรงข้ามกับ distance vector: <strong>“ให้ทุกคนมีแผนที่ทั้งหมดเหมือนกัน แล้วต่างคนต่างคำนวณเส้นทางเอง”</strong></p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Distance Vector</th><th>Link State</th></tr></thead>
+              <tbody>
+                <tr><td>แต่ละโหนดรู้อะไร</td><td>ระยะทางไปทุกปลายทาง (แต่ไม่รู้แผนที่)</td><td><strong>โครงสร้างทั้งหมดของโดเมน</strong> (โหนด ลิงก์ ค่า สถานะ)</td></tr>
+                <tr><td>แชร์อะไร</td><td>ตารางระยะทางทั้งอัน</td><td>เฉพาะ <strong>สถานะของลิงก์ที่ตัวเองต่ออยู่</strong> (LSP)</td></tr>
+                <tr><td>แชร์กับใคร</td><td>เฉพาะเพื่อนบ้าน</td><td><strong>ทุกโหนดในโดเมน</strong> (flooding)</td></tr>
+                <tr><td>คำนวณอย่างไร</td><td>Bellman-Ford ทีละรอบ</td><td><strong>Dijkstra</strong> คำนวณครั้งเดียวได้เลย</td></tr>
+                <tr><td>ลู่เข้าเร็วไหม</td><td>ช้า (count to infinity)</td><td>เร็ว ไม่มีปัญหา loop</td></tr>
+                <tr><td>ใช้ทรัพยากร</td><td>น้อย</td><td>มาก (หน่วยความจำ + CPU + ทราฟฟิกจาก flooding)</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="lsbuild">สี่ขั้นตอนสร้างตารางเราต์</h3>
+          <ol>
+            <li><strong>สร้าง LSP (Link State Packet)</strong> — แต่ละโหนดสร้างแพ็กเก็ตที่บอกสถานะลิงก์ของตัวเอง
+                <br>ข้อมูลใน LSP: <strong>node ID, รายการลิงก์และค่า, sequence number, age</strong>
+                <br>สร้างเมื่อ (ก) โครงสร้างเปลี่ยน หรือ (ข) ครบรอบเวลา (60 นาที หรือ 2 ชั่วโมง — ซึ่งจริง ๆ ไม่จำเป็นแต่ทำเพื่อความมั่นใจ)</li>
+            <li><strong>Flooding</strong> — กระจาย LSP ไปให้ทุกโหนดอย่างมีประสิทธิภาพ
+                <br>โหนดที่ได้รับจะเทียบ sequence number: ถ้าใหม่กว่าที่มีอยู่ → เก็บไว้และส่งต่อออกทุกอินเทอร์เฟซยกเว้นทางที่รับเข้ามา
+                <br>ถ้าเก่ากว่าหรือซ้ำ → ทิ้ง (นี่คือกลไกป้องกัน LSP วนไม่รู้จบ)</li>
+            <li><strong>สร้าง shortest path tree</strong> ด้วย <strong>อัลกอริทึม Dijkstra</strong></li>
+            <li><strong>คำนวณตารางเราต์</strong> จาก tree ที่ได้</li>
+          </ol>
+
+          <!-- ============ LAB 3 : Dijkstra ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 03</span><span class="t">สร้าง Shortest Path Tree ด้วย Dijkstra ทีละขั้น</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="field"><label for="djRoot">โหนดต้นทาง</label>
+                  <select id="djRoot"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select></div>
+                <button class="btn btn--primary" id="djNext" type="button">▶ ขั้นถัดไป</button>
+                <button class="btn" id="djReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage" style="margin-bottom:14px">
+                <svg id="djSvg" viewBox="0 0 700 200" width="700" role="img" aria-label="การสร้าง shortest path tree"></svg>
+              </div>
+              <div id="djOut"></div>
+              <div class="lab__hint">Dijkstra ทำงานสองอย่างซ้ำ ๆ: (1) ย้ายโหนดที่ระยะทางน้อยที่สุดจากชุด tentative เข้าชุด permanent (2) ปรับค่าระยะทางของเพื่อนบ้านโหนดนั้น</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s116"><span class="tag">11-6</span> OSPF</h2>
+          <div class="sec__rule"></div>
+
+          <p>OSPF = การนำ link state routing มาใช้จริง ภายในขอบเขต AS หนึ่ง</p>
+
+          <h3 id="area">Area — การแบ่งย่อยเพื่อลดภาระ</h3>
+          <p>ถ้า AS ใหญ่มาก การ flood LSP ไปทั้ง AS จะสิ้นเปลืองเกินไป OSPF จึงแบ่ง AS ออกเป็น <strong>area</strong></p>
+          <ul>
+            <li>เราเตอร์ภายใน area เดียวกัน <strong>flood ข้อมูลกันเฉพาะภายใน area นั้น</strong></li>
+            <li><strong>Area border router</strong> — เราเตอร์ที่คร่อมสอง area ทำหน้าที่
+                <strong>สรุปข้อมูลของ area ตัวเอง</strong> แล้วส่งให้ area อื่น</li>
+            <li><strong>Backbone area (area 0)</strong> — area พิเศษที่ทุก area ต้องเชื่อมต่อถึง
+                เราเตอร์ใน backbone เรียก <strong>backbone router</strong></li>
+            <li><strong>Virtual link</strong> — ถ้าการเชื่อมต่อระหว่าง area กับ backbone ขาด
+                ผู้ดูแลต้องสร้าง “ลิงก์เสมือน” ระหว่างเราเตอร์เพื่อให้ backbone ยังทำหน้าที่เป็นแกนกลางได้ต่อ</li>
+            <li><strong>Stub area</strong> — area ที่เชื่อมกับ backbone ด้วยเส้นทางเดียวเท่านั้น</li>
+          </ul>
+
+          <h3 id="links">ชนิดของลิงก์ 4 แบบ</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 250" width="700" role="img" aria-label="ชนิดของลิงก์ใน OSPF">
+                <text class="lbl" x="20" y="20" font-weight="600">1 · Point-to-point</text>
+                <rect x="20" y="30" width="46" height="34" rx="4" class="f-surf st-ink"/><text class="mnsm" x="43" y="51" text-anchor="middle">R1</text>
+                <rect x="180" y="30" width="46" height="34" rx="4" class="f-surf st-ink"/><text class="mnsm" x="203" y="51" text-anchor="middle">R2</text>
+                <line x1="66" y1="47" x2="180" y2="47" class="st-acc" stroke-width="2"/>
+                <text class="sm" x="20" y="84">เชื่อมเราเตอร์สองตัวโดยตรง ไม่มีโฮสต์อื่น</text>
+                <text class="sm" x="20" y="102" fill="var(--ink-faint)">ไม่ต้องกำหนดที่อยู่เครือข่ายก็ได้</text>
+
+                <text class="lbl" x="380" y="20" font-weight="600">2 · Transient</text>
+                <line x1="400" y1="60" x2="660" y2="60" class="st-rule" stroke-width="3"/>
+                <rect x="404" y="26" width="40" height="28" rx="4" class="f-surf st-ink"/><text class="mnsm" x="424" y="45" text-anchor="middle">R1</text>
+                <rect x="484" y="26" width="40" height="28" rx="4" class="f-sigw st-sig"/><text class="mnsm" x="504" y="45" text-anchor="middle" fill="var(--signal)">DR</text>
+                <rect x="564" y="26" width="40" height="28" rx="4" class="f-surf st-ink"/><text class="mnsm" x="584" y="45" text-anchor="middle">R3</text>
+                <line x1="424" y1="54" x2="424" y2="60" class="st-rule"/><line x1="504" y1="54" x2="504" y2="60" class="st-rule"/><line x1="584" y1="54" x2="584" y2="60" class="st-rule"/>
+                <text class="sm" x="380" y="84">เครือข่ายที่มีเราเตอร์ต่ออยู่ <tspan font-weight="600">หลายตัว</tspan> (เช่น LAN)</text>
+                <text class="sm" x="380" y="102" fill="var(--signal)">ต้องเลือก designated router (DR) มาเป็นตัวแทน</text>
+                <text class="sm" x="380" y="120" fill="var(--ink-faint)">มิฉะนั้นจะต้องประกาศลิงก์ n(n−1)/2 เส้น</text>
+
+                <text class="lbl" x="20" y="150" font-weight="600">3 · Stub</text>
+                <line x1="140" y1="192" x2="300" y2="192" class="st-rule" stroke-width="3"/>
+                <rect x="60" y="174" width="46" height="34" rx="4" class="f-surf st-ink"/><text class="mnsm" x="83" y="195" text-anchor="middle">R1</text>
+                <line x1="106" y1="192" x2="140" y2="192" class="st-rule"/>
+                <text class="sm" x="20" y="228">เครือข่ายที่มีเราเตอร์ต่ออยู่ <tspan font-weight="600">ตัวเดียว</tspan> — ข้อมูลเข้าออกทางเดียว ไม่ใช่ทางผ่าน</text>
+
+                <text class="lbl" x="380" y="150" font-weight="600">4 · Virtual link</text>
+                <rect x="400" y="174" width="46" height="34" rx="4" class="f-surf st-ink"/><text class="mnsm" x="423" y="195" text-anchor="middle">R1</text>
+                <rect x="600" y="174" width="46" height="34" rx="4" class="f-surf st-ink"/><text class="mnsm" x="623" y="195" text-anchor="middle">R2</text>
+                <path d="M446 191 Q523 150 600 191" class="st-sig" stroke-dasharray="6 4" stroke-width="2"/>
+                <text class="sm" x="380" y="228">เส้นทางเสมือนที่ผู้ดูแลสร้างขึ้นเมื่อเส้นทางจริงระหว่าง area ขาด</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 11.22 – 11.25</b>Transient link ต้องมี designated router เพื่อลดจำนวนการประกาศลิงก์</div>
+          </div>
+
+          <h3 id="ospfpkt">ห้าชนิดของแพ็กเก็ต OSPF</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th class="num">Type</th><th>แพ็กเก็ต</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td class="num">1</td><td><strong>Hello</strong></td>
+                    <td>สร้างความสัมพันธ์กับเพื่อนบ้าน และทดสอบว่าเพื่อนบ้านยังเข้าถึงได้
+                        — <strong>ขั้นแรกสุดของ link state routing เสมอ</strong> ต้องทักทายก่อนจึงจะ flood ข้อมูลได้</td></tr>
+                <tr><td class="num">2</td><td><strong>Database description</strong></td>
+                    <td>เมื่อเราเตอร์เพิ่งเข้าระบบหรือเพิ่งฟื้นจากการล่ม ต้องการฐานข้อมูลทั้งหมด
+                        เพื่อนบ้านจะส่งข้อความนี้มา — <strong>เป็นเพียง “สารบัญ” ไม่ใช่ข้อมูลเต็ม</strong></td></tr>
+                <tr><td class="num">3</td><td><strong>Link state request</strong></td>
+                    <td>ขอรายการที่ต้องการ (หลังจากดูสารบัญแล้วรู้ว่าตัวเองขาดอะไร)</td></tr>
+                <tr><td class="num">4</td><td><strong>Link state update</strong></td>
+                    <td>ข้อความหลักที่ขนข้อมูลจริง — บรรจุ <strong>LSA</strong> ได้หลายรายการ</td></tr>
+                <tr><td class="num">5</td><td><strong>Link state acknowledgment</strong></td>
+                    <td>ยืนยันการรับ ทำให้ OSPF เป็นการ flood ที่เชื่อถือได้</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="lsa">ห้าชนิดของ LSA</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>LSA</th><th>ใครประกาศ</th><th>Link state ID</th><th>ประกาศอะไร</th></tr></thead>
+              <tbody>
+                <tr><td><strong>1. Router link</strong></td><td>เราเตอร์ทุกตัว</td><td>IP address ของเราเตอร์</td>
+                    <td>ลิงก์ทั้งหมดที่เราเตอร์ตัวนั้นต่ออยู่</td></tr>
+                <tr><td><strong>2. Network link</strong></td><td>Designated router</td><td>IP address ของ DR</td>
+                    <td>รายชื่อเราเตอร์ทั้งหมดที่ต่ออยู่กับเครือข่าย transient นั้น</td></tr>
+                <tr><td><strong>3. Summary link to network</strong></td><td>Area border router</td><td>Address ของเครือข่าย</td>
+                    <td>สรุปเครือข่ายภายใน area ให้ area อื่นรู้</td></tr>
+                <tr><td><strong>4. Summary link to AS boundary</strong></td><td>Area border router</td><td>IP address ของ boundary router</td>
+                    <td>บอกเส้นทางไปยังเราเตอร์ที่เชื่อมออกนอก AS</td></tr>
+                <tr><td><strong>5. External link</strong></td><td>AS boundary router</td><td>Address ของเครือข่ายภายนอก</td>
+                    <td>ประกาศเครือข่ายที่อยู่นอก AS นี้</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">Example 11.9 · 11.10</span> ใครประกาศ LSA อะไรบ้าง</div>
+            <div class="calc__body">
+              <p>โครงสร้าง: R1 ต่อกับ N1 และ N2 · R2 ต่อกับ N1 เท่านั้น · R3 ต่อกับ N2 และ N3</p>
+              <h4>Router link LSA — ใครส่งบ้าง</h4>
+              <div class="eq"><span class="ok">เราเตอร์ทุกตัวส่ง router link LSA เสมอ</span>
+  R1 : มี 2 ลิงก์ (N1, N2)
+  R2 : มี 1 ลิงก์ (N1)
+  R3 : มี 2 ลิงก์ (N2, N3)</div>
+              <h4>Network link LSA — ใครส่งบ้าง</h4>
+              <div class="eq">ทุกเครือข่ายต้องมีการประกาศ โดย <span class="hi">designated router</span> เท่านั้น
+
+  N1 : <span class="ok">R1</span> เป็นผู้ประกาศ — เพราะเป็นเราเตอร์ตัวเดียวที่ต่ออยู่ จึงเป็น DR โดยปริยาย
+       (หมายเหตุ: ในตัวอย่างนี้ R2 ก็ต่อกับ N1 — ถ้ามีสองตัวขึ้นไปต้องเลือก DR)
+  N2 : <span class="ok">R1 หรือ R2 หรือ R3</span> ตัวใดตัวหนึ่ง ขึ้นกับว่าใครถูกเลือกเป็น DR
+  N3 : <span class="ok">R3</span> เป็นผู้ประกาศ — เป็นเราเตอร์ตัวเดียวที่ต่ออยู่ จึงเป็น DR</div>
+              <div class="ans"><b>หลักที่ต้องจำ:</b> router link → เราเตอร์ทุกตัวส่งเสมอ ·
+                network link → เฉพาะ DR ของเครือข่ายนั้นส่ง (ถ้ามีเราเตอร์ตัวเดียว ตัวนั้นเป็น DR อัตโนมัติ)</div>
+            </div>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">Note</span>
+            <p>แพ็กเก็ต OSPF ถูกห่อใน <strong>IP datagram โดยตรง</strong> (protocol = 89)
+               ไม่ได้ใช้ TCP หรือ UDP — ต่างจาก RIP ที่ใช้ UDP และ BGP ที่ใช้ TCP</p>
+          </div>
+
+          <h3 id="lsahdr">ฟิลด์สำคัญใน LSA general header</h3>
+          <ul>
+            <li><strong>Link state age</strong> — ตอนสร้างมีค่า 0 · เราเตอร์ที่ส่งต่อจะประมาณเวลาเดินทางแล้ว
+                <strong>บวกสะสมเข้าไป</strong> · ใช้ตัดสินว่าข้อมูลเก่าเกินไปหรือยัง</li>
+            <li><strong>E flag</strong> — ถ้าเป็น 1 หมายถึง area นี้เป็น <strong>stub area</strong></li>
+            <li><strong>T flag</strong> — ถ้าเป็น 1 หมายถึงเราเตอร์รองรับ <strong>type of service หลายแบบ</strong></li>
+            <li><strong>Advertising router</strong> — IP address ของเราเตอร์ที่เป็นเจ้าของข้อความนี้</li>
+            <li><strong>Link state sequence number</strong> — เลขลำดับ ใช้ตรวจว่าข้อมูลใหม่กว่าที่มีอยู่หรือไม่ (กัน flooding วนไม่จบ)</li>
+          </ul>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s117"><span class="tag">11-7</span> Path Vector Routing และ BGP</h2>
+          <div class="sec__rule"></div>
+
+          <p>ทั้ง distance vector และ link state ใช้ไม่ได้ระหว่าง AS เพราะ</p>
+          <ul>
+            <li><strong>Distance vector</strong> ไม่เสถียรเมื่อโดเมนกว้างเกินไม่กี่ฮอป (count to infinity)</li>
+            <li><strong>Link state</strong> ต้องใช้ทรัพยากรมหาศาลในการคำนวณ และการ flood ทั้งอินเทอร์เน็ตเป็นไปไม่ได้</li>
+            <li>ยิ่งไปกว่านั้น ระหว่าง AS มี <strong>เรื่องนโยบาย</strong> ที่ metric ตัวเลขอธิบายไม่ได้ —
+                เช่น “ห้ามส่งทราฟฟิกผ่านประเทศนั้น” หรือ “ไม่ทำ transit ให้คู่แข่ง”</li>
+          </ul>
+
+          <div class="note">
+            <span class="note__k">Example 11.10 — เปรียบเทียบให้เห็นภาพ</span>
+            <p>Distance vector เหมือน <strong>แผนที่ในประเทศ</strong> — บอกถนนไปแต่ละเมืองและระยะทาง<br>
+               Path vector เหมือน <strong>แผนที่โลก</strong> — บอกว่าเมืองไหนอยู่ในประเทศไหน และต้องผ่านประเทศใดบ้างก่อนถึงเมืองนั้น</p>
+          </div>
+
+          <h3 id="pvops">การทำงานของ path vector</h3>
+          <ol>
+            <li><strong>Sharing</strong> — <span class="term">speaker node</span> ของแต่ละ AS แชร์ตารางกับเพื่อนบ้านที่อยู่ติดกัน
+                <br><strong>สิ่งที่โฆษณาคือ “เส้นทาง (path)” ไม่ใช่ “metric”</strong></li>
+            <li><strong>Updating</strong> — เมื่อได้รับตาราง ให้เพิ่มโหนดที่ยังไม่มี และ
+                <strong>เติม AS ของตัวเองกับ AS ที่ส่งมาเข้าไปในรายการเส้นทาง</strong> → ตารางจึงแสดงเส้นทางแบบเต็ม</li>
+            <li><strong>Loop prevention</strong> — ก่อนรับเส้นทางใด ให้ตรวจว่า <strong>AS ของตัวเองอยู่ในรายการหรือไม่</strong>
+                ถ้าอยู่ แปลว่าเส้นทางนี้วนกลับมาหาตัวเอง → ทิ้งทันที
+                <br><em>นี่คือข้อได้เปรียบใหญ่ที่สุดเหนือ distance vector — ตรวจ loop ได้ทันทีจากตัวข้อมูลเอง</em></li>
+            <li><strong>Policy routing</strong> — ถ้ามี AS ใดในรายการที่ขัดกับนโยบายขององค์กร
+                ให้ <strong>เพิกเฉยต่อเส้นทางนั้น</strong> ไม่ปรับตาราง และไม่ส่งต่อให้เพื่อนบ้าน</li>
+            <li><strong>Optimum path</strong> — ปัญหาคือแต่ละ AS นิยาม metric ต่างกัน จึงเทียบกันไม่ได้
+                <br>“เส้นทางที่ดีที่สุด” จึงหมายถึง <strong>เส้นทางที่เหมาะกับองค์กรนั้น</strong>
+                <br>ในหนังสือเลือกเกณฑ์ง่าย ๆ คือ <strong>จำนวน AS ที่ต้องผ่านน้อยที่สุด</strong>
+                แต่ในทางปฏิบัติอาจใช้ความปลอดภัย ความน่าเชื่อถือ หรือราคาก็ได้</li>
+          </ol>
+
+          <h3 id="astypes">สามชนิดของ AS</h3>
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 200" width="700" role="img" aria-label="สามชนิดของ autonomous system">
+                <text class="lbl" x="20" y="20" font-weight="600">Stub AS</text>
+                <ellipse cx="110" cy="80" rx="70" ry="40" class="f-accw st-acc"/>
+                <text class="mnsm" x="110" y="84" text-anchor="middle" fill="var(--accent-deep)">AS</text>
+                <line x1="180" y1="80" x2="215" y2="80" class="st-rule" stroke-width="2"/>
+                <circle cx="228" cy="80" r="10" class="f-surf2 st-rule"/>
+                <text class="sm" x="20" y="140">มีการเชื่อมต่อ <tspan font-weight="600">เส้นเดียว</tspan> ไปยัง AS อื่น</text>
+                <text class="sm" x="20" y="158">เป็นได้เพียง <tspan font-weight="600">ต้นทางหรือปลายทาง</tspan> ของข้อมูล</text>
+                <text class="sm" x="20" y="176" fill="var(--ink-faint)">ทราฟฟิกไม่วิ่งผ่าน · เช่นองค์กรลูกค้าทั่วไป</text>
+
+                <text class="lbl" x="250" y="20" font-weight="600">Multihomed AS</text>
+                <ellipse cx="340" cy="80" rx="70" ry="40" class="f-accw st-acc"/>
+                <text class="mnsm" x="340" y="84" text-anchor="middle" fill="var(--accent-deep)">AS</text>
+                <line x1="410" y1="62" x2="445" y2="50" class="st-rule" stroke-width="2"/>
+                <line x1="410" y1="98" x2="445" y2="110" class="st-rule" stroke-width="2"/>
+                <circle cx="456" cy="46" r="9" class="f-surf2 st-rule"/><circle cx="456" cy="114" r="9" class="f-surf2 st-rule"/>
+                <text class="sm" x="250" y="140">มีการเชื่อมต่อ <tspan font-weight="600">หลายเส้น</tspan></text>
+                <text class="sm" x="250" y="158">แต่ยังคงเป็นแค่ต้นทาง/ปลายทาง</text>
+                <text class="sm" x="250" y="176" fill="var(--ink-faint)">ไม่ยอมให้ทราฟฟิกคนอื่นวิ่งผ่าน</text>
+
+                <text class="lbl" x="480" y="20" font-weight="600" fill="var(--signal)">Transit AS</text>
+                <ellipse cx="570" cy="80" rx="70" ry="40" class="f-sigw st-sig"/>
+                <text class="mnsm" x="570" y="84" text-anchor="middle" fill="var(--signal)">AS</text>
+                <line x1="500" y1="80" x2="470" y2="80" class="st-sig" stroke-width="2"/>
+                <line x1="640" y1="80" x2="672" y2="80" class="st-sig" stroke-width="2"/>
+                <circle cx="462" cy="80" r="9" class="f-surf2 st-rule"/><circle cx="680" cy="80" r="9" class="f-surf2 st-rule"/>
+                <text class="sm" x="480" y="140">เป็น multihomed AS ที่ <tspan font-weight="600" fill="var(--signal)">ยอมให้</tspan></text>
+                <text class="sm" x="480" y="158">ทราฟฟิกของคนอื่นวิ่งผ่านได้</text>
+                <text class="sm" x="480" y="176" fill="var(--ink-faint)">เช่น ISP ระดับชาติหรือระดับโลก</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>ความต่างสำคัญ</b>Multihomed กับ Transit ต่างกันที่ “ยอมให้ทราฟฟิกคนอื่นวิ่งผ่านหรือไม่” เท่านั้น</div>
+          </div>
+
+          <h3 id="bgp">BGP — รายละเอียดที่ต้องจำ</h3>
+
+          <h4>Path attributes สามตัวหลัก</h4>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Attribute</th><th>ความหมาย</th></tr></thead>
+              <tbody>
+                <tr><td class="num">ORIGIN</td><td>แหล่งที่มาของข้อมูลเส้นทางนี้ (มาจาก RIP, OSPF หรือแหล่งอื่น)</td></tr>
+                <tr><td class="num">AS_PATH</td><td><strong>รายการของ AS ที่ต้องผ่านเพื่อไปถึงปลายทาง</strong> — หัวใจของ path vector และเป็นตัวป้องกัน loop</td></tr>
+                <tr><td class="num">NEXT-HOP</td><td>เราเตอร์ตัวถัดไปที่ควรส่งแพ็กเก็ตไป</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4>สองชนิดของ BGP session</h4>
+          <ul>
+            <li><strong>External BGP (E-BGP)</strong> — คุยกับ speaker node ที่อยู่ <strong>ต่าง AS</strong></li>
+            <li><strong>Internal BGP (I-BGP)</strong> — คุยกับเราเตอร์ <strong>ภายใน AS เดียวกัน</strong>
+                เพื่อกระจายข้อมูลที่ได้จากภายนอกให้เราเตอร์ทุกตัวใน AS รู้ตรงกัน</li>
+          </ul>
+
+          <h4>สี่ชนิดของข้อความ BGP</h4>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>ข้อความ</th><th>หน้าที่</th></tr></thead>
+              <tbody>
+                <tr><td><strong>Open</strong></td><td>เปิดการเชื่อมต่อกับเพื่อนบ้าน (หลังจากเปิด TCP connection แล้ว)</td></tr>
+                <tr><td><strong>Update</strong></td><td>ข้อความหลัก — ประกาศเส้นทางใหม่ (พร้อม path attributes + NLRI)
+                    และ/หรือ ถอนเส้นทางเดิม</td></tr>
+                <tr><td><strong>Keepalive</strong></td><td>ส่งเป็นระยะเพื่อบอกว่ายังมีชีวิต ป้องกันคู่สนทนาคิดว่าล่ม</td></tr>
+                <tr><td><strong>Notification</strong></td><td>แจ้งข้อผิดพลาด หรือแจ้งว่าจะปิดการเชื่อมต่อ</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">NLRI และการห่อ</span>
+            <p><strong>NLRI (Network Layer Reachability Information)</strong> — ส่วนที่ระบุว่า
+               ข้อความนี้กำลังโฆษณาเครือข่ายใด ประกอบด้วย <strong>ฟิลด์ length + IP address prefix</strong>
+               การเก็บ length ไว้ด้วยนี่เองที่ทำให้ <strong>BGP4 รองรับ classless addressing และ CIDR ได้</strong><br><br>
+               <strong>BGP ใช้บริการของ TCP ที่พอร์ต 179</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">ตารางเทียบสามโพรโทคอล — จำแค่ตารางนี้ก็เกือบพอ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>RIP</th><th>OSPF</th><th>BGP</th></tr></thead>
+              <tbody>
+                <tr><td>อัลกอริทึม</td><td>Distance vector</td><td>Link state</td><td>Path vector</td></tr>
+                <tr><td>ขอบเขต</td><td>Intra-domain</td><td>Intra-domain</td><td><strong>Inter-domain</strong></td></tr>
+                <tr><td>Metric</td><td>Hop count</td><td>ผู้ดูแลกำหนด (throughput, delay ฯลฯ)</td><td>ไม่ใช้ metric — ใช้ policy + AS_PATH</td></tr>
+                <tr><td>อนันต์</td><td><strong>16</strong></td><td>—</td><td>—</td></tr>
+                <tr><td>Transport</td><td><strong>UDP พอร์ต 520</strong></td><td><strong>IP โดยตรง protocol 89</strong></td><td><strong>TCP พอร์ต 179</strong></td></tr>
+                <tr><td>แชร์กับใคร</td><td>เพื่อนบ้านเท่านั้น</td><td>ทุกโหนดในโดเมน (flooding)</td><td>Speaker node ของเพื่อนบ้าน</td></tr>
+                <tr><td>แชร์อะไร</td><td>ตารางระยะทางทั้งอัน</td><td>สถานะลิงก์ของตัวเอง (LSP)</td><td>รายการ AS ที่ต้องผ่าน</td></tr>
+                <tr><td>ความถี่</td><td>ทุก 30 วินาที</td><td>เมื่อเปลี่ยน + ทุก 60 นาที/2 ชั่วโมง</td><td>เมื่อเปลี่ยน + keepalive</td></tr>
+                <tr><td>ป้องกัน loop</td><td>Split horizon + poison reverse + นิยามอนันต์</td><td>มีแผนที่ครบจึงไม่เกิด loop</td><td>ตรวจว่า AS ตัวเองอยู่ใน AS_PATH หรือไม่</td></tr>
+                <tr><td>จุดอ่อน</td><td>Count to infinity · จำกัด 15 ฮอป</td><td>ใช้ CPU/หน่วยความจำมาก · flooding หนัก</td><td>ซับซ้อน · ขึ้นกับนโยบาย</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+
+/* shared topology for Lab 01 and Lab 03 */
+var NODES = { A: [70, 100], B: [230, 40], C: [230, 160], D: [420, 60], E: [430, 160] };
+var EDGES = [['A', 'B', 2], ['A', 'C', 5], ['B', 'C', 1], ['B', 'D', 3], ['C', 'E', 1], ['D', 'E', 2]];
+var NAMES = Object.keys(NODES);
+var INF = Infinity;
+
+function neighbours(x) {
+  var r = {};
+  EDGES.forEach(function (e) {
+    if (e[0] === x) r[e[1]] = e[2];
+    if (e[1] === x) r[e[0]] = e[2];
+  });
+  return r;
+}
+
+function drawGraph(svg, opts) {
+  opts = opts || {};
+  svg.innerHTML = '';
+  EDGES.forEach(function (e) {
+    var a = NODES[e[0]], b = NODES[e[1]];
+    var on = opts.treeEdges && opts.treeEdges.some(function (t) {
+      return (t[0] === e[0] && t[1] === e[1]) || (t[0] === e[1] && t[1] === e[0]);
+    });
+    svg.appendChild(svgEl('line', {
+      x1: a[0], y1: a[1], x2: b[0], y2: b[1],
+      stroke: on ? 'var(--signal)' : 'var(--rule-strong)',
+      'stroke-width': on ? 3 : 1.4
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: (a[0] + b[0]) / 2 - 11, y: (a[1] + b[1]) / 2 - 10, width: 22, height: 18, rx: 3,
+      fill: 'var(--surface)', stroke: on ? 'var(--signal)' : 'var(--rule)'
+    }));
+    svg.appendChild(svgEl('text', {
+      x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 + 4, 'text-anchor': 'middle', class: 'mnsm',
+      fill: on ? 'var(--signal)' : 'var(--ink-soft)'
+    }, e[2]));
+  });
+  NAMES.forEach(function (n) {
+    var p = NODES[n];
+    var st = opts.state ? opts.state[n] : null;
+    var fill = st === 'perm' ? 'var(--ok-wash)' : st === 'tent' ? 'var(--signal-wash)' : st === 'root' ? 'var(--accent-wash)' : 'var(--surface)';
+    var stroke = st === 'perm' ? 'var(--ok)' : st === 'tent' ? 'var(--signal)' : st === 'root' ? 'var(--accent)' : 'var(--rule-strong)';
+    svg.appendChild(svgEl('circle', { cx: p[0], cy: p[1], r: 20, fill: fill, stroke: stroke, 'stroke-width': st ? 2 : 1.2 }));
+    svg.appendChild(svgEl('text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', class: 'mn', 'font-weight': 600 }, n));
+    if (opts.dist && opts.dist[n] !== undefined) {
+      svg.appendChild(svgEl('text', { x: p[0], y: p[1] - 26, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--accent-deep)' },
+        opts.dist[n] === INF ? '∞' : String(opts.dist[n])));
+    }
+  });
+}
+
+/* ---------------- Lab 01 : distance vector ---------------- */
+(function () {
+  var svg = document.getElementById('dvSvg');
+  var out = document.getElementById('dvTables');
+  var hint = document.getElementById('dvHint');
+  var round, D, NH, changedCells;
+
+  function init() {
+    round = 0; D = {}; NH = {}; changedCells = {};
+    NAMES.forEach(function (x) {
+      D[x] = {}; NH[x] = {};
+      var nb = neighbours(x);
+      NAMES.forEach(function (y) {
+        if (y === x) { D[x][y] = 0; NH[x][y] = '—'; }
+        else if (nb[y] !== undefined) { D[x][y] = nb[y]; NH[x][y] = y; }
+        else { D[x][y] = INF; NH[x][y] = '—'; }
+      });
+    });
+    render('ตารางเริ่มต้น — แต่ละเราเตอร์รู้เฉพาะตัวเอง (0) และเพื่อนบ้านที่ต่อโดยตรง ที่เหลือเป็นอนันต์');
+  }
+
+  function stepRound() {
+    var newD = {}, newNH = {};
+    changedCells = {};
+    NAMES.forEach(function (x) { newD[x] = Object.assign({}, D[x]); newNH[x] = Object.assign({}, NH[x]); });
+
+    var changes = 0;
+    NAMES.forEach(function (x) {
+      var nb = neighbours(x);
+      Object.keys(nb).forEach(function (z) {
+        NAMES.forEach(function (y) {
+          if (y === x) return;
+          if (D[z][y] === INF) return;
+          var cand = nb[z] + D[z][y];
+          if (cand < newD[x][y]) {
+            newD[x][y] = cand; newNH[x][y] = z;
+            changedCells[x + y] = 1; changes++;
+          }
+        });
+      });
+    });
+    D = newD; NH = newNH; round++;
+    render(changes === 0
+      ? 'ไม่มีค่าใดเปลี่ยนอีกแล้ว — ตาราง <b>ลู่เข้า (converged)</b> ทุกเราเตอร์รู้เส้นทางที่สั้นที่สุดไปทุกปลายทาง'
+      : 'รอบนี้มี <b>' + changes + '</b> ช่องที่ถูกปรับ (ไฮไลต์สีส้ม) — เกิดจากการนำ D<sub>x</sub>(y) = min { c(x,z) + D<sub>z</sub>(y) } มาใช้กับทุกคู่');
+  }
+
+  function render(msg) {
+    drawGraph(svg, {});
+    var html = '<div class="tbl-wrap" style="margin-top:0"><table><thead><tr><th>ที่ตาราง</th>' +
+      NAMES.map(function (y) { return '<th class="num">ไป ' + y + '</th>'; }).join('') + '</tr></thead><tbody>';
+    NAMES.forEach(function (x) {
+      html += '<tr><td class="num" style="font-weight:600">' + x + '</td>';
+      NAMES.forEach(function (y) {
+        var v = D[x][y];
+        var hl = changedCells[x + y];
+        html += '<td class="num"' + (hl ? ' style="background:var(--signal-wash);color:var(--signal);font-weight:600"' : '') + '>' +
+          (v === INF ? '∞' : v) + (x !== y && v !== INF ? '<br><span style="color:var(--ink-faint);font-size:.75rem">ผ่าน ' + NH[x][y] + '</span>' : '') +
+          '</td>';
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    out.innerHTML = html;
+    hint.innerHTML = msg;
+    document.getElementById('dvRound').textContent = 'รอบที่ ' + round;
+  }
+
+  document.getElementById('dvNext').addEventListener('click', stepRound);
+  document.getElementById('dvReset').addEventListener('click', init);
+  init();
+})();
+
+/* ---------------- Lab 02 : count to infinity ---------------- */
+(function () {
+  var svg = document.getElementById('ciSvg');
+  var out = document.getElementById('ciOut');
+  var split = false, step = 0;
+  var log = [];
+
+  function reset() {
+    step = 0;
+    log = [{ ev: 'สถานะปกติ — A ต่อกับเครือข่าย X โดยตรง (cost 1) · B ไปถึง X ผ่าน A (cost 2)', a: 1, b: 2, aVia: 'ตรง', bVia: 'A' }];
+    draw();
+  }
+
+  function next() {
+    var last = log[log.length - 1];
+    if (step === 0) {
+      log.push({ ev: '<b style="color:var(--err)">ลิงก์ A–X ขาด</b> · A ตั้งค่า X = ∞ ทันที แต่ยังไม่ทันบอกใคร', a: '∞', b: 2, aVia: '—', bVia: 'A', broke: true });
+      step++;
+    } else if (!split) {
+      if (step === 1) {
+        log.push({ ev: 'จังหวะร้าย: <b>B ส่งอัปเดตตามรอบก่อน</b> บอกว่า “ฉันไป X ได้ cost 2” · A เชื่อ เพราะดูเหมือนมีทางอื่น → A = 2 + 1 = 3 ผ่าน B', a: 3, b: 2, aVia: 'B', bVia: 'A' });
+      } else {
+        var av = typeof last.a === 'number' ? last.a : 1;
+        var bv = av + 1, av2 = bv + 1;
+        if (bv >= 16 || av2 >= 16) {
+          log.push({ ev: '<b style="color:var(--ok)">ค่าไต่ถึง 16 = อนันต์</b> · ทั้งสองฝ่ายจึงยอมรับว่า X ไปไม่ถึงแล้ว — จบการนับ แต่กว่าจะรู้ตัวก็เสียเวลาไปหลายรอบ', a: '∞', b: '∞', aVia: '—', bVia: '—', done: true });
+        } else {
+          log.push({ ev: 'A บอก B ว่า cost = ' + av + ' → B ปรับเป็น ' + bv + ' · แล้ว B บอก A → A ปรับเป็น ' + av2 + ' · <b>ไต่ขึ้นทีละหนึ่งไม่จบสิ้น</b>', a: av2, b: bv, aVia: 'B', bVia: 'A' });
+        }
+      }
+      step++;
+    } else {
+      if (step === 1) {
+        log.push({ ev: '<b style="color:var(--ok)">Split horizon ทำงาน</b> — B เรียนรู้ทาง X มาจาก A จึง <b>ไม่โฆษณา X กลับไปหา A</b> · A จึงไม่มีข้อมูลปลอมให้เชื่อ ค่ายังเป็น ∞', a: '∞', b: 2, aVia: '—', bVia: 'A' });
+      } else if (step === 2) {
+        log.push({ ev: 'A ประกาศ X = ∞ ออกไป (poison reverse ทำให้ชัดเจนยิ่งขึ้น) · B รับทราบและตั้ง X = ∞ ตาม', a: '∞', b: '∞', aVia: '—', bVia: '—', done: true });
+      }
+      step++;
+    }
+    draw();
+  }
+
+  function draw() {
+    svg.innerHTML = '';
+    var cur = log[log.length - 1];
+    svg.appendChild(svgEl('rect', { x: 40, y: 40, width: 90, height: 44, rx: 5, fill: 'var(--surface-2)', stroke: 'var(--rule-strong)' }));
+    svg.appendChild(svgEl('text', { x: 85, y: 67, 'text-anchor': 'middle', class: 'mn' }, 'Net X'));
+    svg.appendChild(svgEl('circle', { cx: 260, cy: 62, r: 24, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: 260, y: 67, 'text-anchor': 'middle', class: 'mn', 'font-weight': 600 }, 'A'));
+    svg.appendChild(svgEl('circle', { cx: 460, cy: 62, r: 24, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: 460, y: 67, 'text-anchor': 'middle', class: 'mn', 'font-weight': 600 }, 'B'));
+
+    var broken = step >= 1;
+    svg.appendChild(svgEl('line', {
+      x1: 130, y1: 62, x2: 236, y2: 62,
+      stroke: broken ? 'var(--err)' : 'var(--ok)', 'stroke-width': 2.5,
+      'stroke-dasharray': broken ? '6 5' : ''
+    }));
+    if (broken) {
+      svg.appendChild(svgEl('text', { x: 183, y: 46, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--err)', 'font-weight': 600 }, '✗ ขาด'));
+    }
+    svg.appendChild(svgEl('line', { x1: 284, y1: 62, x2: 436, y2: 62, stroke: 'var(--rule-strong)', 'stroke-width': 2 }));
+    svg.appendChild(svgEl('text', { x: 360, y: 46, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'cost 1'));
+
+    svg.appendChild(svgEl('text', { x: 260, y: 108, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, 'A: X = ' + cur.a + '  (ผ่าน ' + cur.aVia + ')'));
+    svg.appendChild(svgEl('text', { x: 460, y: 108, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, 'B: X = ' + cur.b + '  (ผ่าน ' + cur.bVia + ')'));
+    svg.appendChild(svgEl('text', { x: 560, y: 24, class: 'mnsm', fill: 'var(--ink-faint)' }, split ? 'split horizon: เปิด' : 'split horizon: ปิด'));
+
+    out.innerHTML = '<div class="out">' + log.map(function (l, i) {
+      return '<div class="row"><span class="k">' + (i === 0 ? 'เริ่มต้น' : 'รอบที่ ' + i) + '</span><span class="v">' + l.ev +
+        '<br><span style="color:var(--ink-faint)">A: X = ' + l.a + ' · B: X = ' + l.b + '</span></span></div>';
+    }).join('') + '</div>';
+
+    var done = log[log.length - 1].done;
+    document.getElementById('ciNext').disabled = !!done;
+    document.getElementById('ciNext').textContent = done ? '✓ จบแล้ว' : '▶ รอบถัดไป';
+  }
+
+  function setMode(s) {
+    split = s;
+    document.getElementById('ciOff').setAttribute('aria-pressed', !s);
+    document.getElementById('ciOn').setAttribute('aria-pressed', s);
+    reset();
+  }
+  document.getElementById('ciOff').addEventListener('click', function () { setMode(false); });
+  document.getElementById('ciOn').addEventListener('click', function () { setMode(true); });
+  document.getElementById('ciNext').addEventListener('click', next);
+  document.getElementById('ciReset').addEventListener('click', reset);
+  setMode(false);
+})();
+
+/* ---------------- Lab 03 : Dijkstra ---------------- */
+(function () {
+  var svg = document.getElementById('djSvg');
+  var out = document.getElementById('djOut');
+  var root, dist, prev, perm, steps, log;
+
+  function init() {
+    root = document.getElementById('djRoot').value;
+    dist = {}; prev = {}; perm = {}; log = [];
+    NAMES.forEach(function (n) { dist[n] = n === root ? 0 : INF; prev[n] = null; });
+    log.push('ตั้งค่าเริ่มต้น: ระยะทางของ <b>' + root + '</b> = 0 · โหนดอื่นทั้งหมด = ∞ · ยังไม่มีโหนดใดอยู่ในชุด permanent');
+    draw();
+  }
+
+  function step() {
+    /* pick min tentative */
+    var best = null;
+    NAMES.forEach(function (n) {
+      if (!perm[n] && dist[n] !== INF && (best === null || dist[n] < dist[best])) best = n;
+    });
+    if (best === null) { log.push('<b style="color:var(--ok)">เสร็จสมบูรณ์</b> — ไม่มีโหนดที่เข้าถึงได้เหลืออยู่ในชุด tentative แล้ว'); draw(); return; }
+    perm[best] = 1;
+    var msg = 'ย้าย <b>' + best + '</b> (ระยะทาง ' + dist[best] + ') เข้าชุด <b>permanent</b> เพราะเป็นค่าน้อยที่สุดในชุด tentative';
+    var nb = neighbours(best), upd = [];
+    Object.keys(nb).forEach(function (y) {
+      if (perm[y]) return;
+      var cand = dist[best] + nb[y];
+      if (cand < dist[y]) {
+        upd.push(y + ': ' + (dist[y] === INF ? '∞' : dist[y]) + ' → ' + cand + ' (ผ่าน ' + best + ')');
+        dist[y] = cand; prev[y] = best;
+      }
+    });
+    msg += upd.length ? ' · จากนั้นปรับระยะทางของเพื่อนบ้าน — ' + upd.join(' · ') : ' · เพื่อนบ้านไม่มีค่าใดดีขึ้น จึงไม่ปรับ';
+    log.push(msg);
+    draw();
+  }
+
+  function draw() {
+    var state = {}, treeEdges = [];
+    NAMES.forEach(function (n) {
+      state[n] = n === root ? 'root' : perm[n] ? 'perm' : dist[n] !== INF ? 'tent' : null;
+      if (prev[n] && perm[n]) treeEdges.push([prev[n], n]);
+    });
+    drawGraph(svg, { state: state, dist: dist, treeEdges: treeEdges });
+
+    var permList = NAMES.filter(function (n) { return perm[n]; });
+    var tentList = NAMES.filter(function (n) { return !perm[n] && dist[n] !== INF; });
+    out.innerHTML = '<div class="out">' +
+      '<div class="row"><span class="k">Permanent (เขียว)</span><span class="v ok">' +
+        (permList.map(function (n) { return n + '=' + dist[n]; }).join(' · ') || '—') + '</span></div>' +
+      '<div class="row"><span class="k">Tentative (ส้ม)</span><span class="v hi">' +
+        (tentList.map(function (n) { return n + '=' + dist[n]; }).join(' · ') || '—') + '</span></div>' +
+      '<div class="row"><span class="k">ยังไปไม่ถึง</span><span class="v">' +
+        (NAMES.filter(function (n) { return dist[n] === INF; }).join(' · ') || '—') + '</span></div>' +
+      log.map(function (l, i) {
+        return '<div class="row"><span class="k">ขั้นที่ ' + i + '</span><span class="v">' + l + '</span></div>';
+      }).join('') + '</div>';
+  }
+
+  document.getElementById('djNext').addEventListener('click', step);
+  document.getElementById('djReset').addEventListener('click', init);
+  document.getElementById('djRoot').addEventListener('change', init);
+  init();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'ข้อใดคือความแตกต่างหลักระหว่าง distance vector กับ link state routing',
+    a: ['DV แชร์สถานะลิงก์กับทุกโหนด ส่วน LS แชร์ตารางกับเพื่อนบ้าน', 'DV แชร์ตารางระยะทางทั้งอันกับเพื่อนบ้านเท่านั้น ส่วน LS แชร์สถานะลิงก์ของตัวเองไปยังทุกโหนด', 'ทั้งสองใช้อัลกอริทึม Dijkstra เหมือนกัน', 'DV ใช้ในระหว่าง AS ส่วน LS ใช้ภายใน AS'],
+    c: 1,
+    why: 'DV: “แชร์ทุกอย่างที่รู้ กับคนใกล้ตัว” · LS: “แชร์เฉพาะสิ่งที่รู้แน่ (ลิงก์ของตัวเอง) กับทุกคน” เมื่อทุกโหนดมีแผนที่ครบเหมือนกัน จึงคำนวณ Dijkstra ได้เอง'
+  },
+  {
+    q: 'ในการปรับตารางของ distance vector ถ้าข้อมูลใหม่มาจากเพื่อนบ้านคนเดียวกับที่เป็น next-node อยู่แล้ว ต้องทำอย่างไร',
+    a: ['เลือกค่าที่น้อยกว่าเสมอ', 'เก็บค่าเดิมไว้เสมอ', 'ต้องรับค่าใหม่เสมอ แม้ค่าใหม่จะเป็นอนันต์', 'ทิ้งข้อมูลใหม่'],
+    c: 2,
+    why: 'เพื่อนบ้านคนนั้นคือแหล่งข้อมูลของเรา ถ้ามันบอกว่าเส้นทางแย่ลงหรือขาดไป เราไม่มีทางเลือกอื่นนอกจากเชื่อ · ส่วนกฎ “เลือกค่าน้อยกว่า” ใช้เมื่อ next-node ต่างกัน (และถ้าเท่ากันให้เก็บของเดิม)'
+  },
+  {
+    q: 'RIP กำหนดให้ค่าใดหมายถึงอนันต์ และส่งผลอย่างไร',
+    a: ['15 · เครือข่ายกว้างได้ไม่เกิน 14 ฮอป', '16 · เครือข่ายกว้างได้ไม่เกิน 15 ฮอป', '255 · ไม่มีข้อจำกัด', '100 · เครือข่ายกว้างได้ไม่เกิน 99 ฮอป'],
+    c: 1,
+    why: 'การนิยามอนันต์เป็น 16 ทำให้กระบวนการ count to infinity จบเร็ว แต่ผลข้างเคียงคือเส้นทางที่มีมากกว่า 15 ฮอปจะถือว่าไปไม่ถึง RIP จึงใช้ได้กับ AS ขนาดเล็กถึงกลางเท่านั้น'
+  },
+  {
+    q: 'Split horizon ทำงานอย่างไร',
+    a: ['ส่งตารางทั้งอันให้ทุกเพื่อนบ้าน', 'ตัดข้อมูลที่เรียนรู้มาจากเพื่อนบ้านคนหนึ่งออก ก่อนส่งตารางกลับไปหาเพื่อนบ้านคนนั้น', 'แบ่งตารางเป็นสองส่วนเท่า ๆ กัน', 'ส่งข้อมูลเฉพาะเมื่อมีการเปลี่ยนแปลง'],
+    c: 1,
+    why: 'ถ้า B เรียนรู้ทางไป X มาจาก A การที่ B บอก A ว่า “ฉันไป X ได้” ก็ไร้ความหมายและอันตราย เพราะ A อาจเชื่อว่ามีทางอื่น split horizon จึงตัดข้อมูลนั้นออก'
+  },
+  {
+    q: 'ข้อจำกัดของ split horizon แบบธรรมดา (ที่ poison reverse เข้ามาแก้) คืออะไร',
+    a: ['ทำให้ข้อความอัปเดตใหญ่เกินไป', 'เพื่อนบ้านแยกไม่ออกว่า “ไม่มีข้อมูล” กับ “ไม่พูดเพราะ split horizon” จึงต้องรอ timer หมดอายุก่อน', 'ทำให้เกิด loop มากขึ้น', 'ใช้ไม่ได้กับ RIPv2'],
+    c: 1,
+    why: 'ปกติ DV จะลบเส้นทางเมื่อไม่ได้ข่าวมานาน แต่การเงียบเพราะ split horizon กับการเงียบเพราะเส้นทางตายนั้นแยกไม่ออก poison reverse จึงยังโฆษณาต่อ แต่ประกาศด้วยค่าอนันต์เพื่อเตือนอย่างชัดเจน'
+  },
+  {
+    q: 'ตาราง RIP มี 20 รายการ ไม่ได้รับข่าวของ 5 เส้นทางมา 200 วินาที มีไทเมอร์กี่ตัวที่กำลังทำงาน',
+    a: ['20 ตัว', '21 ตัว', '25 ตัว', '26 ตัว'],
+    c: 1,
+    why: 'periodic timer 1 ตัว (มีตัวเดียวต่อเราเตอร์) + expiration timer 20 − 5 = 15 ตัว (5 เส้นทางหมดอายุไปแล้วเพราะ 200 > 180 วินาที) + garbage collection 5 ตัว (เพิ่งเริ่มนับ ยังไม่ถึง 120 วินาที) รวม 21 ตัว'
+  },
+  {
+    q: 'RIPv2 ต่างจาก RIPv1 ในข้อใด',
+    a: ['RIPv2 ใช้ link state แทน distance vector', 'RIPv2 รองรับ classless addressing มีการยืนยันตัวตน และใช้ multicast แทน broadcast', 'RIPv2 ใช้ TCP แทน UDP', 'RIPv2 ไม่มีข้อจำกัด 15 ฮอป'],
+    c: 1,
+    why: 'สามข้อปรับปรุงหลักของ RIPv2 คือ classless (ส่ง subnet mask ไปด้วย), authentication, และ multicast ไปยัง 224.0.0.9 ทำให้เฉพาะเราเตอร์ที่รัน RIP เท่านั้นที่ต้องประมวลผล ส่วนอัลกอริทึมและ 15 ฮอปยังเหมือนเดิม'
+  },
+  {
+    q: 'ในเครือข่าย OSPF ประเภท transient link เหตุใดจึงต้องเลือก designated router',
+    a: ['เพื่อให้มีเราเตอร์สำรอง', 'เพื่อลดจำนวนการประกาศลิงก์ — ถ้าไม่มี DR จะต้องประกาศลิงก์ n(n−1)/2 เส้น', 'เพื่อให้มี IP address ของเครือข่าย', 'เพื่อทำ authentication'],
+    c: 1,
+    why: 'ถ้าเราเตอร์ n ตัวต่ออยู่กับ LAN เดียวกัน และแต่ละตัวประกาศว่าตัวเองต่อกับทุกตัวที่เหลือ จะได้ลิงก์จำนวนมหาศาล การใช้ DR เป็นตัวแทน ทำให้แต่ละตัวประกาศแค่ “ต่อกับเครือข่ายนี้” เท่านั้น'
+  },
+  {
+    q: 'LSA ชนิด network link ถูกประกาศโดยใคร',
+    a: ['เราเตอร์ทุกตัวในเครือข่าย', 'Designated router ของเครือข่าย transient นั้น', 'Area border router', 'AS boundary router'],
+    c: 1,
+    why: 'router link LSA ประกาศโดยเราเตอร์ทุกตัวเสมอ · network link LSA ประกาศโดย DR เท่านั้น (ถ้าเครือข่ายมีเราเตอร์ตัวเดียว ตัวนั้นเป็น DR โดยปริยาย) · summary link ประกาศโดย area border router · external link ประกาศโดย AS boundary router'
+  },
+  {
+    q: 'BGP ป้องกัน routing loop ได้อย่างไร',
+    a: ['ใช้ TTL ในแพ็กเก็ต', 'นิยามอนันต์เป็น 16', 'ตรวจว่า AS ของตัวเองอยู่ในรายการ AS_PATH หรือไม่ ถ้าอยู่ให้ทิ้งเส้นทางนั้น', 'ใช้ split horizon'],
+    c: 2,
+    why: 'เพราะ path vector โฆษณา “รายการ AS ที่ต้องผ่าน” ไม่ใช่แค่ตัวเลขระยะทาง การเห็นชื่อ AS ตัวเองอยู่ในรายการจึงเป็นหลักฐานชัดเจนว่าเส้นทางนั้นวนกลับมา — ตรวจได้ทันทีโดยไม่ต้องรอไต่ค่าเหมือน DV'
+  },
+  {
+    q: 'AS ประเภทใดที่ยอมให้ทราฟฟิกของผู้อื่นวิ่งผ่านได้',
+    a: ['Stub AS', 'Multihomed AS', 'Transit AS', 'ทั้งสามประเภท'],
+    c: 2,
+    why: 'stub AS มีการเชื่อมต่อเส้นเดียวและเป็นได้แค่ต้นทาง/ปลายทาง · multihomed AS มีหลายเส้นแต่ยังไม่ยอมให้ผ่าน · transit AS คือ multihomed ที่ยอมให้ทราฟฟิกวิ่งผ่าน เช่น ISP ระดับชาติ'
+  },
+  {
+    q: 'โพรโทคอลชั้น transport ที่ RIP, OSPF และ BGP ใช้ตามลำดับคือข้อใด',
+    a: ['TCP 179 / UDP 520 / IP 89', 'UDP 520 / IP โดยตรง (protocol 89) / TCP 179', 'UDP 520 / TCP 179 / IP 89', 'ทั้งสามใช้ TCP'],
+    c: 1,
+    why: 'RIP ใช้ UDP พอร์ต 520 · OSPF ห่อในแพ็กเก็ต IP โดยตรงด้วย protocol number 89 (ไม่ผ่านชั้น transport เลย) · BGP ใช้ TCP พอร์ต 179 เพราะต้องการการส่งที่เชื่อถือได้สำหรับข้อมูลเส้นทางจำนวนมาก'
+  },
+  {
+    q: 'ใน BGP path attribute ตัวใดที่เก็บรายการ AS ที่ต้องผ่านเพื่อไปถึงปลายทาง',
+    a: ['ORIGIN', 'AS_PATH', 'NEXT-HOP', 'NLRI'],
+    c: 1,
+    why: 'AS_PATH คือหัวใจของ path vector routing ใช้ทั้งป้องกัน loop และเป็นข้อมูลให้ตัดสินใจเชิงนโยบาย · ORIGIN บอกแหล่งที่มาของข้อมูล · NEXT-HOP บอกเราเตอร์ตัวถัดไป · NLRI บอกว่าข้อความนี้โฆษณาเครือข่ายใด'
+  }
+]);
+</script>
+</body>
+</html>

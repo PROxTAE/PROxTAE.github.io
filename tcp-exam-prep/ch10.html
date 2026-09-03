@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 10 · Mobile IP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content">
+
+        <header class="chead">
+          <div class="chead__eyebrow">Chapter 10 · Network Layer</div>
+          <h1>Mobile IP</h1>
+          <div class="chead__en">Mobile IP</div>
+          <p class="chead__lede">IP address ถูกออกแบบมาสำหรับเครื่องที่ <em>อยู่กับที่</em>
+             เพราะส่วนหนึ่งของที่อยู่ระบุ “เครือข่ายที่เครื่องต่ออยู่” พอเครื่องย้ายเครือข่าย ที่อยู่จึงควรต้องเปลี่ยน —
+             แต่ถ้าเปลี่ยนที่อยู่ การเชื่อมต่อที่ค้างอยู่ก็ขาดหมด บทนี้คือวิธีแก้ปัญหานั้น</p>
+
+          <div class="goals">
+            <h2>สิ่งที่ต้องได้จากบทนี้</h2>
+            <ul>
+              <li>อธิบายเหตุผลที่ต้องมี care-of address ควบคู่กับ home address</li>
+              <li>บอกหน้าที่ของ home agent และ foreign agent</li>
+              <li>อธิบายสามเฟส: agent discovery, registration, data transfer</li>
+              <li>อธิบายและวาดภาพความไม่มีประสิทธิภาพสองแบบ: double crossing และ triangle routing</li>
+            </ul>
+          </div>
+        </header>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s101"><span class="tag">10-1</span> ปัญหาที่อยู่ และคำตอบคือ “มีสองที่อยู่”</h2>
+          <div class="sec__rule"></div>
+
+          <div class="note note--key">
+            <span class="note__k">Note (แก่นของบท)</span>
+            <p>IP address ถูกออกแบบมาให้ทำงานกับ <strong>เครื่องที่อยู่กับที่</strong>
+               เพราะส่วนหนึ่งของที่อยู่ (prefix) ระบุเครือข่ายที่เครื่องต่ออยู่</p>
+          </div>
+
+          <p>ถ้าเครื่องย้ายเครือข่าย มีทางเลือกที่ไม่ดีทั้งคู่</p>
+          <ul>
+            <li><strong>เปลี่ยน IP address ใหม่</strong> → การเชื่อมต่อที่ค้างอยู่ขาดทันที และคนอื่นที่รู้ที่อยู่เดิมจะติดต่อไม่ได้</li>
+            <li><strong>ใช้ที่อยู่เดิม</strong> → เราเตอร์จะส่งแพ็กเก็ตไปยังเครือข่ายเดิมเสมอ ซึ่งเครื่องไม่ได้อยู่ที่นั่นแล้ว</li>
+          </ul>
+
+          <p>Mobile IP แก้ด้วยการให้เครื่องเคลื่อนที่ <strong>มีที่อยู่สองค่าพร้อมกัน</strong></p>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Home address</th><th>Care-of address</th></tr></thead>
+              <tbody>
+                <tr><td>คืออะไร</td><td>ที่อยู่ถาวรของเครื่อง</td><td>ที่อยู่ชั่วคราวในเครือข่ายที่กำลังไปเยือน</td></tr>
+                <tr><td>เปลี่ยนไหม</td><td><strong>ไม่เปลี่ยน</strong> ตลอดชีวิตของเครื่อง</td><td><strong>เปลี่ยนทุกครั้ง</strong> ที่ย้ายเครือข่าย</td></tr>
+                <tr><td>โลกภายนอกใช้ค่าไหน</td><td><strong>ใช้ค่านี้</strong> — คนอื่นส่งหาเครื่องด้วยที่อยู่นี้</td><td>ใช้ภายในกลไก Mobile IP เท่านั้น</td></tr>
+                <tr><td>เชื่อมโยงกับ</td><td>Home agent</td><td>Foreign agent</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>Mobile IP มีที่อยู่สองค่าสำหรับเครื่องเคลื่อนที่ —
+               <strong>home address เป็นค่าถาวร</strong> ส่วน <strong>care-of address เปลี่ยนไปเรื่อยตามเครือข่ายที่ไปเยือน</strong></p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s102"><span class="tag">10-2</span> ตัวแทนสองตัว</h2>
+          <div class="sec__rule"></div>
+
+          <p>เพื่อให้ “การเปลี่ยนที่อยู่โปร่งใสต่ออินเทอร์เน็ตทั้งหมด” ต้องมีเราเตอร์สองตัวคอยช่วย</p>
+
+          <div class="plate">
+            <div class="plate__body">
+              <svg viewBox="0 0 700 230" width="700" role="img" aria-label="home agent และ foreign agent">
+                <rect x="20" y="40" width="230" height="150" rx="8" class="f-surf st-rule" stroke-dasharray="5 4"/>
+                <text class="mnsm" x="135" y="62" text-anchor="middle" fill="var(--ink-faint)">Home network</text>
+                <rect x="60" y="80" width="150" height="46" rx="5" class="f-accw st-acc" stroke-width="1.5"/>
+                <text class="mnsm" x="135" y="100" text-anchor="middle" fill="var(--accent-deep)" font-weight="600">Home Agent</text>
+                <text class="mnsm" x="135" y="116" text-anchor="middle">เราเตอร์ประจำเครือข่ายบ้าน</text>
+                <text class="mnsm" x="135" y="150" text-anchor="middle" fill="var(--ink-faint)">ตำแหน่งเดิมของเครื่อง</text>
+                <text class="mnsm" x="135" y="168" text-anchor="middle" fill="var(--ink-faint)">(ตอนนี้ว่างอยู่)</text>
+
+                <ellipse cx="350" cy="115" rx="52" ry="34" class="f-surf2 st-rule"/>
+                <text class="mnsm" x="350" y="119" text-anchor="middle" fill="var(--ink-faint)">Internet</text>
+                <path d="M250 115 L296 115 M404 115 L450 115" class="st-rule" stroke-dasharray="4 3"/>
+
+                <rect x="450" y="40" width="230" height="150" rx="8" class="f-surf st-rule" stroke-dasharray="5 4"/>
+                <text class="mnsm" x="565" y="62" text-anchor="middle" fill="var(--ink-faint)">Foreign network</text>
+                <rect x="490" y="80" width="150" height="46" rx="5" class="f-sigw st-sig" stroke-width="1.5"/>
+                <text class="mnsm" x="565" y="100" text-anchor="middle" fill="var(--signal)" font-weight="600">Foreign Agent</text>
+                <text class="mnsm" x="565" y="116" text-anchor="middle">เราเตอร์ของเครือข่ายที่ไปเยือน</text>
+                <circle cx="565" cy="158" r="18" class="f-accw st-acc"/>
+                <text class="mnsm" x="565" y="162" text-anchor="middle">MH</text>
+                <text class="mnsm" x="620" y="162" fill="var(--ink-faint)">ตำแหน่งจริงตอนนี้</text>
+                <line x1="565" y1="126" x2="565" y2="140" class="st-sig"/>
+
+                <text class="sm" x="20" y="216">Home agent: เก็บ care-of address ปัจจุบันไว้ · รับแพ็กเก็ตแทนเครื่อง แล้วส่งต่อผ่าน tunnel</text>
+              </svg>
+            </div>
+            <div class="plate__cap"><b>Figure 10.2</b>Home agent มักเป็นเราเตอร์ของเครือข่ายบ้าน · Foreign agent มักเป็นเราเตอร์ของเครือข่ายที่ไปเยือน</div>
+          </div>
+
+          <div class="note">
+            <span class="note__k">Colocated care-of address</span>
+            <p>ถ้าเครื่องเคลื่อนที่ทำหน้าที่เป็น foreign agent ให้ตัวเองด้วย (เช่นขอ IP ชั่วคราวจาก DHCP ของเครือข่ายนั้น)
+               ที่อยู่นั้นเรียกว่า <strong>colocated care-of address</strong><br>
+               ข้อดี: เครือข่ายที่ไปเยือนไม่ต้องมี foreign agent ก็ได้ · ข้อเสีย: ต้องมี IP ว่างให้ขอเสมอ</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s103"><span class="tag">10-3</span> สามเฟสของการสื่อสาร</h2>
+          <div class="sec__rule"></div>
+
+          <h3 id="discovery">เฟส 1 — Agent Discovery</h3>
+          <p>เครื่องเคลื่อนที่ต้องรู้ก่อนว่า “ตอนนี้ฉันอยู่ที่ไหน” และ “ใครคือ agent ในบริเวณนี้” ทำได้สองทาง</p>
+
+          <div class="note note--key">
+            <span class="note__k">Note (ออกสอบ)</span>
+            <p>Mobile IP <strong>ไม่ได้สร้างแพ็กเก็ตชนิดใหม่</strong> สำหรับ agent advertisement
+               แต่ใช้ <strong>router advertisement packet ของ ICMP</strong> แล้ว <strong>ต่อท้าย</strong>ด้วยข้อความ agent advertisement<br>
+               เช่นเดียวกัน agent solicitation ก็ใช้ <strong>router solicitation packet ของ ICMP</strong></p>
+          </div>
+
+          <ul>
+            <li><strong>Agent advertisement</strong> — agent ประกาศตัวเองเป็นระยะ ๆ เครื่องเคลื่อนที่ฟังแล้วรู้เอง
+                <br>ข้อมูลในข้อความ: type = 16, length, sequence number, <strong>lifetime</strong> (นานเท่าไรที่ยอมรับการลงทะเบียน),
+                <strong>code (แฟล็ก)</strong>, และ <strong>รายการ care-of address</strong> ที่ให้บริการ</li>
+            <li><strong>Agent solicitation</strong> — ถ้าเครื่องรอไม่ไหว ก็ถามหาเองได้เลย</li>
+          </ul>
+
+          <p>แฟล็กสำคัญในฟิลด์ code: <span class="term">H</span> = ตัวเองเป็น home agent ·
+             <span class="term">F</span> = ตัวเองเป็น foreign agent · <span class="term">R</span> = ต้องลงทะเบียนก่อนใช้งาน ·
+             <span class="term">B</span> = ตอนนี้ไม่รับลงทะเบียนเพิ่ม (busy)</p>
+
+          <h3 id="registration">เฟส 2 — Registration</h3>
+          <p>เครื่องเคลื่อนที่ต้องแจ้ง home agent ว่า “ตอนนี้ฉันอยู่ที่ care-of address นี้”</p>
+
+          <div class="note">
+            <span class="note__k">Note (จำให้แม่น)</span>
+            <p>Registration request และ registration reply ถูกส่งด้วย <strong>UDP</strong> ที่
+               <strong>well-known port 434</strong></p>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สี่จุดประสงค์</span> ของเฟส registration</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li>ลงทะเบียน care-of address ปัจจุบันไว้กับ home agent</li>
+                <li>ต่ออายุการลงทะเบียนที่กำลังจะหมด (lifetime)</li>
+                <li>ยกเลิกการลงทะเบียนเมื่อเครื่องกลับบ้าน (ตั้ง lifetime = 0)</li>
+                <li>ขอให้ foreign agent ช่วยติดต่อ home agent แทน (เครื่องเคลื่อนที่ส่งผ่าน foreign agent)</li>
+              </ol>
+              <p style="margin-top:12px"><strong>ฟิลด์สำคัญใน registration request:</strong>
+                 type = 1, flags, <strong>lifetime</strong>, <strong>home address</strong>,
+                 <strong>home agent address</strong>, <strong>care-of address</strong>,
+                 <strong>identification</strong> (กันแพ็กเก็ตซ้ำและกันการปลอม), extensions (ข้อมูลยืนยันตัวตน)</p>
+              <p><strong>Registration reply:</strong> type = 3, code (ตอบรับหรือปฏิเสธพร้อมเหตุผล), lifetime,
+                 home address, home agent address, identification, extensions</p>
+              <div class="note note--warn" style="margin-bottom:0">
+                <span class="note__k">ทำไมต้องมี authentication extension</span>
+                <p>ถ้าใครก็ตามส่ง registration request ปลอมได้ ผู้ไม่หวังดีสามารถบอก home agent ว่า
+                   “เครื่องนั้นย้ายมาอยู่ที่ฉันแล้ว” แล้วดักรับทราฟฟิกทั้งหมดของเหยื่อได้ทันที
+                   การยืนยันตัวตนจึงเป็นส่วนบังคับ ไม่ใช่ตัวเลือก</p>
+              </div>
+            </div>
+          </div>
+
+          <h3 id="transfer">เฟส 3 — Data Transfer</h3>
+
+          <!-- ============ LAB 1 : data transfer ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 01</span><span class="t">เดินขั้นตอนการส่งข้อมูลผ่าน tunnel</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <button class="btn btn--primary" id="mipNext" type="button">▶ ขั้นถัดไป</button>
+                <button class="btn" id="mipReset" type="button">เริ่มใหม่</button>
+              </div>
+              <div class="stage">
+                <svg id="mipSvg" viewBox="0 0 700 280" width="700" role="img" aria-label="การส่งข้อมูลใน Mobile IP"></svg>
+              </div>
+              <div class="out" id="mipTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div class="calc">
+            <div class="calc__head"><span class="ex">สรุปสี่ก้าว</span> การเดินทางของข้อมูล</div>
+            <div class="calc__body">
+              <ol class="steps">
+                <li><strong>Remote host → Home network</strong><br>
+                    remote host ส่งแพ็กเก็ตธรรมดา ปลายทาง = <strong>home address</strong> ของเครื่องเคลื่อนที่
+                    (remote host ไม่รู้เลยว่าเครื่องนั้นย้ายไปแล้ว) แพ็กเก็ตจึงถูกเราต์ไปยังเครือข่ายบ้าน</li>
+                <li><strong>Home agent → Foreign agent (Tunneling)</strong><br>
+                    home agent ดักรับแพ็กเก็ตแทน แล้ว <strong>ห่อแพ็กเก็ตเดิมทั้งอันไว้ในแพ็กเก็ต IP ใหม่</strong>
+                    (encapsulation) ที่มีปลายทางเป็น <strong>care-of address</strong>
+                    <div class="eq">แพ็กเก็ตใหม่ :  SA = home agent   DA = <span class="hi">care-of address</span>
+   └── ข้างใน :  SA = remote host   DA = <span class="ok">home address</span>  +  data</div>
+                </li>
+                <li><strong>Foreign agent → Mobile host</strong><br>
+                    foreign agent แกะเปลือกนอกออก (decapsulation) แล้วส่งแพ็กเก็ตเดิมให้เครื่องเคลื่อนที่</li>
+                <li><strong>Mobile host → Remote host (ขากลับ)</strong><br>
+                    ขากลับ <strong>ไม่ต้องผ่าน home agent เลย</strong> — เครื่องเคลื่อนที่ส่งตรงถึง remote host ได้
+                    โดยใช้ <strong>home address เป็น source address</strong> เพื่อให้ remote host ไม่รู้สึกว่ามีอะไรเปลี่ยน</li>
+              </ol>
+              <div class="ans"><b>ผลลัพธ์:</b> การย้ายที่ของเครื่องเคลื่อนที่ <strong>โปร่งใสต่ออินเทอร์เน็ตทั้งหมด</strong> —
+                remote host ยังคุยกับ home address เหมือนเดิมโดยไม่ต้องรู้อะไรเลย</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="s104"><span class="tag">10-4</span> ความไม่มีประสิทธิภาพของ Mobile IP</h2>
+          <div class="sec__rule"></div>
+
+          <p>เพราะแพ็กเก็ตต้องอ้อมผ่านเครือข่ายบ้านเสมอ จึงเกิดความสิ้นเปลืองสองระดับ</p>
+
+          <!-- ============ LAB 2 ============ -->
+          <div class="lab">
+            <div class="lab__head"><span class="k">Lab 02</span><span class="t">เปรียบเทียบเส้นทาง — Double Crossing / Triangle Routing / ทางแก้</span></div>
+            <div class="lab__body">
+              <div class="ctrls">
+                <div class="pills" role="group" aria-label="เลือกกรณี">
+                  <button class="pill" data-ineff="0" type="button" aria-pressed="true">Double crossing (2X)</button>
+                  <button class="pill" data-ineff="1" type="button" aria-pressed="false">Triangle routing</button>
+                  <button class="pill" data-ineff="2" type="button" aria-pressed="false">ทางแก้ด้วย binding</button>
+                </div>
+              </div>
+              <div class="stage">
+                <svg id="ineffSvg" viewBox="0 0 700 250" width="700" role="img" aria-label="ความไม่มีประสิทธิภาพของ Mobile IP"></svg>
+              </div>
+              <div class="out" id="ineffTxt" style="margin-top:12px"></div>
+            </div>
+          </div>
+
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th></th><th>Double crossing (2X)</th><th>Triangle routing (dog-leg)</th></tr></thead>
+              <tbody>
+                <tr><td>ความรุนแรง</td><td><strong>รุนแรง (severe)</strong></td><td><strong>ปานกลาง (moderate)</strong></td></tr>
+                <tr><td>เกิดเมื่อไร</td>
+                    <td>remote host อยู่ใน <strong>เครือข่ายเดียวกับที่เครื่องเคลื่อนที่ไปเยือน</strong></td>
+                    <td>remote host อยู่ที่อื่น ไม่ได้อยู่ในเครือข่ายบ้าน และไม่ได้อยู่ในเครือข่ายที่ไปเยือน</td></tr>
+                <tr><td>เกิดอะไรขึ้น</td>
+                    <td>แพ็กเก็ตวิ่ง <strong>ข้ามอินเทอร์เน็ตสองรอบ</strong> ทั้งที่ผู้ส่งกับผู้รับอยู่ห่างกันไม่กี่เมตร</td>
+                    <td>แพ็กเก็ตอ้อมผ่านเครือข่ายบ้านก่อน จึงเดินทางไกลกว่าเส้นทางตรง</td></tr>
+                <tr><td>ทิศทางที่มีปัญหา</td>
+                    <td colspan="2">เฉพาะขา <strong>remote → mobile</strong> เท่านั้น · ขากลับส่งตรงอยู่แล้วจึงไม่มีปัญหา</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note note--key">
+            <span class="note__k">ทางแก้</span>
+            <p>ให้ home agent ส่ง <strong>binding update</strong> ไปบอก remote host ว่า
+               “เครื่องนั้นอยู่ที่ care-of address นี้นะ” · remote host เก็บไว้ใน <strong>binding cache</strong>
+               แล้วส่งแพ็กเก็ตต่อ ๆ ไป <strong>ตรงถึง care-of address ได้เลย</strong> ไม่ต้องอ้อมผ่านบ้านอีก<br>
+               ถ้ารายการใน cache หมดอายุ ก็กลับไปใช้เส้นทางอ้อมเดิม แล้วรับ binding update ใหม่</p>
+          </div>
+
+          <div class="note">
+            <span class="note__k">Note</span>
+            <p>ไม่ว่าจะอ้อมหรือไม่อ้อม <strong>การเคลื่อนที่ของเครื่องยังโปร่งใสต่ออินเทอร์เน็ตส่วนที่เหลือเสมอ</strong> —
+               ความไม่มีประสิทธิภาพเป็นเรื่องของ “ระยะทางที่เสียเปล่า” ไม่ใช่เรื่องความถูกต้อง</p>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <section class="sec">
+          <h2 id="sum">สรุปหน้าเดียวก่อนเข้าห้องสอบ</h2>
+          <div class="sec__rule"></div>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>คำถาม</th><th>คำตอบสั้น</th></tr></thead>
+              <tbody>
+                <tr><td>เครื่องเคลื่อนที่มีที่อยู่กี่ค่า</td><td>สองค่า — home address (ถาวร) + care-of address (ชั่วคราว)</td></tr>
+                <tr><td>Agent สองตัวคือใคร</td><td>Home agent (เครือข่ายบ้าน) · Foreign agent (เครือข่ายที่ไปเยือน)</td></tr>
+                <tr><td>Colocated care-of address</td><td>เครื่องเคลื่อนที่ทำหน้าที่ foreign agent ให้ตัวเอง</td></tr>
+                <tr><td>สามเฟส</td><td>Agent discovery → Registration → Data transfer</td></tr>
+                <tr><td>Agent advertisement ใช้แพ็กเก็ตอะไร</td><td>ICMP router advertisement + ต่อท้ายด้วยข้อความ agent advertisement</td></tr>
+                <tr><td>Agent solicitation ใช้แพ็กเก็ตอะไร</td><td>ICMP router solicitation</td></tr>
+                <tr><td>Registration ใช้โพรโทคอลและพอร์ตอะไร</td><td><strong>UDP พอร์ต 434</strong></td></tr>
+                <tr><td>Home agent ส่งต่อแพ็กเก็ตอย่างไร</td><td>Tunneling — ห่อแพ็กเก็ตเดิมในแพ็กเก็ต IP ใหม่ที่ปลายทางเป็น care-of address</td></tr>
+                <tr><td>ขากลับผ่าน home agent ไหม</td><td>ไม่ — ส่งตรงถึง remote host ได้เลย (ใช้ home address เป็น source)</td></tr>
+                <tr><td>Double crossing เกิดเมื่อไร</td><td>remote host อยู่ในเครือข่ายเดียวกับที่เครื่องเคลื่อนที่ไปเยือน</td></tr>
+                <tr><td>Triangle routing คืออะไร</td><td>แพ็กเก็ตอ้อมผ่านเครือข่ายบ้านก่อน ทำให้เส้นทางยาวกว่าที่ควร</td></tr>
+                <tr><td>ทางแก้</td><td>Binding update → remote host เก็บ care-of address ไว้ใน binding cache แล้วส่งตรง</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="quiz" data-quiz></div>
+        <nav class="pager" data-pager></nav>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+var NS = 'http://www.w3.org/2000/svg';
+function svgEl(t, a, txt) {
+  var e = document.createElementNS(NS, t);
+  for (var k in a) e.setAttribute(k, a[k]);
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+function arrow(id, color) {
+  var m = svgEl('marker', { id: id, markerWidth: 8, markerHeight: 8, refX: 7, refY: 4, orient: 'auto' });
+  m.appendChild(svgEl('path', { d: 'M0,0 L8,4 L0,8 z', fill: color }));
+  return m;
+}
+
+/* ---------------- Lab 01 : data transfer ---------------- */
+(function () {
+  var svg = document.getElementById('mipSvg');
+  var txt = document.getElementById('mipTxt');
+  var step = 0, MAX = 4;
+
+  var STEPS = [
+    { t: 'สถานการณ์ตั้งต้น',
+      d: 'เครื่องเคลื่อนที่ (MH) มี home address <b>131.5.24.8</b> แต่ตอนนี้ย้ายไปอยู่ในเครือข่ายต่างถิ่น ได้ care-of address <b>14.13.9.2</b> และลงทะเบียนกับ home agent เรียบร้อยแล้ว · remote host ไม่รู้เรื่องนี้เลย' },
+    { t: 'ก้าวที่ 1 — Remote host ส่งแพ็กเก็ตธรรมดา',
+      d: 'remote host ส่งแพ็กเก็ตปลายทาง = <b>131.5.24.8</b> (home address) · เราเตอร์บนอินเทอร์เน็ตจึงเราต์แพ็กเก็ตไปยัง <b>เครือข่ายบ้าน</b> ตามปกติ' },
+    { t: 'ก้าวที่ 2 — Home agent ห่อแล้วส่งผ่าน tunnel',
+      d: 'Home agent ดักรับแพ็กเก็ตแทนเครื่องที่ไม่อยู่ แล้ว <b>ห่อทั้งแพ็กเก็ตไว้ในแพ็กเก็ต IP ใหม่</b> ที่มีปลายทาง = <b>14.13.9.2</b> (care-of address) · แพ็กเก็ตเดิมยังอยู่ครบไม่ถูกแก้ไข' },
+    { t: 'ก้าวที่ 3 — Foreign agent แกะเปลือกแล้วส่งต่อ',
+      d: 'Foreign agent ลอกเฮดเดอร์ชั้นนอกทิ้ง (decapsulation) เหลือแพ็กเก็ตเดิมที่ปลายทางเป็น 131.5.24.8 แล้วส่งให้ MH โดยตรงในเครือข่ายเดียวกัน' },
+    { t: 'ก้าวที่ 4 — ขากลับส่งตรง ไม่ผ่าน home agent',
+      d: 'MH ตอบกลับ remote host <b>โดยตรง</b> ใช้ <b>home address (131.5.24.8) เป็น source address</b> เพื่อให้ remote host เห็นว่าเป็นคู่สนทนาเดิม · ขากลับจึงไม่มีความสิ้นเปลืองใด ๆ' }
+  ];
+
+  function draw() {
+    svg.innerHTML = '';
+    var defs = svgEl('defs', {});
+    defs.appendChild(arrow('mA', 'var(--signal)'));
+    defs.appendChild(arrow('mB', 'var(--violet)'));
+    defs.appendChild(arrow('mC', 'var(--ok)'));
+    svg.appendChild(defs);
+
+    /* home network */
+    svg.appendChild(svgEl('rect', { x: 20, y: 30, width: 190, height: 120, rx: 8, fill: 'var(--surface)', stroke: 'var(--rule-strong)', 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('text', { x: 115, y: 50, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Home network'));
+    svg.appendChild(svgEl('rect', { x: 45, y: 68, width: 140, height: 40, rx: 5, fill: step >= 2 ? 'var(--accent-wash)' : 'var(--surface-2)', stroke: step >= 2 ? 'var(--accent)' : 'var(--rule-strong)', 'stroke-width': step === 2 ? 2 : 1 }));
+    svg.appendChild(svgEl('text', { x: 115, y: 86, 'text-anchor': 'middle', class: 'mnsm', 'font-weight': 600 }, 'Home Agent'));
+    svg.appendChild(svgEl('text', { x: 115, y: 100, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'จำ care-of = 14.13.9.2'));
+    svg.appendChild(svgEl('text', { x: 115, y: 132, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'MH ไม่ได้อยู่ที่นี่แล้ว'));
+
+    /* internet */
+    svg.appendChild(svgEl('ellipse', { cx: 350, cy: 90, rx: 62, ry: 34, fill: 'var(--surface-2)', stroke: 'var(--rule-strong)' }));
+    svg.appendChild(svgEl('text', { x: 350, y: 94, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Internet'));
+
+    /* foreign network */
+    svg.appendChild(svgEl('rect', { x: 490, y: 30, width: 190, height: 120, rx: 8, fill: 'var(--surface)', stroke: 'var(--rule-strong)', 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('text', { x: 585, y: 50, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Foreign network'));
+    svg.appendChild(svgEl('rect', { x: 515, y: 64, width: 140, height: 36, rx: 5, fill: step >= 3 ? 'var(--signal-wash)' : 'var(--surface-2)', stroke: step >= 3 ? 'var(--signal)' : 'var(--rule-strong)', 'stroke-width': step === 3 ? 2 : 1 }));
+    svg.appendChild(svgEl('text', { x: 585, y: 86, 'text-anchor': 'middle', class: 'mnsm', 'font-weight': 600 }, 'Foreign Agent'));
+    svg.appendChild(svgEl('circle', { cx: 585, cy: 126, r: 18, fill: step >= 3 ? 'var(--ok-wash)' : 'var(--surface)', stroke: step >= 3 ? 'var(--ok)' : 'var(--rule-strong)' }));
+    svg.appendChild(svgEl('text', { x: 585, y: 130, 'text-anchor': 'middle', class: 'mnsm' }, 'MH'));
+    svg.appendChild(svgEl('text', { x: 585, y: 160, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'home 131.5.24.8 · care-of 14.13.9.2'));
+    if (step >= 3) svg.appendChild(svgEl('line', { x1: 585, y1: 100, x2: 585, y2: 108, stroke: 'var(--ok)', 'stroke-width': 2 }));
+
+    /* remote host */
+    svg.appendChild(svgEl('circle', { cx: 350, cy: 208, r: 22, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: 350, y: 205, 'text-anchor': 'middle', class: 'mnsm' }, 'Remote'));
+    svg.appendChild(svgEl('text', { x: 350, y: 217, 'text-anchor': 'middle', class: 'mnsm' }, 'host'));
+
+    /* step 1: remote -> home */
+    if (step >= 1) {
+      svg.appendChild(svgEl('path', { d: 'M330 190 Q200 180 190 112', stroke: 'var(--signal)', fill: 'none', 'stroke-width': step === 1 ? 2.5 : 1.4, 'marker-end': 'url(#mA)' }));
+      svg.appendChild(svgEl('text', { x: 180, y: 196, class: 'mnsm', fill: 'var(--signal)' }, '① DA = 131.5.24.8'));
+    }
+    /* step 2: tunnel */
+    if (step >= 2) {
+      svg.appendChild(svgEl('path', { d: 'M190 70 Q350 22 515 70', stroke: 'var(--violet)', fill: 'none', 'stroke-width': step === 2 ? 3 : 1.6, 'stroke-dasharray': '7 4', 'marker-end': 'url(#mB)' }));
+      svg.appendChild(svgEl('text', { x: 350, y: 24, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--violet)', 'font-weight': 600 }, '② TUNNEL — ห่ออีกชั้น  DA = 14.13.9.2'));
+    }
+    /* step 4: return path */
+    if (step >= 4) {
+      svg.appendChild(svgEl('path', { d: 'M570 142 Q470 210 376 208', stroke: 'var(--ok)', fill: 'none', 'stroke-width': 2.5, 'marker-end': 'url(#mC)' }));
+      svg.appendChild(svgEl('text', { x: 500, y: 200, class: 'mnsm', fill: 'var(--ok)' }, '④ ส่งตรง SA = 131.5.24.8'));
+    }
+
+    /* packet detail box */
+    if (step === 2) {
+      svg.appendChild(svgEl('rect', { x: 200, y: 232, width: 320, height: 42, rx: 4, fill: 'var(--violet-wash)', stroke: 'var(--violet)' }));
+      svg.appendChild(svgEl('text', { x: 212, y: 250, class: 'mnsm', fill: 'var(--violet)' }, 'นอก:  SA = home agent   DA = 14.13.9.2  (care-of)'));
+      svg.appendChild(svgEl('text', { x: 212, y: 266, class: 'mnsm' }, 'ใน :  SA = remote host   DA = 131.5.24.8  + data'));
+    }
+
+    var s = STEPS[step];
+    txt.innerHTML = '<div class="row"><span class="k">ขั้นที่ ' + step + '</span><span class="v hi">' + s.t + '</span></div>' +
+      '<div class="row"><span class="k">รายละเอียด</span><span class="v">' + s.d + '</span></div>';
+    document.getElementById('mipNext').textContent = step >= MAX ? '↻ เริ่มใหม่' : '▶ ขั้นถัดไป';
+  }
+  document.getElementById('mipNext').addEventListener('click', function () { step = step >= MAX ? 0 : step + 1; draw(); });
+  document.getElementById('mipReset').addEventListener('click', function () { step = 0; draw(); });
+  draw();
+})();
+
+/* ---------------- Lab 02 : inefficiency ---------------- */
+(function () {
+  var svg = document.getElementById('ineffSvg');
+  var txt = document.getElementById('ineffTxt');
+  var cur = 0;
+
+  function base() {
+    svg.innerHTML = '';
+    var defs = svgEl('defs', {});
+    defs.appendChild(arrow('iA', 'var(--signal)'));
+    defs.appendChild(arrow('iB', 'var(--violet)'));
+    defs.appendChild(arrow('iC', 'var(--ok)'));
+    svg.appendChild(defs);
+    svg.appendChild(svgEl('ellipse', { cx: 350, cy: 120, rx: 70, ry: 40, fill: 'var(--surface-2)', stroke: 'var(--rule-strong)' }));
+    svg.appendChild(svgEl('text', { x: 350, y: 124, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Internet'));
+  }
+
+  function homeBox(active) {
+    svg.appendChild(svgEl('rect', { x: 20, y: 76, width: 150, height: 88, rx: 8, fill: 'var(--surface)', stroke: active ? 'var(--accent)' : 'var(--rule-strong)', 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('text', { x: 95, y: 96, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Home network'));
+    svg.appendChild(svgEl('rect', { x: 40, y: 108, width: 110, height: 34, rx: 4, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+    svg.appendChild(svgEl('text', { x: 95, y: 129, 'text-anchor': 'middle', class: 'mnsm' }, 'Home Agent'));
+  }
+
+  function draw() {
+    base();
+    if (cur === 0) {
+      /* double crossing: remote host in the SAME foreign network */
+      homeBox(true);
+      svg.appendChild(svgEl('rect', { x: 470, y: 40, width: 210, height: 160, rx: 8, fill: 'var(--surface)', stroke: 'var(--signal)', 'stroke-dasharray': '5 4' }));
+      svg.appendChild(svgEl('text', { x: 575, y: 60, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, 'Foreign network (วงเดียวกัน!)'));
+      svg.appendChild(svgEl('circle', { cx: 530, cy: 100, r: 22, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+      svg.appendChild(svgEl('text', { x: 530, y: 104, 'text-anchor': 'middle', class: 'mnsm' }, 'Remote'));
+      svg.appendChild(svgEl('circle', { cx: 630, cy: 160, r: 20, fill: 'var(--ok-wash)', stroke: 'var(--ok)' }));
+      svg.appendChild(svgEl('text', { x: 630, y: 164, 'text-anchor': 'middle', class: 'mnsm' }, 'MH'));
+      svg.appendChild(svgEl('path', { d: 'M510 86 Q330 20 130 104', stroke: 'var(--signal)', fill: 'none', 'stroke-width': 2.4, 'marker-end': 'url(#iA)' }));
+      svg.appendChild(svgEl('text', { x: 300, y: 30, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--signal)' }, '① ข้ามอินเทอร์เน็ตรอบที่ 1 → ไปเครือข่ายบ้าน'));
+      svg.appendChild(svgEl('path', { d: 'M150 146 Q360 236 612 172', stroke: 'var(--violet)', fill: 'none', 'stroke-width': 2.4, 'stroke-dasharray': '7 4', 'marker-end': 'url(#iB)' }));
+      svg.appendChild(svgEl('text', { x: 360, y: 232, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--violet)' }, '② tunnel ข้ามอินเทอร์เน็ตรอบที่ 2 → กลับมาที่เดิม'));
+      svg.appendChild(svgEl('path', { d: 'M548 116 L616 146', stroke: 'var(--ok)', fill: 'none', 'stroke-dasharray': '3 3' }));
+      svg.appendChild(svgEl('text', { x: 596, y: 124, class: 'mnsm', fill: 'var(--ok)' }, 'ระยะจริง'));
+      txt.innerHTML =
+        '<div class="row"><span class="k">กรณี</span><span class="v hi">Double crossing (2X) — รุนแรง</span></div>' +
+        '<div class="row"><span class="k">เกิดเมื่อ</span><span class="v">remote host อยู่ใน <b>เครือข่ายเดียวกับที่เครื่องเคลื่อนที่ไปเยือน</b></span></div>' +
+        '<div class="row"><span class="k">สิ่งที่เกิดขึ้น</span><span class="v">แพ็กเก็ตวิ่งข้ามอินเทอร์เน็ต <b>สองรอบเต็ม</b> ทั้งที่ผู้ส่งกับผู้รับอาจอยู่ห่างกันไม่กี่เมตร</span></div>' +
+        '<div class="row"><span class="k">ทำไมเลี่ยงไม่ได้</span><span class="v">remote host รู้จักเครื่องเคลื่อนที่ผ่าน home address เท่านั้น เราต์ติ้งจึงพาไปที่เครือข่ายบ้านเสมอ</span></div>';
+    } else if (cur === 1) {
+      homeBox(true);
+      svg.appendChild(svgEl('rect', { x: 530, y: 46, width: 150, height: 84, rx: 8, fill: 'var(--surface)', stroke: 'var(--rule-strong)', 'stroke-dasharray': '5 4' }));
+      svg.appendChild(svgEl('text', { x: 605, y: 66, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Foreign network'));
+      svg.appendChild(svgEl('circle', { cx: 605, cy: 100, r: 20, fill: 'var(--ok-wash)', stroke: 'var(--ok)' }));
+      svg.appendChild(svgEl('text', { x: 605, y: 104, 'text-anchor': 'middle', class: 'mnsm' }, 'MH'));
+      svg.appendChild(svgEl('circle', { cx: 350, cy: 216, r: 24, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+      svg.appendChild(svgEl('text', { x: 350, y: 213, 'text-anchor': 'middle', class: 'mnsm' }, 'Remote'));
+      svg.appendChild(svgEl('text', { x: 350, y: 225, 'text-anchor': 'middle', class: 'mnsm' }, 'host'));
+      svg.appendChild(svgEl('path', { d: 'M328 200 Q180 200 110 148', stroke: 'var(--signal)', fill: 'none', 'stroke-width': 2.4, 'marker-end': 'url(#iA)' }));
+      svg.appendChild(svgEl('text', { x: 150, y: 194, class: 'mnsm', fill: 'var(--signal)' }, '① ไปเครือข่ายบ้านก่อน'));
+      svg.appendChild(svgEl('path', { d: 'M150 106 Q350 30 580 88', stroke: 'var(--violet)', fill: 'none', 'stroke-width': 2.4, 'stroke-dasharray': '7 4', 'marker-end': 'url(#iB)' }));
+      svg.appendChild(svgEl('text', { x: 350, y: 32, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--violet)' }, '② tunnel ไปหาเครื่องเคลื่อนที่'));
+      svg.appendChild(svgEl('path', { d: 'M372 204 Q520 190 596 122', stroke: 'var(--ok)', fill: 'none', 'stroke-dasharray': '4 4' }));
+      svg.appendChild(svgEl('text', { x: 490, y: 214, class: 'mnsm', fill: 'var(--ok)' }, 'เส้นทางที่สั้นที่สุด (แต่ยังใช้ไม่ได้)'));
+      txt.innerHTML =
+        '<div class="row"><span class="k">กรณี</span><span class="v hi">Triangle routing (dog-leg routing) — ปานกลาง</span></div>' +
+        '<div class="row"><span class="k">เกิดเมื่อ</span><span class="v">remote host ไม่ได้อยู่ในเครือข่ายบ้าน และไม่ได้อยู่ในเครือข่ายที่ไปเยือน</span></div>' +
+        '<div class="row"><span class="k">สิ่งที่เกิดขึ้น</span><span class="v">แพ็กเก็ตเดินเป็นรูปสามเหลี่ยม — อ้อมผ่านเครือข่ายบ้านก่อนแทนที่จะไปตรง ๆ</span></div>' +
+        '<div class="row"><span class="k">ทิศทางที่มีปัญหา</span><span class="v">เฉพาะขา remote → mobile · ขากลับส่งตรงอยู่แล้ว</span></div>';
+    } else {
+      homeBox(false);
+      svg.appendChild(svgEl('rect', { x: 530, y: 46, width: 150, height: 84, rx: 8, fill: 'var(--surface)', stroke: 'var(--rule-strong)', 'stroke-dasharray': '5 4' }));
+      svg.appendChild(svgEl('text', { x: 605, y: 66, 'text-anchor': 'middle', class: 'mnsm', fill: 'var(--ink-faint)' }, 'Foreign network'));
+      svg.appendChild(svgEl('circle', { cx: 605, cy: 100, r: 20, fill: 'var(--ok-wash)', stroke: 'var(--ok)' }));
+      svg.appendChild(svgEl('text', { x: 605, y: 104, 'text-anchor': 'middle', class: 'mnsm' }, 'MH'));
+      svg.appendChild(svgEl('circle', { cx: 350, cy: 216, r: 24, fill: 'var(--accent-wash)', stroke: 'var(--accent)' }));
+      svg.appendChild(svgEl('text', { x: 350, y: 213, 'text-anchor': 'middle', class: 'mnsm' }, 'Remote'));
+      svg.appendChild(svgEl('text', { x: 350, y: 225, 'text-anchor': 'middle', class: 'mnsm' }, 'host'));
+      svg.appendChild(svgEl('path', { d: 'M140 142 Q250 216 322 212', stroke: 'var(--violet)', fill: 'none', 'stroke-dasharray': '5 4', 'marker-end': 'url(#iB)' }));
+      svg.appendChild(svgEl('text', { x: 150, y: 176, class: 'mnsm', fill: 'var(--violet)' }, 'home agent ส่ง binding update'));
+      svg.appendChild(svgEl('text', { x: 150, y: 192, class: 'mnsm', fill: 'var(--violet)' }, 'บอก care-of address'));
+      svg.appendChild(svgEl('rect', { x: 250, y: 244, width: 210, height: 0.1, fill: 'none' }));
+      svg.appendChild(svgEl('path', { d: 'M372 204 Q520 190 596 122', stroke: 'var(--ok)', fill: 'none', 'stroke-width': 3, 'marker-end': 'url(#iC)' }));
+      svg.appendChild(svgEl('text', { x: 480, y: 216, class: 'mnsm', fill: 'var(--ok)', 'font-weight': 600 }, 'ส่งตรงถึง care-of address'));
+      txt.innerHTML =
+        '<div class="row"><span class="k">ทางแก้</span><span class="v ok">Binding update + Binding cache</span></div>' +
+        '<div class="row"><span class="k">ทำอย่างไร</span><span class="v">home agent ส่ง <b>binding update</b> ไปบอก remote host ว่าเครื่องนั้นอยู่ที่ care-of address ใด</span></div>' +
+        '<div class="row"><span class="k">ผลลัพธ์</span><span class="v">remote host เก็บไว้ใน <b>binding cache</b> แล้วส่งแพ็กเก็ตต่อ ๆ ไปตรงถึง care-of address โดยไม่ต้องอ้อมผ่านบ้านอีก</span></div>' +
+        '<div class="row"><span class="k">ถ้า cache หมดอายุ</span><span class="v">กลับไปใช้เส้นทางอ้อมชั่วคราว แล้วรับ binding update ใหม่จาก home agent</span></div>';
+    }
+  }
+  document.querySelectorAll('[data-ineff]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cur = +b.getAttribute('data-ineff');
+      document.querySelectorAll('[data-ineff]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      draw();
+    });
+  });
+  draw();
+})();
+
+/* ---------------- quiz ---------------- */
+initQuiz([
+  {
+    q: 'เหตุใด IP address จึงมีปัญหากับเครื่องที่เคลื่อนที่ได้',
+    a: ['เพราะ IP address มีเพียง 32 บิต', 'เพราะส่วนหนึ่งของ IP address ระบุเครือข่ายที่เครื่องต่ออยู่ พอย้ายเครือข่าย ที่อยู่จึงควรเปลี่ยน', 'เพราะ IP address ไม่ซ้ำกัน', 'เพราะ IP ใช้ checksum'],
+    c: 1,
+    why: 'prefix ของ IP address บอกเครือข่าย เราเตอร์จึงเราต์แพ็กเก็ตตาม prefix เมื่อเครื่องย้ายไปเครือข่ายอื่นแต่ยังใช้ที่อยู่เดิม แพ็กเก็ตจะถูกส่งไปยังเครือข่ายเดิมที่เครื่องไม่ได้อยู่แล้ว'
+  },
+  {
+    q: 'ที่อยู่ใดของเครื่องเคลื่อนที่ที่ "ไม่เปลี่ยน" และเป็นที่อยู่ที่โลกภายนอกใช้ติดต่อ',
+    a: ['Care-of address', 'Home address', 'Colocated address', 'Foreign agent address'],
+    c: 1,
+    why: 'Home address เป็นที่อยู่ถาวร คนอื่นบนอินเทอร์เน็ตส่งแพ็กเก็ตหาเครื่องด้วยที่อยู่นี้เสมอ ส่วน care-of address เปลี่ยนทุกครั้งที่ย้ายเครือข่าย และถูกใช้ภายในกลไก Mobile IP เท่านั้น'
+  },
+  {
+    q: 'Colocated care-of address หมายถึงอะไร',
+    a: ['เครื่องเคลื่อนที่กับ home agent เป็นเครื่องเดียวกัน', 'เครื่องเคลื่อนที่ทำหน้าที่เป็น foreign agent ให้ตัวเอง', 'care-of address ตรงกับ home address', 'เครื่องมี care-of address สองค่าพร้อมกัน'],
+    c: 1,
+    why: 'เครื่องเคลื่อนที่ขอ IP ชั่วคราวจากเครือข่ายที่ไปเยือนเอง (เช่นผ่าน DHCP) แล้วทำหน้าที่แกะ tunnel ให้ตัวเอง ข้อดีคือเครือข่ายนั้นไม่ต้องมี foreign agent ข้อเสียคือต้องมี IP ว่างให้ขอ'
+  },
+  {
+    q: 'Registration request และ reply ของ Mobile IP ส่งด้วยโพรโทคอลและพอร์ตใด',
+    a: ['TCP พอร์ต 179', 'UDP พอร์ต 434', 'UDP พอร์ต 520', 'ICMP ไม่ใช้พอร์ต'],
+    c: 1,
+    why: 'ข้อความลงทะเบียนของ Mobile IP ถูกส่งด้วย UDP ที่ well-known port 434 (ส่วนพอร์ต 520 คือ RIP และ 179 คือ BGP)'
+  },
+  {
+    q: 'Mobile IP ใช้แพ็กเก็ตชนิดใดสำหรับ agent advertisement',
+    a: ['สร้างแพ็กเก็ตชนิดใหม่ขึ้นมาโดยเฉพาะ', 'ใช้ ICMP router advertisement packet แล้วต่อท้ายด้วยข้อความ agent advertisement', 'ใช้ ARP request', 'ใช้ TCP SYN'],
+    c: 1,
+    why: 'Mobile IP ไม่ได้สร้างแพ็กเก็ตชนิดใหม่ แต่นำ ICMP router advertisement (type 9) มาต่อท้ายด้วยข้อมูล agent advertisement เช่นเดียวกับที่ agent solicitation ใช้ ICMP router solicitation (type 10)'
+  },
+  {
+    q: 'ในเฟส data transfer home agent ส่งแพ็กเก็ตต่อไปยังเครื่องเคลื่อนที่อย่างไร',
+    a: ['แก้ไข destination address ในเฮดเดอร์เดิมให้เป็น care-of address', 'ห่อแพ็กเก็ตเดิมทั้งอันไว้ในแพ็กเก็ต IP ใหม่ที่ปลายทางเป็น care-of address (tunneling)', 'ส่งข้อความ ICMP redirection กลับไปที่ต้นทาง', 'ทิ้งแพ็กเก็ตแล้วรอให้ต้นทางส่งใหม่'],
+    c: 1,
+    why: 'ถ้าแก้ destination address เลย เครื่องเคลื่อนที่จะเห็นแพ็กเก็ตที่ปลายทางไม่ใช่ home address ของตน และ TCP connection จะขาด การห่ออีกชั้นทำให้แพ็กเก็ตเดิมยังคงสภาพครบถ้วน'
+  },
+  {
+    q: 'ในการตอบกลับจากเครื่องเคลื่อนที่ไปยัง remote host แพ็กเก็ตเดินทางอย่างไร',
+    a: ['ต้องผ่าน foreign agent แล้ว home agent ก่อนเสมอ', 'ส่งตรงถึง remote host ได้เลย โดยใช้ home address เป็น source address', 'ต้องผ่าน home agent อย่างเดียว', 'ส่งกลับไม่ได้ ต้องรอ remote host ถามใหม่'],
+    c: 1,
+    why: 'ขากลับไม่มีปัญหาเรื่องการค้นหาตำแหน่ง เพราะเครื่องเคลื่อนที่รู้ที่อยู่ของ remote host อยู่แล้ว จึงส่งตรงได้ แต่ต้องใช้ home address เป็น source เพื่อให้ remote host เห็นว่าเป็นคู่สนทนาเดิม'
+  },
+  {
+    q: 'Double crossing (2X) เกิดขึ้นในสถานการณ์ใด',
+    a: ['เมื่อ remote host อยู่ในเครือข่ายบ้านของเครื่องเคลื่อนที่', 'เมื่อ remote host อยู่ในเครือข่ายเดียวกับที่เครื่องเคลื่อนที่กำลังไปเยือน', 'เมื่อเครื่องเคลื่อนที่กลับบ้าน', 'เมื่อมี foreign agent สองตัว'],
+    c: 1,
+    why: 'ทั้งสองเครื่องอยู่ใกล้กันมาก แต่แพ็กเก็ตต้องวิ่งข้ามอินเทอร์เน็ตไปเครือข่ายบ้านก่อน (รอบที่ 1) แล้วถูก tunnel กลับมาที่เดิม (รอบที่ 2) จึงสิ้นเปลืองอย่างรุนแรง'
+  },
+  {
+    q: 'Triangle routing แตกต่างจาก double crossing อย่างไร',
+    a: ['triangle routing รุนแรงกว่า', 'triangle routing เป็นกรณีปานกลาง — แพ็กเก็ตอ้อมผ่านเครือข่ายบ้านทำให้เส้นทางยาวกว่าที่ควร แต่ไม่ได้ข้ามอินเทอร์เน็ตสองรอบ', 'triangle routing เกิดเฉพาะขาตอบกลับ', 'ทั้งสองอย่างเหมือนกัน'],
+    c: 1,
+    why: 'double crossing เป็นกรณีสุดขั้วของ triangle routing เมื่อ remote host บังเอิญอยู่ในเครือข่ายเดียวกับเครื่องเคลื่อนที่ ทำให้ระยะทางที่เสียเปล่ามากที่สุด'
+  },
+  {
+    q: 'ทางแก้ปัญหาความไม่มีประสิทธิภาพของ Mobile IP คืออะไร',
+    a: ['เพิ่มจำนวน foreign agent', 'ให้ home agent ส่ง binding update บอก care-of address แก่ remote host เพื่อให้ส่งตรงได้ในครั้งต่อไป', 'เปลี่ยนไปใช้ IPv6 เท่านั้น', 'ลด TTL ของแพ็กเก็ต'],
+    c: 1,
+    why: 'remote host เก็บ care-of address ไว้ใน binding cache แล้วส่งแพ็กเก็ตตรงถึงเครื่องเคลื่อนที่ ไม่ต้องอ้อมผ่านเครือข่ายบ้าน · ถ้ารายการหมดอายุก็กลับไปใช้เส้นทางอ้อมชั่วคราวแล้วรับ update ใหม่'
+  }
+]);
+</script>
+</body>
+</html>
