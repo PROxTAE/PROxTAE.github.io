@@ -481,6 +481,8 @@ drawMindmap('mm2svg', {
       svg.style.width = Math.round(base * next) + 'px';
       lvlOf(id).textContent = Math.round(next * 100) + '%';
     });
+  });
+
   window.addEventListener('tcpip:themechange', function () {
     for (var id in mindmapConfigs) {
       if (mindmapConfigs.hasOwnProperty(id)) {
