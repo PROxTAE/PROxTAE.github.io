@@ -117,6 +117,7 @@
         { id: '../index', n: '⌂', th: 'หน้าหลัก Study Hub · ศูนย์รวมทุกวิชา', en: 'All Subjects Study Portal & Hub' },
         { id: 'index', n: '—', th: 'หน้าแรก · แผนอ่านและภาพรวม TCP/IP', en: 'Home & Protocol Architecture' },
         { id: 'mindmap', n: '◈', th: 'แผนที่ความคิด · สรุป 13 บทในหน้าเดียว', en: 'Two Mindmaps · Network & Transport' },
+        { id: 'quiz', n: '✍', th: 'คลังแบบทดสอบ 13 บท · ข้อสอบท้ายบทครบทุกบท', en: 'Chapter Quizzes & Practice Exams' },
         { id: '../เฉลยข้อสอบ-TCPIP-อ่านง่าย', n: '📝', th: 'เฉลยข้อสอบ TCP/IP · สรุปวิธีคิดแบบย่อ', en: 'Quick Exam Solutions & Formulas' }
       ].concat(CHAPTERS);
 
@@ -249,6 +250,8 @@
       '><span class="n">✦</span><span>หน้าแรก · แผนเตรียมสอบ</span></a>' +
       '<a class="rail__link" href="mindmap.html"' + (cur === 'mindmap' ? ' aria-current="page"' : '') +
       '><span class="n">◈</span><span>แผนที่ความคิด 13 บท</span></a>' +
+      '<a class="rail__link" href="quiz.html"' + (cur === 'quiz' ? ' aria-current="page"' : '') +
+      '><span class="n">✍</span><span>คลังแบบทดสอบ 13 บท</span></a>' +
       '<a class="rail__link" href="../เฉลยข้อสอบ-TCPIP-อ่านง่าย.html"><span class="n">📝</span><span>เฉลยข้อสอบ TCP/IP (เดิม)</span></a>';
 
     var lastGroup = '';
@@ -356,71 +359,170 @@
   }
 
   /* ---------------- Quiz Engine ---------------- */
+  window.QUIZ_DATA = window.QUIZ_DATA || [];
+
+  window.initQuiz = function (data) {
+    if (Array.isArray(data)) {
+      window.QUIZ_DATA = data;
+      buildQuiz();
+    }
+  };
+
   function buildQuiz() {
     var host = document.querySelector('[data-quiz]');
     if (!host) return;
-    var qData = window.QUIZ_DATA || [];
-    if (!qData.length) return;
+    var rawData = window.QUIZ_DATA || [];
+    if (!rawData.length) return;
+
+    // Normalize data format (supports q, a/opts, c/ans, why/explanation)
+    var qData = rawData.map(function (item) {
+      return {
+        q: item.q || item.question || '',
+        opts: item.a || item.opts || item.choices || [],
+        ans: (item.c !== undefined ? item.c : (item.ans !== undefined ? item.ans : 0)),
+        why: item.why || item.explanation || item.exp || ''
+      };
+    });
 
     var cur = here();
     var storageKey = 'tcpip.quiz.' + cur;
-    var answers = {};
-    try { answers = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (e) {}
+    var state = { answers: {} };
+    try {
+      var saved = localStorage.getItem(storageKey);
+      if (saved) {
+        var parsed = JSON.parse(saved);
+        state = parsed.answers ? parsed : { answers: parsed };
+      }
+    } catch (e) {
+      state = { answers: {} };
+    }
+    if (!state.answers) state.answers = {};
 
     function render() {
-      var correct = 0;
       var total = qData.length;
       var answered = 0;
+      var correct = 0;
+
+      qData.forEach(function (q, idx) {
+        var userAns = state.answers[idx];
+        if (userAns !== undefined) {
+          answered++;
+          if (userAns === q.ans) correct++;
+        }
+      });
+
+      var pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+      var isAllDone = answered === total;
 
       var qHtml = qData.map(function (q, qIdx) {
-        var userAns = answers[qIdx];
-        if (userAns !== undefined) answered++;
-        var isCorrect = userAns === q.ans;
-        if (isCorrect) correct++;
+        var userAns = state.answers[qIdx];
+        var isAnswered = userAns !== undefined;
+        var isUserCorrect = isAnswered && userAns === q.ans;
+
+        var statusBadge = '';
+        if (isAnswered) {
+          statusBadge = isUserCorrect
+            ? '<span class="q__badge is-correct">✓ ถูกต้อง</span>'
+            : '<span class="q__badge is-incorrect">✗ ยังไม่ถูกต้อง</span>';
+        }
 
         var optHtml = q.opts.map(function (optText, optIdx) {
           var cls = 'opt';
-          if (userAns !== undefined) {
-            if (optIdx === q.ans) cls += ' is-right';
-            else if (optIdx === userAns) cls += ' is-wrong';
+          var letter = String.fromCharCode(65 + optIdx);
+          var icon = '';
+
+          if (isAnswered) {
+            if (optIdx === q.ans) {
+              cls += ' is-right';
+              icon = '<span class="opt__icon">✓</span>';
+            } else if (optIdx === userAns) {
+              cls += ' is-wrong';
+              icon = '<span class="opt__icon">✗</span>';
+            }
           }
-          return '<button class="' + cls + '" data-q="' + qIdx + '" data-opt="' + optIdx + '" ' + (userAns !== undefined ? 'disabled' : '') + '>' +
-            '<span class="mono" style="opacity:.6">[' + String.fromCharCode(65 + optIdx) + ']</span> ' +
-            '<span>' + optText + '</span>' +
+
+          return '<button type="button" class="' + cls + '" data-q="' + qIdx + '" data-opt="' + optIdx + '" ' + (isAnswered ? 'disabled' : '') + '>' +
+            '<span class="opt__letter">' + letter + '</span>' +
+            '<span class="opt__text">' + optText + '</span>' +
+            icon +
           '</button>';
         }).join('');
 
-        var expHtml = (userAns !== undefined)
-          ? '<div class="q__why"><b>คำอธิบาย:</b> ' + q.why + '</div>'
+        var expHtml = isAnswered
+          ? '<div class="q__why">' +
+              '<div class="q__why-head">💡 คำอธิบายเฉลยและวิธีคิด</div>' +
+              '<div class="q__why-body">' + q.why + '</div>' +
+            '</div>'
           : '';
 
-        return '<div class="q">' +
-          '<div class="q__t"><span class="n">ข้อ ' + (qIdx + 1) + '.</span> ' + q.q + '</div>' +
+        return '<div class="q ' + (isAnswered ? (isUserCorrect ? 'q--correct' : 'q--wrong') : '') + '" id="quiz-q-' + qIdx + '">' +
+          '<div class="q__header">' +
+            '<span class="q__num"><span class="mono">ข้อ ' + (qIdx + 1) + '</span> / ' + total + '</span>' +
+            statusBadge +
+          '</div>' +
+          '<div class="q__t">' + q.q + '</div>' +
           '<div class="q__opts">' + optHtml + '</div>' +
           expHtml +
         '</div>';
       }).join('');
 
-      var scoreText = answered === total
-        ? 'คะแนนของคุณ: ' + correct + ' / ' + total + ' (' + Math.round((correct / total) * 100) + '%)'
-        : 'ตอบแล้ว ' + answered + ' / ' + total + ' ข้อ';
+      var scoreBarWidth = (answered / total) * 100;
+      var summaryBanner = '';
+      if (isAllDone) {
+        var bannerCls = pct >= 80 ? 'quiz__summary-banner is-great' : (pct >= 50 ? 'quiz__summary-banner is-pass' : 'quiz__summary-banner is-retry');
+        var bannerMsg = pct >= 80
+          ? '🎉 ยอดเยี่ยมมาก! คุณทำคะแนนได้ ' + correct + ' / ' + total + ' ข้อ (' + pct + '%) — พร้อมลุยข้อสอบจริงแล้ว!'
+          : (pct >= 50
+              ? '👍 ผ่านเกณฑ์! คุณทำได้ ' + correct + ' / ' + total + ' ข้อ (' + pct + '%) — ลองทบทวนจุดที่ผิดเพื่อความแม่นยำยิ่งขึ้น'
+              : '📚 ยังไม่ผ่านเกณฑ์ ได้ ' + correct + ' / ' + total + ' ข้อ (' + pct + '%) — แนะนำให้อ่านทบทวนเนื้อหาด้านบนแล้วลองกดทำใหม่อีกครั้ง');
+        summaryBanner = '<div class="' + bannerCls + '">' + bannerMsg + '</div>';
+      }
 
       host.innerHTML =
         '<div class="quiz__head">' +
-          '<h2>✍ แบบทดสอบท้ายบท</h2>' +
-          '<div class="quiz__score">' + scoreText + '</div>' +
+          '<div class="quiz__head-main">' +
+            '<div class="quiz__eyebrow">Interactive Knowledge Check</div>' +
+            '<h2>✍ แบบทดสอบประจำบท</h2>' +
+          '</div>' +
+          '<div class="quiz__head-stats">' +
+            '<div class="quiz__score">' +
+              '<span class="quiz__score-val">' + correct + ' / ' + total + '</span>' +
+              '<span class="quiz__score-lbl">คะแนน (' + (answered > 0 ? pct + '%' : '0%') + ')</span>' +
+            '</div>' +
+            '<button type="button" class="quiz__reset-btn" id="quizResetBtn" title="ล้างคำตอบเพื่อทำใหม่อีกครั้ง">🔄 ทำใหม่</button>' +
+          '</div>' +
         '</div>' +
-        '<div class="quiz__body">' + qHtml + '</div>';
+        '<div class="quiz__progress-track"><div class="quiz__progress-bar" style="width:' + scoreBarWidth + '%"></div></div>' +
+        summaryBanner +
+        '<div class="quiz__body">' + qHtml + '</div>' +
+        '<div class="quiz__foot">' +
+          '<div class="quiz__foot-info">ตอบแล้ว <strong>' + answered + '</strong> / <strong>' + total + '</strong> ข้อ (ถูก ' + correct + ' ข้อ)</div>' +
+          '<button type="button" class="btn btn--secondary btn--sm" id="quizResetBtn2">🔄 ล้างคำตอบเพื่อทำใหม่</button>' +
+        '</div>';
 
-      host.querySelectorAll('.opt').forEach(function (btn) {
+      // Attach click listeners to options
+      host.querySelectorAll('.opt:not(:disabled)').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var q = +btn.getAttribute('data-q');
           var opt = +btn.getAttribute('data-opt');
-          answers[q] = opt;
-          try { localStorage.setItem(storageKey, JSON.stringify(answers)); } catch (e) {}
+          state.answers[q] = opt;
+          try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {}
           render();
         });
       });
+
+      function handleReset() {
+        if (confirm('ต้องการล้างคำตอบของแบบทดสอบบทนี้เพื่อเริ่มทำใหม่อีกครั้งหรือไม่?')) {
+          state.answers = {};
+          try { localStorage.removeItem(storageKey); } catch (e) {}
+          render();
+        }
+      }
+
+      var r1 = document.getElementById('quizResetBtn');
+      var r2 = document.getElementById('quizResetBtn2');
+      if (r1) r1.addEventListener('click', handleReset);
+      if (r2) r2.addEventListener('click', handleReset);
     }
 
     render();

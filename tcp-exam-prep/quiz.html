@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คลังแบบทดสอบ TCP/IP 13 บท · FLUXLAB Interactive Quiz Center</title>
+<meta name="description" content="คลังแบบทดสอบความรู้และข้อสอบเสมือนจริง TCP/IP ทั้ง 13 บท รวมกว่า 150+ ข้อ พร้อมเฉลยละเอียดและวิเคราะห์คะแนนทันที">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+/* ---------------- Quiz Hub Custom Styles ---------------- */
+.qhub-hero {
+  padding: 36px 0 24px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+
+.qhub-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 24px 0 16px;
+}
+
+.qhub-stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  box-shadow: var(--shadow-xs);
+  transition: var(--transition);
+}
+.qhub-stat-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+}
+.qhub-stat-card .val {
+  font-family: var(--font-mono);
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.qhub-stat-card .lbl {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.qhub-modes {
+  display: flex;
+  gap: 10px;
+  margin: 28px 0 20px;
+  flex-wrap: wrap;
+}
+.qhub-mode-btn {
+  padding: 10px 20px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.86rem;
+  border: 1.5px solid var(--border);
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: var(--transition);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.qhub-mode-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.qhub-mode-btn.is-active {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(0, 85, 255, 0.25);
+}
+
+/* Chapter Cards Grid */
+.qhub-chapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+.qhub-ch-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 22px;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+.qhub-ch-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+.qhub-ch-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--card-color, var(--accent));
+  opacity: 0.8;
+}
+.qhub-ch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.qhub-ch-badge {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--accent);
+  border: 1px solid var(--accent-line);
+}
+.qhub-ch-score {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ok);
+}
+.qhub-ch-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.35;
+  margin-bottom: 6px;
+}
+.qhub-ch-en {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  margin-bottom: 14px;
+}
+.qhub-ch-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.qhub-ch-btn {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Mock Exam Setup */
+.qhub-mock-box {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  margin: 24px 0;
+  box-shadow: var(--shadow-md);
+  text-align: center;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.qhub-mock-box h3 {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.qhub-mock-box p {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin-bottom: 24px;
+  line-height: 1.6;
+}
+.qhub-mock-options {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+.qhub-mock-opt {
+  padding: 12px 24px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  background: var(--bg-surface);
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+  transition: var(--transition);
+}
+.qhub-mock-opt:hover {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+.qhub-mock-opt.is-selected {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
+/* Active Player View */
+.qhub-player-view {
+  margin-top: 24px;
+  display: none;
+}
+.qhub-player-view.is-active {
+  display: block;
+}
+.qhub-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--accent);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin-bottom: 16px;
+  padding: 6px 0;
+}
+.qhub-back-btn:hover {
+  text-decoration: underline;
+}
+</style>
+</head>
+<body class="page--quiz">
+<div class="app">
+  <aside class="rail"></aside>
+  <div class="main">
+    <div class="topbar"></div>
+    <div class="page">
+      <main class="content content--wide">
+
+        <!-- 1. Header & Overview -->
+        <header class="qhub-hero">
+          <div class="chead__eyebrow">Interactive Knowledge Assessment</div>
+          <h1 style="margin:4px 0 8px">คลังแบบทดสอบ TCP/IP</h1>
+          <div class="chead__en">Chapter 4 – 16 · Comprehensive 158-Question Test Bank</div>
+          <p class="chead__lede">
+            รวมแบบฝึกหัดท้ายบทและแนวข้อสอบกลางภาควิชา TCP/IP ทั้ง 13 บท รวมทั้งหมดกว่า <strong>158 ข้อ</strong> 
+            พร้อมระบบตรวจคำตอบ วิเคราะห์คะแนนสด และเฉลยวิธีคิดอย่างละเอียดทุกข้อ
+          </p>
+
+          <!-- Overall Stats -->
+          <div class="qhub-stats-grid">
+            <div class="qhub-stat-card">
+              <div class="val" id="statTotalQ">158</div>
+              <div class="lbl">ข้อสอบทั้งหมดในระบบ</div>
+            </div>
+            <div class="qhub-stat-card">
+              <div class="val" id="statAnswered">0</div>
+              <div class="lbl">ข้อที่ทำไปแล้ว</div>
+            </div>
+            <div class="qhub-stat-card">
+              <div class="val" id="statAccuracy">0%</div>
+              <div class="lbl">ความแม่นยำเฉลี่ยรวม</div>
+            </div>
+            <div class="qhub-stat-card">
+              <div class="val" id="statCompletedChapters">0 / 13</div>
+              <div class="lbl">บทที่ทำครบ 100%</div>
+            </div>
+          </div>
+
+          <!-- Mode Selector Tabs -->
+          <div class="qhub-modes">
+            <button type="button" class="qhub-mode-btn is-active" data-view="chapters">
+              <span>📚 เลือกทำรายบท (13 บท)</span>
+            </button>
+            <button type="button" class="qhub-mode-btn" data-view="mock">
+              <span>🎯 จำลองสอบเสมือนจริง (Mock Exam)</span>
+            </button>
+            <button type="button" class="qhub-mode-btn" data-view="review">
+              <span>📖 ค้นหา &amp; ดูเฉลยทั้งหมด (Flash Bank)</span>
+            </button>
+            <button type="button" class="qhub-mode-btn" id="btnResetAll" style="margin-left:auto;color:var(--err);border-color:rgba(239,68,68,0.3)">
+              <span>🗑 ล้างประวัติทั้งหมด</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 2. View A: Chapter Selector Grid -->
+        <section id="viewChapters" class="qhub-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+            <h2 style="font-size:1.25rem;font-weight:800;color:var(--ink);margin:0">เลือกบทที่ต้องการทดสอบ</h2>
+            <span style="font-size:0.85rem;color:var(--ink-soft)">คลิกที่การ์ดเพื่อเริ่มทำข้อสอบ</span>
+          </div>
+          <div class="qhub-chapter-grid" id="chapterCardsContainer"></div>
+        </section>
+
+        <!-- 3. View B: Mock Exam Generator -->
+        <section id="viewMock" class="qhub-section" style="display:none">
+          <div class="qhub-mock-box">
+            <div style="font-size:2rem;margin-bottom:12px">🎯</div>
+            <h3>จำลองการสอบวัดผลแบบสุ่ม (Mock Exam)</h3>
+            <p>ระบบจะสุ่มดึงข้อสอบจากทั้ง 13 บท (รวม 158 ข้อ) ตามสัดส่วนของข้อสอบจริง เพื่อทดสอบความพร้อมก่อนลงสนามสอบ</p>
+            
+            <div class="qhub-mock-options">
+              <button type="button" class="qhub-mock-opt is-selected" data-count="20">สุ่ม 20 ข้อ (Quick Check)</button>
+              <button type="button" class="qhub-mock-opt" data-count="30">สุ่ม 30 ข้อ (Standard Exam)</button>
+              <button type="button" class="qhub-mock-opt" data-count="50">สุ่ม 50 ข้อ (Deep Drill)</button>
+            </div>
+
+            <button type="button" class="btn btn--primary btn--lg" id="btnStartMock" style="padding:14px 36px;font-size:1rem">
+              🚀 เริ่มทำข้อสอบจำลองทันที
+            </button>
+          </div>
+        </section>
+
+        <!-- 4. View C: Review & Search All -->
+        <section id="viewReview" class="qhub-section" style="display:none">
+          <div style="margin-bottom:20px">
+            <input type="text" id="reviewSearchInput" placeholder="🔍 พิมพ์คำค้นหา เช่น IPv4, TTL, Sliding Window, Checksum..." 
+                   style="width:100%;padding:14px 20px;font-size:0.95rem;border-radius:var(--radius-md);border:1.5px solid var(--border);background:var(--bg-card);color:var(--ink)">
+          </div>
+          <div id="reviewResultsList" style="display:flex;flex-direction:column;gap:16px"></div>
+        </section>
+
+        <!-- 5. Active Quiz Container (Interactive Player) -->
+        <section id="playerView" class="qhub-player-view">
+          <button type="button" class="qhub-back-btn" id="btnBackToGrid">← กลับไปยังหน้ารายการบท</button>
+          <div class="quiz" data-quiz></div>
+        </section>
+
+      </main>
+      <aside class="toc"></aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/app.js"></script>
+<script>
+/* ==========================================================================
+   FLUXLAB Quiz Center Engine
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var ALL_QUIZZES = {};
+  var mockQuestionCount = 20;
+
+  // Chapter Colors Lookup
+  var CH_COLORS = {
+    ch04: '#0055FF', ch05: '#4F46E5', ch06: '#7C3AED', ch07: '#059669',
+    ch08: '#D97706', ch09: '#DC2626', ch10: '#0055FF', ch11: '#4F46E5',
+    ch12: '#7C3AED', ch13: '#0055FF', ch14: '#4F46E5', ch15: '#7C3AED', ch16: '#059669'
+  };
+
+  // Load Quiz Bank JSON
+  fetch('assets/quiz-bank.json')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      ALL_QUIZZES = data;
+      initHub();
+    })
+    .catch(function (err) {
+      console.warn('Could not load quiz-bank.json dynamically, fallbacking:', err);
+    });
+
+  function initHub() {
+    renderStats();
+    renderChapterGrid();
+    setupModes();
+    setupMock();
+    setupReview();
+  }
+
+  /* ---------------- Stats Calculation ---------------- */
+  function renderStats() {
+    var totalQuestions = 0;
+    var totalAnswered = 0;
+    var totalCorrect = 0;
+    var completedChapters = 0;
+
+    window.TCPIP_CHAPTERS.forEach(function (c) {
+      var qList = ALL_QUIZZES[c.id] || [];
+      totalQuestions += qList.length;
+
+      var storageKey = 'tcpip.quiz.' + c.id;
+      var saved = localStorage.getItem(storageKey);
+      if (saved) {
+        try {
+          var state = JSON.parse(saved);
+          var ans = state.answers || state;
+          var chAnswered = Object.keys(ans).length;
+          var chCorrect = 0;
+          qList.forEach(function (q, idx) {
+            var correctIdx = q.c !== undefined ? q.c : q.ans;
+            if (ans[idx] === correctIdx) chCorrect++;
+          });
+          totalAnswered += chAnswered;
+          totalCorrect += chCorrect;
+          if (qList.length > 0 && chAnswered === qList.length) {
+            completedChapters++;
+          }
+        } catch (e) {}
+      }
+    });
+
+    var accuracy = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+
+    document.getElementById('statTotalQ').textContent = totalQuestions || 158;
+    document.getElementById('statAnswered').textContent = totalAnswered;
+    document.getElementById('statAccuracy').textContent = accuracy + '%';
+    document.getElementById('statCompletedChapters').textContent = completedChapters + ' / 13';
+  }
+
+  /* ---------------- Chapter Grid Rendering ---------------- */
+  function renderChapterGrid() {
+    var container = document.getElementById('chapterCardsContainer');
+    if (!container) return;
+
+    var html = window.TCPIP_CHAPTERS.map(function (c) {
+      var qList = ALL_QUIZZES[c.id] || [];
+      var qCount = qList.length;
+      var color = CH_COLORS[c.id] || '#0055FF';
+
+      var storageKey = 'tcpip.quiz.' + c.id;
+      var saved = localStorage.getItem(storageKey);
+      var scoreTag = '';
+
+      if (saved) {
+        try {
+          var state = JSON.parse(saved);
+          var ans = state.answers || state;
+          var chAnswered = Object.keys(ans).length;
+          var chCorrect = 0;
+          qList.forEach(function (q, idx) {
+            var correctIdx = q.c !== undefined ? q.c : q.ans;
+            if (ans[idx] === correctIdx) chCorrect++;
+          });
+          if (chAnswered > 0) {
+            var pct = Math.round((chCorrect / qCount) * 100);
+            scoreTag = '<span class="qhub-ch-score">✓ ' + chCorrect + '/' + qCount + ' (' + pct + '%)</span>';
+          }
+        } catch (e) {}
+      }
+
+      return '<div class="qhub-ch-card" data-chid="' + c.id + '" style="--card-color:' + color + '">' +
+        '<div>' +
+          '<div class="qhub-ch-top">' +
+            '<span class="qhub-ch-badge">บทที่ ' + c.n + '</span>' +
+            scoreTag +
+          '</div>' +
+          '<div class="qhub-ch-title">' + c.th + '</div>' +
+          '<div class="qhub-ch-en">' + c.en + '</div>' +
+        '</div>' +
+        '<div class="qhub-ch-footer">' +
+          '<span>จำนวน <strong>' + qCount + '</strong> ข้อ</span>' +
+          '<span class="qhub-ch-btn">ทำแบบทดสอบ ↗</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+
+    container.innerHTML = html;
+
+    container.querySelectorAll('.qhub-ch-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        var chid = card.getAttribute('data-chid');
+        launchChapterQuiz(chid);
+      });
+    });
+  }
+
+  /* ---------------- Launch Chapter Quiz ---------------- */
+  function launchChapterQuiz(chid) {
+    var chObj = window.TCPIP_CHAPTERS.find(function (c) { return c.id === chid; });
+    var qList = ALL_QUIZZES[chid] || [];
+    if (!qList.length) return;
+
+    document.querySelectorAll('.qhub-section').forEach(function (s) { s.style.display = 'none'; });
+    var player = document.getElementById('playerView');
+    player.classList.add('is-active');
+
+    // Scroll to player
+    player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    window.QUIZ_DATA = qList;
+    window.initQuiz(qList);
+  }
+
+  /* ---------------- Launch Mock Exam ---------------- */
+  function launchMockExam(count) {
+    var allQuestions = [];
+    for (var chid in ALL_QUIZZES) {
+      if (ALL_QUIZZES.hasOwnProperty(chid)) {
+        ALL_QUIZZES[chid].forEach(function (q) {
+          allQuestions.push({
+            q: '[' + chid.toUpperCase() + '] ' + q.q,
+            a: q.a,
+            c: q.c,
+            why: q.why
+          });
+        });
+      }
+    }
+
+    // Shuffle
+    allQuestions.sort(function () { return 0.5 - Math.random(); });
+    var selected = allQuestions.slice(0, count);
+
+    document.querySelectorAll('.qhub-section').forEach(function (s) { s.style.display = 'none'; });
+    var player = document.getElementById('playerView');
+    player.classList.add('is-active');
+    player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    window.QUIZ_DATA = selected;
+    window.initQuiz(selected);
+  }
+
+  /* ---------------- Mode Switcher ---------------- */
+  function setupModes() {
+    var modeBtns = document.querySelectorAll('.qhub-mode-btn[data-view]');
+    modeBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        modeBtns.forEach(function (b) { b.classList.remove('is-active'); });
+        btn.classList.add('is-active');
+
+        var view = btn.getAttribute('data-view');
+        document.getElementById('playerView').classList.remove('is-active');
+
+        document.getElementById('viewChapters').style.display = view === 'chapters' ? 'block' : 'none';
+        document.getElementById('viewMock').style.display = view === 'mock' ? 'block' : 'none';
+        document.getElementById('viewReview').style.display = view === 'review' ? 'block' : 'none';
+
+        if (view === 'chapters') renderStats();
+      });
+    });
+
+    document.getElementById('btnBackToGrid').addEventListener('click', function () {
+      document.getElementById('playerView').classList.remove('is-active');
+      document.getElementById('viewChapters').style.display = 'block';
+      renderStats();
+      renderChapterGrid();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', function () {
+      if (confirm('คุณต้องการล้างประวัติและคะแนนแบบทดสอบทั้งหมดทุกบทหรือไม่?')) {
+        window.TCPIP_CHAPTERS.forEach(function (c) {
+          localStorage.removeItem('tcpip.quiz.' + c.id);
+        });
+        localStorage.removeItem('tcpip.quiz.quiz');
+        renderStats();
+        renderChapterGrid();
+        alert('ล้างข้อมูลคะแนนทั้งหมดเรียบร้อยแล้ว!');
+      }
+    });
+  }
+
+  /* ---------------- Mock Setup ---------------- */
+  function setupMock() {
+    var opts = document.querySelectorAll('.qhub-mock-opt');
+    opts.forEach(function (opt) {
+      opt.addEventListener('click', function () {
+        opts.forEach(function (o) { o.classList.remove('is-selected'); });
+        opt.classList.add('is-selected');
+        mockQuestionCount = +opt.getAttribute('data-count') || 20;
+      });
+    });
+
+    document.getElementById('btnStartMock').addEventListener('click', function () {
+      launchMockExam(mockQuestionCount);
+    });
+  }
+
+  /* ---------------- Review / Search Setup ---------------- */
+  function setupReview() {
+    var input = document.getElementById('reviewSearchInput');
+    var list = document.getElementById('reviewResultsList');
+
+    function renderReview(qText) {
+      var query = (qText || '').trim().toLowerCase();
+      var matches = [];
+
+      for (var chid in ALL_QUIZZES) {
+        if (ALL_QUIZZES.hasOwnProperty(chid)) {
+          var chObj = window.TCPIP_CHAPTERS.find(function (c) { return c.id === chid; }) || { n: chid, th: '' };
+          ALL_QUIZZES[chid].forEach(function (q, idx) {
+            var fullText = (q.q + ' ' + q.a.join(' ') + ' ' + q.why).toLowerCase();
+            if (!query || fullText.indexOf(query) >= 0) {
+              matches.push({ ch: chObj, q: q, idx: idx });
+            }
+          });
+        }
+      }
+
+      if (!matches.length) {
+        list.innerHTML = '<div style="padding:32px;text-align:center;color:var(--ink-faint)">ไม่พบข้อสอบที่ตรงกับคำค้นหา</div>';
+        return;
+      }
+
+      list.innerHTML = matches.map(function (m) {
+        var optsHtml = m.q.a.map(function (opt, oIdx) {
+          var isCorrect = oIdx === m.q.c;
+          return '<div style="padding:6px 12px;border-radius:4px;margin-bottom:4px;font-size:0.9rem;background:' + (isCorrect ? 'var(--ok-wash)' : 'var(--bg-surface)') + ';color:' + (isCorrect ? 'var(--ok)' : 'var(--ink-soft)') + ';font-weight:' + (isCorrect ? '600' : '400') + '">' +
+            '[' + String.fromCharCode(65 + oIdx) + '] ' + opt + (isCorrect ? ' ✓ (คำตอบที่ถูกต้อง)' : '') +
+          '</div>';
+        }).join('');
+
+        return '<div class="card" style="padding:20px;border-left:4px solid var(--accent)">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
+            '<span class="qhub-ch-badge">บทที่ ' + m.ch.n + ' · ' + m.ch.th + '</span>' +
+            '<span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--ink-faint)">ข้อ ' + (m.idx + 1) + '</span>' +
+          '</div>' +
+          '<div style="font-weight:700;font-size:1.02rem;color:var(--ink);margin-bottom:12px">' + m.q.q + '</div>' +
+          '<div style="margin-bottom:12px">' + optsHtml + '</div>' +
+          '<div class="q__why" style="margin:0"><div class="q__why-head">💡 คำอธิบาย:</div><div class="q__why-body">' + m.q.why + '</div></div>' +
+        '</div>';
+      }).join('');
+    }
+
+    if (input) {
+      input.addEventListener('input', function () { renderReview(input.value); });
+      renderReview('');
+    }
+  }
+
+})();
+</script>
+</body>
+</html>
