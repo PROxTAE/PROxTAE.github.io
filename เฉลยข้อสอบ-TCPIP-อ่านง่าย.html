@@ -1,688 +1,2723 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>เฉลยข้อสอบ TCP/IP — ฉบับอ่านง่าย</title>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<title>FLUXLAB · เฉลยข้อสอบ TCP/IP Protocol Suite (Forouzan บท 1–16)</title>
+<meta name="description" content="คู่มือเฉลยตัวอย่างคำตอบแนวข้อสอบ TCP/IP ทั้ง 4 ชุด รวม 12 หัวข้อหลัก สไตล์ Modern Minimalist Architecture พร้อมสูตรคำนวณและรูปวาดประกอบ">
+
+<!-- Google Fonts: Plus Jakarta Sans + Anuphan + IBM Plex Sans Thai + JetBrains Mono -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Font Awesome 6 Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous">
+
 <style>
-:root{
-  --paper:#F6F7F9; --card:#FFFFFF; --ink:#1B2430; --muted:#5B6572;
-  --line:#E3E7EC; --accent:#2743B3; --accent-soft:#EEF1FC;
-  --amber:#B45309; --amber-soft:#FDF3E3; --green:#0E7A5F; --green-soft:#E8F5F0;
+/* ==========================================================================
+   FLUXLAB MODERN MINIMALIST ARCHITECTURE DESIGN SYSTEM
+   - Clean architectural grid lines, high-contrast typography
+   - Electric royal cobalt accents, fluted glass highlights
+   - Seamless Light / Dark modes, interactive filtering & live search
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"] {
+  --bg-page:        #f6f8fb;
+  --bg-subtle:      #eef2f7;
+  --bg-card:        #ffffff;
+  --bg-card-hover:  #fafcff;
+  --bg-surface:     #f8fafc;
+  --bg-elevated:    #ffffff;
+  --bg-glass:       rgba(255, 255, 255, 0.85);
+
+  --ink-primary:    #0a0f1d;
+  --ink-secondary:  #334155;
+  --ink-muted:      #64748b;
+  --ink-faint:      #94a3b8;
+
+  --line-subtle:    #e2e8f0;
+  --line-border:    #cbd5e1;
+  --line-strong:    #94a3b8;
+
+  /* Cobalt & Vibrant Accents */
+  --accent:         #0055ff;
+  --accent-hover:   #0044d6;
+  --accent-soft:    #edf4ff;
+  --accent-line:    #bfdbfe;
+  --accent-glow:    rgba(0, 85, 255, 0.16);
+
+  --amber:          #d97706;
+  --amber-soft:     #fef3c7;
+  --amber-line:     #fde68a;
+
+  --emerald:        #059669;
+  --emerald-soft:   #d1fae5;
+  --emerald-line:   #a7f3d0;
+
+  --violet:         #7c3aed;
+  --violet-soft:    #ede9fe;
+  --violet-line:    #ddd6fe;
+
+  --rose:           #e11d48;
+  --rose-soft:      #ffe4e6;
+
+  /* Typography Stacks */
+  --font-display:   'Plus Jakarta Sans', 'Anuphan', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-thai:      'Anuphan', 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono:      'JetBrains Mono', Consolas, monospace;
+
+  /* Border Radii */
+  --radius-xs:      4px;
+  --radius-sm:      8px;
+  --radius-md:      14px;
+  --radius-lg:      20px;
+  --radius-xl:      28px;
+  --radius-full:    9999px;
+
+  /* Shadows */
+  --shadow-sm:      0 2px 8px rgba(10, 15, 29, 0.04);
+  --shadow-card:    0 4px 20px rgba(10, 15, 29, 0.06);
+  --shadow-hover:   0 16px 40px rgba(10, 15, 29, 0.1);
+  --shadow-accent:  0 12px 30px rgba(0, 85, 255, 0.25);
+
+  --transition:     all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
 }
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{background:var(--paper);color:var(--ink);font-family:'Sarabun',sans-serif;font-size:17px;line-height:1.95}
-.wrap{max-width:780px;margin:0 auto;padding:28px 18px 80px}
-h1,h2,h3{font-family:'IBM Plex Sans Thai',sans-serif;line-height:1.5}
-.mono{font-family:'IBM Plex Mono',monospace;font-size:.92em}
 
-/* ---------- header ---------- */
-.hero{padding:8px 4px 22px}
-.hero .kicker{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin-bottom:8px}
-.hero h1{font-size:27px;font-weight:700}
-.hero p{color:var(--muted);margin-top:10px;font-size:16px}
+:root[data-theme="dark"] {
+  --bg-page:        #080a10;
+  --bg-subtle:      #0e121e;
+  --bg-card:        #101524;
+  --bg-card-hover:  #141b2e;
+  --bg-surface:     #161e33;
+  --bg-elevated:    #1c253d;
+  --bg-glass:       rgba(16, 21, 36, 0.85);
 
-/* ---------- formula box ---------- */
-.formula{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:26px}
-.formula h2{font-size:17px;margin-bottom:12px;color:var(--accent)}
-.formula ol{margin-left:22px}
-.formula li{margin-bottom:6px}
-.formula li b{color:var(--ink)}
+  --ink-primary:    #f8fafc;
+  --ink-secondary:  #cbd5e1;
+  --ink-muted:      #8896ab;
+  --ink-faint:      #4b5563;
 
-/* ---------- TOC ---------- */
-.toc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:34px}
-.toc a{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;text-decoration:none;color:var(--ink);font-size:14.5px;line-height:1.4;transition:border-color .15s}
-.toc a:hover{border-color:var(--accent)}
-.toc .n{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;background:var(--accent);border-radius:6px;min-width:26px;height:26px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.toc a.hot .n{background:var(--amber)}
-.toc a.hot{border-color:#EAD6BC;background:#FFFDF8}
+  --line-subtle:    #1e2638;
+  --line-border:    #2c3850;
+  --line-strong:    #475569;
 
-/* ---------- answer card ---------- */
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:30px;overflow:hidden;scroll-margin-top:16px}
-.card-head{display:flex;align-items:baseline;gap:14px;padding:18px 22px 14px;border-bottom:3px solid var(--accent);background:linear-gradient(0deg,var(--accent-soft),#fff)}
-.card-head .num{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:15px;color:#fff;background:var(--accent);border-radius:8px;padding:4px 10px;flex-shrink:0}
-.card-head h2{font-size:19.5px;font-weight:700}
-.uses{padding:10px 22px;border-bottom:1px dashed var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.uses .lbl{font-size:13px;color:var(--muted);margin-right:2px}
-.chip{font-size:12.5px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted);white-space:nowrap}
-.q{border-bottom:1px dashed var(--line);background:#FBFCFE}
-.q summary{cursor:pointer;padding:9px 22px;font-size:13.5px;color:var(--accent);font-weight:600;list-style:none;user-select:none}
-.q summary::-webkit-details-marker{display:none}
-.q summary::before{content:"▸ "}
-.q[open] summary::before{content:"▾ "}
-.q .qlist{padding:0 22px 14px;font-size:14.5px;color:var(--muted);line-height:1.8}
-.q .qlist div{margin-bottom:8px;padding-left:12px;border-left:2px solid var(--line)}
-.q .qlist div:last-child{margin-bottom:0}
-.q .qlist b{color:var(--ink);font-weight:600}
-@media(max-width:520px){.q summary,.q .qlist{padding-left:16px;padding-right:16px}}
-.card-body{padding:20px 22px 24px}
-.card-body p{margin-bottom:14px}
-.card-body p:last-child{margin-bottom:0}
-.card-body b{font-weight:700}
-.card-body ul,.card-body ol{margin:0 0 14px 24px}
-.card-body li{margin-bottom:8px}
-.card-body li:last-child{margin-bottom:0}
+  --accent:         #38bdf8;
+  --accent-hover:   #60a5fa;
+  --accent-soft:    rgba(56, 189, 248, 0.12);
+  --accent-line:    rgba(56, 189, 248, 0.28);
+  --accent-glow:    rgba(56, 189, 248, 0.22);
 
-.sec{font-family:'IBM Plex Sans Thai',sans-serif;font-size:14px;font-weight:600;letter-spacing:.02em;color:var(--accent);background:var(--accent-soft);display:inline-block;border-radius:6px;padding:3px 10px;margin:8px 0 12px}
+  --amber:          #fbbf24;
+  --amber-soft:     rgba(251, 191, 36, 0.14);
+  --amber-line:     rgba(251, 191, 36, 0.3);
 
-/* highlight for key terms */
-mark{background:linear-gradient(0deg,#FFE9A8 55%,transparent 55%);padding:0 2px;color:inherit;font-weight:600}
+  --emerald:        #34d399;
+  --emerald-soft:   rgba(52, 211, 153, 0.14);
+  --emerald-line:   rgba(52, 211, 153, 0.3);
 
-/* ---------- callouts ---------- */
-.draw{background:var(--green-soft);border-left:4px solid var(--green);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0;font-size:15.5px}
-.draw .t{font-weight:700;color:var(--green);display:block;margin-bottom:2px;font-size:14px}
-.draw svg{display:block;width:100%;height:auto;margin-top:10px;background:#fff;border:1px solid #CFE3DB;border-radius:8px}
-.tip{background:var(--amber-soft);border-left:4px solid var(--amber);border-radius:0 10px 10px 0;padding:12px 16px;margin:16px 0;font-size:15.5px}
-.tip .t{font-weight:700;color:var(--amber);display:block;margin-bottom:2px;font-size:14px}
+  --violet:         #a78bfa;
+  --violet-soft:    rgba(167, 139, 250, 0.14);
+  --violet-line:    rgba(167, 139, 250, 0.3);
 
-/* ---------- tables ---------- */
-.tbl{overflow-x:auto;margin:16px 0;border:1px solid var(--line);border-radius:10px}
-table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.7;min-width:480px}
-th{background:var(--paper);font-family:'IBM Plex Sans Thai',sans-serif;font-weight:600;font-size:13.5px;text-align:left;padding:9px 12px;border-bottom:2px solid var(--line);white-space:nowrap}
-td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-tr:last-child td{border-bottom:none}
-td:first-child{font-weight:600;white-space:nowrap}
+  --rose:           #fb7185;
+  --rose-soft:      rgba(251, 113, 133, 0.14);
 
-/* mapping table */
-.map td:first-child{font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:13.5px}
+  --shadow-sm:      0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-card:    0 4px 20px rgba(0, 0, 0, 0.55);
+  --shadow-hover:   0 16px 40px rgba(0, 0, 0, 0.7);
+  --shadow-accent:  0 12px 30px rgba(56, 189, 248, 0.2);
 
-.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;font-size:14px;flex-wrap:wrap;gap:10px}
-.top-bar a{color:var(--accent);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);padding:6px 14px;border-radius:8px;transition:all .15s}
-.top-bar a:hover{border-color:var(--accent);background:var(--accent-soft)}
-.top-bar a.suite{background:var(--accent);color:#fff;border-color:var(--accent)}
-.top-bar a.suite:hover{opacity:.9}
-footer{color:var(--muted);font-size:14px;text-align:center;margin-top:40px}
+  color-scheme: dark;
+}
 
-@media(max-width:520px){
-  body{font-size:16px}
-  .toc{grid-template-columns:1fr}
-  .card-head h2{font-size:17.5px}
-  .card-body,.card-head,.uses{padding-left:16px;padding-right:16px}
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--ink-secondary);
+  font-family: var(--font-thai);
+  font-size: 16px;
+  line-height: 1.85;
+  min-height: 100vh;
+  padding-bottom: 90px;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Reading Progress Bar */
+.progress-bar-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), #38bdf8, #818cf8);
+  width: 0%;
+  z-index: 1000;
+  transition: width 0.1s linear;
+}
+
+/* Main Container */
+.flux-wrap {
+  width: 100%;
+  max-width: 1060px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==========================================================================
+   1. ARCHITECTURAL TOP GLOBAL BAR
+   ========================================================================== */
+.flux-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line-subtle);
+  margin-bottom: 28px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.flux-top-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.flux-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  text-decoration: none;
+  font-size: 0.82rem;
+}
+
+.flux-brand-link .diamond {
+  color: var(--accent);
+}
+
+.flux-crumb-tag {
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flux-crumb-tag::before {
+  content: "·";
+  color: var(--line-strong);
+}
+
+.flux-top-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.flux-btn-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--line-border);
+  color: var(--ink-primary);
+  text-decoration: none;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.flux-btn-nav:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+
+.flux-btn-nav.primary {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.flux-btn-nav.primary:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   2. HERO EDITORIAL GRID SPLIT (FLUXLAB AESTHETIC)
+   ========================================================================== */
+.flux-hero-grid {
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 28px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  align-items: stretch;
+  transition: var(--transition);
+}
+
+.flux-hero-grid:hover {
+  box-shadow: var(--shadow-hover);
+}
+
+.flux-hero-grid__title-cell {
+  padding: 44px 44px 38px;
+  border-right: 1px solid var(--line-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.flux-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flux-kicker .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.flux-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 2.7rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink-primary);
+  letter-spacing: -0.03em;
+  margin-bottom: 14px;
+}
+
+.flux-hero-title .accent {
+  color: var(--accent);
+}
+
+.flux-hero-subtitle {
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+  line-height: 1.65;
+}
+
+.flux-hero-grid__desc-cell {
+  padding: 44px 38px 38px;
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.flux-hero-lead-text {
+  font-size: 0.92rem;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+
+.flux-meta-badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line-subtle);
+  margin-bottom: 20px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.flux-meta-label {
+  color: var(--ink-faint);
+  display: block;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.flux-meta-val {
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.flux-hero-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-launch-pill {
+  font-family: var(--font-thai);
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+  box-shadow: var(--shadow-accent);
+}
+
+.btn-launch-pill:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  color: #ffffff;
+}
+
+.btn-secondary-pill {
+  font-family: var(--font-thai);
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--bg-card);
+  border: 1px solid var(--line-border);
+  color: var(--ink-primary);
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: var(--transition);
+}
+
+.btn-secondary-pill:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* ==========================================================================
+   3. STRATEGY & FORMULA SHOWCASE (2-COLUMN CARDS)
+   ========================================================================== */
+.flux-showcase-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.showcase-card {
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  transition: var(--transition);
+}
+
+.showcase-card:hover {
+  border-color: var(--accent-line);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+
+.showcase-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 12px;
+}
+
+.showcase-badge-pill.amber {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.showcase-card h3 {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+
+.formula-steps-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+
+.formula-steps-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.55;
+}
+
+.step-number-tag {
+  min-width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.showcase-card.amber-glow .step-number-tag {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+/* ==========================================================================
+   4. INTERACTIVE SUB-NAV & FILTER BAR
+   ========================================================================== */
+.flux-filter-bar {
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.flux-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.flux-pill {
+  background: transparent;
+  border: 1px solid transparent;
+  font-family: var(--font-thai);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.flux-pill:hover {
+  background: var(--bg-subtle);
+  color: var(--ink-primary);
+}
+
+.flux-pill.is-active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 2px 10px var(--accent-glow);
+}
+
+.search-box-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  min-width: 240px;
+}
+
+.search-box-wrap i {
+  color: var(--ink-faint);
+  font-size: 0.85rem;
+}
+
+.search-box-wrap input {
+  border: none;
+  background: transparent;
+  font-family: var(--font-thai);
+  font-size: 0.84rem;
+  color: var(--ink-primary);
+  outline: none;
+  width: 100%;
+}
+
+.search-box-wrap input::placeholder {
+  color: var(--ink-faint);
+}
+
+.search-shortcut {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  background: var(--bg-card);
+  border: 1px solid var(--line-border);
+  color: var(--ink-faint);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   5. TABLE OF CONTENTS GRID (TOC)
+   ========================================================================== */
+.toc-section {
+  margin-bottom: 36px;
+}
+
+.section-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.section-header-title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.section-header-title .tag-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+}
+
+.toc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.toc-card-link {
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  text-decoration: none;
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+
+.toc-card-link:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px);
+  background: var(--bg-card-hover);
+}
+
+.toc-card-link .n-badge {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--accent);
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.toc-card-link.is-hot .n-badge {
+  background: var(--amber);
+}
+
+.toc-card-link.is-hot {
+  border-color: var(--amber-line);
+}
+
+.toc-card-info {
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.toc-card-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toc-card-sub {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+.toc-card-arrow {
+  color: var(--ink-faint);
+  font-size: 0.75rem;
+  transition: var(--transition);
+}
+
+.toc-card-link:hover .toc-card-arrow {
+  color: var(--accent);
+  transform: translateX(3px);
+}
+
+/* ==========================================================================
+   6. ANSWER CARDS (THE 12 SOLUTIONS)
+   ========================================================================== */
+.solution-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-bottom: 40px;
+}
+
+.ans-card {
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  scroll-margin-top: 30px;
+  transition: var(--transition);
+}
+
+.ans-card:hover {
+  border-color: var(--line-border);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Card Header with Modern Cobalt Gradient */
+.ans-card-head {
+  padding: 16px 24px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--line-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ans-head-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ans-card-num {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: var(--accent);
+  padding: 4px 12px;
+  border-radius: var(--radius-xs);
+  flex-shrink: 0;
+  letter-spacing: 0.05em;
+}
+
+.ans-card.hot-topic .ans-card-num {
+  background: var(--amber);
+}
+
+.ans-card-title {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.3;
+}
+
+.ans-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-card-copy {
+  background: transparent;
+  border: 1px solid var(--line-subtle);
+  color: var(--ink-muted);
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-xs);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: var(--transition);
+}
+
+.btn-card-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Question Scope Tags */
+.ans-card-uses {
+  padding: 10px 24px;
+  background: var(--bg-subtle);
+  border-bottom: 1px dashed var(--line-subtle);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+}
+
+.uses-label {
+  color: var(--ink-muted);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.use-chip {
+  background: var(--bg-card);
+  border: 1px solid var(--line-border);
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+/* Expandable Questions Accordion */
+.ans-card-questions {
+  border-bottom: 1px dashed var(--line-subtle);
+  background: var(--bg-surface);
+}
+
+.ans-card-questions summary {
+  padding: 10px 24px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: var(--transition);
+}
+
+.ans-card-questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.ans-card-questions summary:hover {
+  background: var(--accent-soft);
+}
+
+.ans-card-questions summary .summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ans-card-questions summary i.fa-chevron-down {
+  transition: transform 0.2s ease;
+  font-size: 0.75rem;
+}
+
+.ans-card-questions[open] summary i.fa-chevron-down {
+  transform: rotate(180deg);
+}
+
+.qlist-box {
+  padding: 4px 24px 16px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  line-height: 1.7;
+}
+
+.qlist-item {
+  margin-bottom: 10px;
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  border-top: 1px solid var(--line-subtle);
+  border-right: 1px solid var(--line-subtle);
+  border-bottom: 1px solid var(--line-subtle);
+}
+
+.qlist-item:last-child {
+  margin-bottom: 0;
+}
+
+.qlist-item b {
+  color: var(--ink-primary);
+}
+
+/* Card Body Content */
+.ans-card-body {
+  padding: 24px 28px;
+  font-size: 0.95rem;
+  color: var(--ink-secondary);
+  line-height: 1.85;
+}
+
+.ans-card-body p {
+  margin-bottom: 14px;
+}
+
+.ans-card-body p:last-child {
+  margin-bottom: 0;
+}
+
+.ans-card-body b {
+  color: var(--ink-primary);
+  font-weight: 700;
+}
+
+.ans-card-body ul, 
+.ans-card-body ol {
+  margin: 0 0 16px 24px;
+}
+
+.ans-card-body li {
+  margin-bottom: 8px;
+}
+
+.ans-card-body li:last-child {
+  margin-bottom: 0;
+}
+
+/* Section Header Tags Inside Card */
+.sec-pill {
+  font-family: var(--font-thai);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: var(--radius-xs);
+  padding: 3px 10px;
+  margin: 12px 0 10px;
+}
+
+/* Highlight Key Terms */
+mark {
+  background: var(--amber-soft);
+  color: var(--ink-primary);
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-weight: 600;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-subtle);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+  color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   7. CALLOUT BOXES (DRAW & TIP)
+   ========================================================================== */
+.draw-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-subtle);
+  border-left: 4px solid var(--emerald);
+  border-radius: var(--radius-sm);
+  padding: 16px 20px;
+  margin: 18px 0;
+  font-size: 0.9rem;
+}
+
+.draw-box .title {
+  font-weight: 700;
+  color: var(--emerald);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 0.88rem;
+}
+
+.draw-box svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-xs);
+  padding: 10px;
+}
+
+[data-theme="dark"] .draw-box svg {
+  background: #0f1322;
+  border-color: #242f48;
+}
+
+[data-theme="dark"] .draw-box svg text {
+  fill: #cbd5e1;
+}
+
+[data-theme="dark"] .draw-box svg text[fill="#1B2430"] {
+  fill: #f8fafc;
+}
+
+[data-theme="dark"] .draw-box svg text[fill="#5B6572"] {
+  fill: #94a3b8;
+}
+
+[data-theme="dark"] .draw-box svg rect[fill="#fff"] {
+  fill: #161e33;
+  stroke: #475569;
+}
+
+[data-theme="dark"] .draw-box svg g[stroke="#1B2430"] {
+  stroke: #64748b;
+}
+
+[data-theme="dark"] .draw-box svg rect[fill="#FDF3E3"] {
+  fill: rgba(245, 158, 11, 0.18);
+  stroke: #f59e0b;
+}
+
+[data-theme="dark"] .draw-box svg rect[fill="#EEF1FC"] {
+  fill: rgba(56, 189, 248, 0.18);
+  stroke: #38bdf8;
+}
+
+.tip-box {
+  background: var(--amber-soft);
+  border-left: 4px solid var(--amber);
+  border-radius: var(--radius-sm);
+  padding: 14px 18px;
+  margin: 18px 0;
+  font-size: 0.9rem;
+  color: var(--ink-primary);
+  line-height: 1.65;
+}
+
+.tip-box .title {
+  font-weight: 700;
+  color: var(--amber);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+  font-size: 0.88rem;
+}
+
+/* ==========================================================================
+   8. MODERN DATA TABLES
+   ========================================================================== */
+.tbl-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  min-width: 480px;
+}
+
+th {
+  background: var(--bg-surface);
+  font-family: var(--font-thai);
+  font-weight: 700;
+  font-size: 0.82rem;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-border);
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line-subtle);
+  vertical-align: top;
+  color: var(--ink-secondary);
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr:hover td {
+  background: var(--bg-card-hover);
+}
+
+td:first-child {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.map-table td:first-child {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   9. FOOTER & FLOATING CONTROLS
+   ========================================================================== */
+.flux-footer {
+  margin-top: 50px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line-subtle);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.flux-footer a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.flux-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Toast Message */
+.flux-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--ink-primary);
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-thai);
+  font-size: 0.85rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+  transition: var(--transition);
+}
+
+.flux-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* Floating Action Back-To-Top */
+.btn-floating-top {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--line-border);
+  color: var(--ink-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  z-index: 900;
+  opacity: 0;
+  pointer-events: none;
+  transition: var(--transition);
+}
+
+.btn-floating-top.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.btn-floating-top:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-card);
+}
+
+/* ==========================================================================
+   RESPONSIVE LAYOUT BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 860px) {
+  .flux-hero-grid {
+    grid-template-columns: 1fr;
+  }
+  .flux-hero-grid__title-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--line-subtle);
+    padding: 32px 24px 28px;
+  }
+  .flux-hero-grid__desc-cell {
+    padding: 28px 24px;
+  }
+  .flux-showcase-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 620px) {
+  body {
+    font-size: 15px;
+  }
+  .flux-wrap {
+    padding: 0 16px;
+  }
+  .ans-card-body {
+    padding: 20px 18px;
+  }
+  .ans-card-head {
+    padding: 14px 18px;
+  }
+  .toc-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
 </head>
 <body>
-<div class="wrap" id="top">
 
-<div class="top-bar">
-  <a href="index.html">← กลับหน้าหลัก Study Hub</a>
-  <a href="tcp-exam-prep/index.html" class="suite">📖 คู่มือติว TCP/IP 13 บท (ใหม่) ↗</a>
-</div>
+<div class="progress-bar-top" id="progressBar"></div>
 
-<div class="hero">
-  <div class="kicker">TCP/IP Protocol Suite · Forouzan บท 1–16</div>
-  <h1>เฉลยตัวอย่างคำตอบ — แนวข้อสอบทั้ง 4 ชุด</h1>
-  <p>แนวข้อสอบ 4 ชุดถามวนอยู่ <b>12 เรื่อง</b> อ่านครบ 12 คำตอบนี้ = ตอบได้ทุกข้อของทุกชุด แต่ละคำตอบเขียนความยาวเท่าที่ควรเขียนจริงในห้องสอบ</p>
-</div>
+<div class="flux-wrap" id="top">
 
-<div class="formula">
-  <h2>สูตรเขียนตอบข้อบรรยาย (ใช้ได้ทุกข้อ)</h2>
-  <ol>
-    <li><b>นิยาม</b> — มันคืออะไร อยู่เลเยอร์ไหน มีหน้าที่อะไร (2–3 บรรทัด)</li>
-    <li><b>กลไก</b> — อธิบายการทำงานเป็นขั้น 1, 2, 3 ห้ามเขียนเป็นก้อนเดียว</li>
-    <li><b>รูป/ตัวอย่าง</b> — ข้อไหนวาดรูปได้ให้วาด เก็บคะแนนง่ายสุด</li>
-    <li><b>สรุป</b> — ถ้าโจทย์ให้เปรียบเทียบ ปิดท้ายด้วยตาราง</li>
-  </ol>
-</div>
+  <!-- 1. Architectural Top Bar -->
+  <header class="flux-top-bar">
+    <div class="flux-top-bar__left">
+      <a href="index.html" class="flux-brand-link">
+        <span class="diamond">✦</span> FLUXLAB PROTOCOLS
+      </a>
+      <span class="flux-crumb-tag">TCT MIDTERM EXAM SOLUTIONS</span>
+    </div>
 
-<div class="toc">
-  <a href="#a1"><span class="n">1</span>OSI vs TCP/IP</a>
-  <a href="#a2" class="hot"><span class="n">2</span>IPv4 Address + คำนวณซับเน็ต ★</a>
-  <a href="#a3"><span class="n">3</span>Delivery, Forwarding, Routing Table</a>
-  <a href="#a4"><span class="n">4</span>IPv4 Header + Fragmentation</a>
-  <a href="#a5"><span class="n">5</span>ARP + ARP Spoofing</a>
-  <a href="#a6"><span class="n">6</span>ICMPv4, Ping, Traceroute</a>
-  <a href="#a7"><span class="n">7</span>Mobile IP</a>
-  <a href="#a8" class="hot"><span class="n">8</span>RIP vs OSPF vs BGP ★</a>
-  <a href="#a9"><span class="n">9</span>Unicast / Multicast / Broadcast</a>
-  <a href="#a10"><span class="n">10</span>UDP vs TCP</a>
-  <a href="#a11" class="hot"><span class="n">11</span>TCP Handshake + Congestion ★</a>
-  <a href="#a12"><span class="n">12</span>SCTP</a>
-</div>
+    <div class="flux-top-bar__right">
+      <a href="index.html" class="flux-btn-nav">
+        <i class="fa-solid fa-house"></i>
+        <span>Study Hub</span>
+      </a>
+      <a href="tcp-exam-prep/index.html" class="flux-btn-nav primary">
+        <i class="fa-solid fa-book-bookmark"></i>
+        <span>คู่มือติว 13 บท ↗</span>
+      </a>
+      <button id="themeToggleBtn" class="flux-btn-nav" title="สลับโหมดสี">
+        <i class="fa-solid fa-moon"></i>
+        <span id="themeLabel">DARK</span>
+      </button>
+    </div>
+  </header>
 
-<!-- ═══════════ 1 ═══════════ -->
-<div class="card" id="a1">
-  <div class="card-head"><span class="num">1</span><h2>OSI Model vs TCP/IP</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 3 ข้อ 1</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 3 ข้อ 1:</b> อธิบายความแตกต่างระหว่างโมเดล OSI กับ TCP/IP Protocol Suite ในด้านจำนวนชั้น หน้าที่ของแต่ละชั้น และการนำไปใช้งานจริง พร้อมยกตัวอย่างโปรโตคอลในแต่ละชั้นของ TCP/IP</div>
-  </div></details>
-  <div class="card-body">
-    <p><b>OSI Model</b> เป็นแบบจำลองอ้างอิงของ ISO อธิบายว่าการสื่อสารควรแบ่งงานเป็นชั้นอย่างไร มี <mark>7 ชั้น</mark> ส่วน <b>TCP/IP</b> คือชุดโปรโตคอลที่ใช้จริงบนอินเทอร์เน็ต มี <mark>5 ชั้น</mark></p>
-    <div class="tbl"><table>
-      <tr><th>OSI (7 ชั้น)</th><th>TCP/IP (5 ชั้น)</th><th>ตัวอย่างโปรโตคอล</th></tr>
-      <tr><td>Application + Presentation + Session</td><td>Application (รวมเป็นชั้นเดียว)</td><td>HTTP, FTP, DNS, SMTP</td></tr>
-      <tr><td>Transport</td><td>Transport</td><td>TCP, UDP, SCTP</td></tr>
-      <tr><td>Network</td><td>Network</td><td>IP, ICMP, ARP, IGMP</td></tr>
-      <tr><td>Data Link</td><td>Data Link</td><td>Ethernet, Wi-Fi</td></tr>
-      <tr><td>Physical</td><td>Physical</td><td>สายทองแดง, ไฟเบอร์, คลื่น</td></tr>
-    </table></div>
-    <p>หน้าที่แต่ละชั้นแบบสั้น:</p>
-    <ul>
-      <li><b>Application</b> — โปรแกรมของผู้ใช้คุยกัน (เว็บ อีเมล)</li>
-      <li><b>Transport</b> — ส่งจาก<mark>โปรเซสถึงโปรเซส</mark> ดูแลความน่าเชื่อถือ</li>
-      <li><b>Network</b> — ส่งจาก<mark>เครื่องถึงเครื่อง</mark>ข้ามหลายเครือข่าย หาเส้นทาง</li>
-      <li><b>Data Link</b> — ส่งระหว่างอุปกรณ์ในวงเดียวกัน ใช้ MAC address</li>
-      <li><b>Physical</b> — แปลงเป็นสัญญาณจริงวิ่งบนสื่อ</li>
-    </ul>
-    <p><b>การใช้งานจริง:</b> OSI ไม่ถูกใช้จริงเพราะเกิดทีหลังและซับซ้อนกว่า ปัจจุบันเป็น "ภาษากลาง" ไว้อ้างอิง (เช่น เรียกสวิตช์ว่าอุปกรณ์ Layer 2) ส่วน TCP/IP คือสิ่งที่อินเทอร์เน็ตทั้งโลกใช้</p>
+  <!-- 2. Hero Editorial Grid Split -->
+  <section class="flux-hero-grid">
+    <div class="flux-hero-grid__title-cell">
+      <div class="flux-kicker">
+        <span class="dot"></span>
+        <span>Forouzan บท 1–16 · 12 Core Concepts</span>
+      </div>
+      <h1 class="flux-hero-title">
+        Master The Exam: <br>
+        <span class="accent">12 Answers,</span> 4 Complete Sets.
+      </h1>
+      <p class="flux-hero-subtitle">
+        สรุปเฉลยตัวอย่างคำตอบแนวข้อสอบ TCP/IP ทั้ง 4 ชุด รวม 12 หัวข้อหลัก เขียนตรงประเด็นเท่าที่ควรตอบจริงในห้องสอบ
+      </p>
+    </div>
+
+    <div class="flux-hero-grid__desc-cell">
+      <div>
+        <div class="flux-meta-badges">
+          <div>
+            <span class="flux-meta-label">Coverage</span>
+            <span class="flux-meta-val">4 ชุดข้อสอบ (100%)</span>
+          </div>
+          <div>
+            <span class="flux-meta-label">Core Topics</span>
+            <span class="flux-meta-val">12 ประเด็น + ตารางเทียบ</span>
+          </div>
+          <div>
+            <span class="flux-meta-label">Star Topics</span>
+            <span class="flux-meta-val" style="color: var(--amber);">★ 3 ข้อออกครบทุกชุด</span>
+          </div>
+          <div>
+            <span class="flux-meta-label">Format</span>
+            <span class="flux-meta-val" style="color: var(--accent);">Architectural Guide</span>
+          </div>
+        </div>
+        <p class="flux-hero-lead-text">
+          แนวข้อสอบ 4 ชุดถามวนอยู่ 12 เรื่องหลัก อ่านครบ 12 คำตอบนี้ตอบได้ทุกข้อ พร้อมสูตรการเขียนและภาพประกอบที่ช่วยให้ได้คะแนนเต็ม
+        </p>
+      </div>
+
+      <div class="flux-hero-actions">
+        <a href="#a1" class="btn-launch-pill">
+          <span>เริ่มอ่านข้อแรก</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </a>
+        <a href="#map" class="btn-secondary-pill">
+          <i class="fa-solid fa-table-cells"></i>
+          <span>ตารางจับคู่ข้อสอบ</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Showcase Strategy Grid (2 Cards) -->
+  <section class="flux-showcase-grid">
+    
+    <!-- Left Card: Answering Formula -->
+    <div class="showcase-card">
+      <span class="showcase-badge-pill">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>Answering Formula</span>
+      </span>
+      <h3>สูตรเขียนตอบข้อบรรยาย (ใช้ได้ทุกข้อ)</h3>
+      <ul class="formula-steps-list">
+        <li>
+          <span class="step-number-tag">1</span>
+          <div><b>นิยาม</b> — มันคืออะไร อยู่เลเยอร์ไหน มีหน้าที่อะไร (2–3 บรรทัด)</div>
+        </li>
+        <li>
+          <span class="step-number-tag">2</span>
+          <div><b>กลไก</b> — อธิบายการทำงานเป็นขั้นตอน 1, 2, 3 ห้ามเขียนติดเป็นก้อนเดียว</div>
+        </li>
+        <li>
+          <span class="step-number-tag">3</span>
+          <div><b>รูป / ตัวอย่าง</b> — ข้อไหนวาดรูปได้ให้วาดเสมอ เก็บคะแนนง่ายสุด</div>
+        </li>
+        <li>
+          <span class="step-number-tag">4</span>
+          <div><b>สรุป</b> — ถ้าโจทย์ให้เปรียบเทียบ ให้ปิดท้ายด้วยตารางเสมอ</div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Right Card: High-Yield Exam Stars -->
+    <div class="showcase-card amber-glow">
+      <span class="showcase-badge-pill amber">
+        <i class="fa-solid fa-star"></i>
+        <span>High-Yield Topics</span>
+      </span>
+      <h3>★ 3 หัวข้อออกครบทุกชุด 100% (ห้ามพลาด)</h3>
+      <ul class="formula-steps-list">
+        <li>
+          <span class="step-number-tag">★</span>
+          <div><a href="#a2" style="color:var(--ink-primary);font-weight:700;text-decoration:none">ข้อ 2: IPv4 Address &amp; คำนวณ Subnetting (CIDR)</a> — ออกคำนวณทุกชุด</div>
+        </li>
+        <li>
+          <span class="step-number-tag">★</span>
+          <div><a href="#a8" style="color:var(--ink-primary);font-weight:700;text-decoration:none">ข้อ 8: RIP vs OSPF vs BGP</a> — ตารางเปรียบเทียบและเหตุผลการเลือกใช้</div>
+        </li>
+        <li>
+          <span class="step-number-tag">★</span>
+          <div><a href="#a11" style="color:var(--ink-primary);font-weight:700;text-decoration:none">ข้อ 11: TCP 3-Way Handshake &amp; Congestion Control</a> — ลำดับ Seq/ACK และกราฟ cwnd</div>
+        </li>
+        <li>
+          <span class="step-number-tag">✦</span>
+          <div><a href="#a5" style="color:var(--ink-muted);text-decoration:none">ข้อ 5 (ARP)</a> และ <a href="#a10" style="color:var(--ink-muted);text-decoration:none">ข้อ 10 (UDP vs TCP)</a> ตามมาติดๆ</div>
+        </li>
+      </ul>
+    </div>
+
+  </section>
+
+  <!-- 4. Interactive Sub-Nav Filter Pill Bar -->
+  <section class="flux-filter-bar">
+    <div class="flux-pills" id="filterPills">
+      <button class="flux-pill is-active" data-filter="all">ทั้งหมด (12)</button>
+      <button class="flux-pill" data-filter="hot">★ ข้อดาวเด่น (3)</button>
+      <button class="flux-pill" data-filter="calc">คำนวณ &amp; Subnet</button>
+      <button class="flux-pill" data-filter="net">Network Layer</button>
+      <button class="flux-pill" data-filter="trans">Transport Layer</button>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <div class="search-box-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input 
+          type="text" 
+          id="topicSearch" 
+          placeholder="ค้นหาเฉลย เช่น Subnet, Handshake, OSPF..." 
+          autocomplete="off"
+        >
+        <span class="search-shortcut">⌘K</span>
+      </div>
+
+      <button id="toggleAllQuestionsBtn" class="flux-btn-nav" title="ขยาย/ย่อโจทย์ทั้งหมด">
+        <i class="fa-solid fa-list-check"></i>
+        <span id="toggleAllLabel">ขยายโจทย์ทั้งหมด</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 5. Table of Contents Grid (TOC) -->
+  <section class="toc-section" id="tocSection">
+    <div class="section-header-row">
+      <h2 class="section-header-title">
+        <span>Table of Contents</span>
+        <span class="tag-num">12 TOPICS</span>
+      </h2>
+      <a href="#map" class="flux-btn-nav" style="font-size:0.75rem">
+        <i class="fa-solid fa-table"></i>
+        <span>ดูตารางเทียบชุด 1–4</span>
+      </a>
+    </div>
+
+    <div class="toc-grid" id="tocGrid">
+      <a href="#a1" class="toc-card-link" data-cat="net">
+        <div class="n-badge">1</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">OSI Model vs TCP/IP</div>
+          <div class="toc-card-sub">Layer mapping &amp; ใช้งานจริง</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a2" class="toc-card-link is-hot" data-cat="calc net hot">
+        <div class="n-badge">2</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">IPv4 Address &amp; คำนวณ Subnet ★</div>
+          <div class="toc-card-sub">Classful, CIDR /26, Host range</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a3" class="toc-card-link" data-cat="net">
+        <div class="n-badge">3</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">Delivery, Forwarding &amp; Routing</div>
+          <div class="toc-card-sub">Direct / Indirect, Longest prefix</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a4" class="toc-card-link" data-cat="calc net">
+        <div class="n-badge">4</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">IPv4 Header &amp; Fragmentation</div>
+          <div class="toc-card-sub">HLEN, TTL, ID, Flags MF, Offset</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a5" class="toc-card-link" data-cat="net">
+        <div class="n-badge">5</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">ARP &amp; ARP Spoofing</div>
+          <div class="toc-card-sub">Broadcast request, Unicast reply, MITM</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a6" class="toc-card-link" data-cat="net">
+        <div class="n-badge">6</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">ICMPv4, Ping &amp; Traceroute</div>
+          <div class="toc-card-sub">Error report, Echo request, TTL probe</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a7" class="toc-card-link" data-cat="net">
+        <div class="n-badge">7</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">Mobile IP</div>
+          <div class="toc-card-sub">Home Agent, Care-of, Triangle routing</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a8" class="toc-card-link is-hot" data-cat="net hot">
+        <div class="n-badge">8</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">เปรียบเทียบ RIP, OSPF, BGP ★</div>
+          <div class="toc-card-sub">DV, LS (Dijkstra), PV, Metric</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a9" class="toc-card-link" data-cat="net">
+        <div class="n-badge">9</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">Unicast vs Multicast vs Broadcast</div>
+          <div class="toc-card-sub">Class D, IGMP, Routing tree, MBONE</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a10" class="toc-card-link" data-cat="trans">
+        <div class="n-badge">10</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">เปรียบเทียบ UDP กับ TCP</div>
+          <div class="toc-card-sub">Reliability, Video streaming lag</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a11" class="toc-card-link is-hot" data-cat="calc trans hot">
+        <div class="n-badge">11</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">TCP Handshake &amp; Congestion ★</div>
+          <div class="toc-card-sub">SYN/ACK seq, Slow start, cwnd graph</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+
+      <a href="#a12" class="toc-card-link" data-cat="trans">
+        <div class="n-badge">12</div>
+        <div class="toc-card-info">
+          <div class="toc-card-title">SCTP (Multi-homing &amp; Streaming)</div>
+          <div class="toc-card-sub">Chunk, Cookie, Association, SS7</div>
+        </div>
+        <div class="toc-card-arrow">→</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- 6. THE 12 ANSWER CARDS -->
+  <div class="solution-cards-container" id="cardsContainer">
+
+    <!-- ═══════════ CARD 01 ═══════════ -->
+    <article class="ans-card" id="a1" data-cat="net" data-tags="osi tcp ip application transport network data link physical 7 layer 5 layer ข้อ 1">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">01</span>
+          <h2 class="ans-card-title">OSI Model vs TCP/IP Protocol Suite</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a1')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 3 ข้อ 1</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 3 ข้อ 1:</b> อธิบายความแตกต่างระหว่างโมเดล OSI กับ TCP/IP Protocol Suite ในด้านจำนวนชั้น หน้าที่ของแต่ละชั้น และการนำไปใช้งานจริง พร้อมยกตัวอย่างโปรโตคอลในแต่ละชั้นของ TCP/IP</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <p><b>OSI Model</b> เป็นแบบจำลองอ้างอิงของ ISO อธิบายว่าการสื่อสารควรแบ่งงานเป็นชั้นอย่างไร มี <mark>7 ชั้น</mark> ส่วน <b>TCP/IP</b> คือชุดโปรโตคอลที่ใช้จริงบนอินเทอร์เน็ต มี <mark>5 ชั้น</mark></p>
+        
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>OSI (7 ชั้น)</th><th>TCP/IP (5 ชั้น)</th><th>ตัวอย่างโปรโตคอล</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Application + Presentation + Session</td><td>Application (รวมเป็นชั้นเดียว)</td><td>HTTP, FTP, DNS, SMTP</td></tr>
+              <tr><td>Transport</td><td>Transport</td><td>TCP, UDP, SCTP</td></tr>
+              <tr><td>Network</td><td>Network</td><td>IP, ICMP, ARP, IGMP</td></tr>
+              <tr><td>Data Link</td><td>Data Link</td><td>Ethernet, Wi-Fi</td></tr>
+              <tr><td>Physical</td><td>Physical</td><td>สายทองแดง, ไฟเบอร์, คลื่น</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="sec-pill">หน้าที่แต่ละชั้นแบบสั้น</div>
+        <ul>
+          <li><b>Application</b> — โปรแกรมของผู้ใช้คุยกัน (เว็บ อีเมล)</li>
+          <li><b>Transport</b> — ส่งจาก<mark>โปรเซสถึงโปรเซส</mark> ดูแลความน่าเชื่อถือ</li>
+          <li><b>Network</b> — ส่งจาก<mark>เครื่องถึงเครื่อง</mark>ข้ามหลายเครือข่าย หาเส้นทาง</li>
+          <li><b>Data Link</b> — ส่งระหว่างอุปกรณ์ในวงเดียวกัน ใช้ MAC address</li>
+          <li><b>Physical</b> — แปลงเป็นสัญญาณจริงวิ่งบนสื่อ</li>
+        </ul>
+        <p><b>การใช้งานจริง:</b> OSI ไม่ถูกใช้จริงเพราะเกิดทีหลังและซับซ้อนกว่า ปัจจุบันเป็น "ภาษากลาง" ไว้อ้างอิง (เช่น เรียกสวิตช์ว่าอุปกรณ์ Layer 2) ส่วน TCP/IP คือสิ่งที่อินเทอร์เน็ตทั้งโลกใช้</p>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 02 ═══════════ -->
+    <article class="ans-card hot-topic" id="a2" data-cat="calc net hot" data-tags="ipv4 address subnet subnetting cidr classful classless /24 /26 192.168.10.0 คำนวณ ข้อ 2">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">02 ★</span>
+          <h2 class="ans-card-title">IPv4 Address, Classful vs Classless + คำนวณ Subnetting</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a2')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 2</span>
+        <span class="use-chip">ชุด 2 ข้อ 1</span>
+        <span class="use-chip">ชุด 3 ข้อ 2</span>
+        <span class="use-chip">ชุด 4 ข้อ 1</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ (ออกครบทุกชุด!)</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 2:</b> อธิบายโครงสร้างของ IPv4 Address พร้อมความแตกต่างระหว่าง Network ID และ Host ID</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 1:</b> อธิบายความแตกต่าง Classful กับ Classless (CIDR) พร้อมยกตัวอย่างว่า CIDR ช่วยแก้ปัญหาการขาดแคลน IP Address ได้อย่างไร</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 2:</b> อธิบายโครงสร้าง IPv4 Address, การแบ่ง Classful และการใช้ Subnetting พร้อมตัวอย่างการคำนวณ Network Address, Broadcast Address และจำนวน Host ที่ใช้ได้</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 1:</b> อธิบายความแตกต่าง Classful กับ CIDR พร้อมตัวอย่างการคำนวณ Subnetting จาก 192.168.10.0/24 แบ่งเป็น 4 subnet เท่าๆ กัน</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">① โครงสร้าง IPv4</div>
+        <p>IPv4 address คือหมายเลข <mark>32 บิต</mark> แบ่งเป็น 2 ท่อน: <b>Network ID</b> (บอกว่าอยู่เครือข่ายไหน = <i>ชื่อหมู่บ้าน</i>) และ <b>Host ID</b> (บอกว่าเครื่องไหนในเครือข่าย = <i>บ้านเลขที่</i>) เครื่องวงเดียวกันมี Network ID เหมือนกัน</p>
+
+        <div class="sec-pill">② Classful และปัญหา</div>
+        <p>ยุคแรกกำหนดขนาดสองท่อนตายตัวเป็น Class: <b>A</b> (เริ่ม 0, จุ ~16 ล้านเครื่อง) / <b>B</b> (เริ่ม 128, จุ 65,534) / <b>C</b> (เริ่ม 192, จุ 254) / <b>D</b> ใช้ multicast / <b>E</b> สำรอง</p>
+        <p><b>ปัญหา:</b> ขนาดตายตัวเกินไป องค์กรมี 2,000 เครื่อง Class C เล็กไป ต้องรับ Class B ทั้งก้อน → เหลือทิ้งกว่า 63,000 address ไม่มีใครใช้ได้ ทำให้ IP หมดเร็วมาก</p>
+
+        <div class="sec-pill">③ Classless (CIDR) แก้ยังไง</div>
+        <p>เลิกใช้ Class แล้วระบุความยาว Network ID เองด้วย <span class="mono">/n</span> เช่น <span class="mono">192.168.10.0/26</span> = 26 บิตแรกเป็น Network ID ผลคือ:</p>
+        <ul>
+          <li>แจก address <mark>พอดีตัว</mark> — ต้องการ 60 เครื่องก็ให้ /26 (62 เครื่อง) ลดการสูญเปล่า</li>
+          <li>รวมหลายเครือข่ายเป็นแถวเดียวในตารางเส้นทางได้ (route aggregation)</li>
+          <li>เสริม <b>NAT</b>: เครื่องภายในใช้ private IP แล้วออกเน็ตด้วย public IP ร่วมกัน — อีกแรงที่ช่วยชะลอ address หมด</li>
+        </ul>
+
+        <div class="sec-pill">④ โจทย์คำนวณ: แบ่ง 192.168.10.0/24 เป็น 4 subnet เท่ากัน</div>
+        <p><b>วิธีคิด:</b> 4 subnet → ยืม <mark>2 บิต</mark> (2² = 4) → /24 กลายเป็น <mark>/26</mark> → mask <span class="mono">255.255.255.192</span> → เหลือบิต host 6 บิต → วงละ 2⁶ = 64 address ใช้จริง <mark>62 เครื่อง</mark> (หัก network + broadcast)</p>
+        
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>Subnet</th><th>Network Address</th><th>Host ใช้ได้</th><th>Broadcast</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td class="mono">192.168.10.0/26</td><td class="mono">.1 – .62</td><td class="mono">.63</td></tr>
+              <tr><td>2</td><td class="mono">192.168.10.64/26</td><td class="mono">.65 – .126</td><td class="mono">.127</td></tr>
+              <tr><td>3</td><td class="mono">192.168.10.128/26</td><td class="mono">.129 – .190</td><td class="mono">.191</td></tr>
+              <tr><td>4</td><td class="mono">192.168.10.192/26</td><td class="mono">.193 – .254</td><td class="mono">.255</td></tr>
+            </tbody>
+          </table>
+        </div>
+        
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-lightbulb"></i> ทริกจำง่าย</span>
+          เลขต้นวงกระโดดทีละ 64 (0, 64, 128, 192) และท่องแถว <b>128–64–32–16–8–4</b> = ขนาด block ของ /25 ถึง /30 ใช้เช็คคำตอบได้ทุกโจทย์
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 03 ═══════════ -->
+    <article class="ans-card" id="a3" data-cat="net" data-tags="delivery forwarding routing table direct indirect longest prefix match router ข้อ 3">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">03</span>
+          <h2 class="ans-card-title">Delivery, Forwarding และ Routing Table</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a3')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 1, 3</span>
+        <span class="use-chip">ชุด 2 ข้อ 2</span>
+        <span class="use-chip">ชุด 3 ข้อ 3</span>
+        <span class="use-chip">ชุด 4 ข้อ 2</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 1:</b> อธิบายหน้าที่ของ Network Layer ในแบบจำลอง TCP/IP พร้อมยกตัวอย่างบริการที่ชั้นนี้ให้แก่ชั้นบน</div>
+          <div class="qlist-item"><b>ชุด 1 ข้อ 3:</b> อธิบายกระบวนการ Delivery และ Forwarding ของ IP Packet ตั้งแต่ต้นทางจนถึงปลายทาง พร้อมบทบาทของ Router</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 2:</b> อธิบายกลไก Direct Delivery และ Indirect Delivery พร้อมตัวอย่างสถานการณ์ของแต่ละแบบ</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 3:</b> Router ทำงานอย่างไรในการส่งต่อแพ็กเก็ตจากต้นทางไปปลายทาง รวมถึงบทบาทของ Routing Table</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 2:</b> อธิบาย Forwarding แบบ Direct / Indirect Delivery พร้อมบทบาทของ Routing Table ในการตัดสินใจส่งต่อ</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <p><b>หน้าที่ Network Layer โดยรวม</b> (ตอบชุด 1 ข้อ 1): รับส่งข้อมูลจากเครื่องต้นทางถึงเครื่องปลายทางข้ามเครือข่าย (<mark>host-to-host</mark>) บริการที่ให้ชั้นบน: กำหนดที่อยู่ logical (IP), หาเส้นทาง (routing), ส่งต่อ (forwarding), หั่นข้อมูล (fragmentation)</p>
+
+        <div class="sec-pill">Delivery มี 2 แบบ</div>
+        <ol>
+          <li><b>Direct Delivery (ส่งตรง)</b> — ต้นทาง–ปลายทาง <mark>วงเดียวกัน</mark> (เช็คจาก Network ID ตรงกัน) → ใช้ ARP ถาม MAC แล้วส่งถึงมือเลย<br><i>เช่น 192.168.1.10 ส่งไฟล์ให้ 192.168.1.20 ในออฟฟิศเดียวกัน</i></li>
+          <li><b>Indirect Delivery (ส่งอ้อม)</b> — <mark>คนละวง</mark> → ส่งให้ router (default gateway) ทอดต่อกันไปเรื่อยๆ ทุกทอดเป็น indirect ยกเว้น<mark>ทอดสุดท้าย</mark>ที่ router ปลายส่งเข้าเครื่อง = กลับมาเป็น direct<br><i>เช่น เปิดเว็บเซิร์ฟเวอร์ต่างประเทศ ผ่าน router หลายสิบตัว</i></li>
+        </ol>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-pen-nib"></i> รูปภาพประกอบการอธิบาย</span>
+          Host A → R1 → R2 → Host B กำกับช่วง indirect / direct
+          <svg viewBox="0 0 640 175" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <defs>
+              <marker id="d3a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0055ff"/></marker>
+            </defs>
+            <g stroke="#1B2430" stroke-width="1.6" fill="#fff">
+              <rect x="15" y="35" width="100" height="46" rx="8"/>
+              <rect x="215" y="35" width="80" height="46" rx="8"/>
+              <rect x="365" y="35" width="80" height="46" rx="8"/>
+              <rect x="525" y="35" width="100" height="46" rx="8"/>
+            </g>
+            <g font-size="15" fill="#1B2430" text-anchor="middle" font-weight="600">
+              <text x="65" y="63">Host A</text><text x="255" y="63">R1</text><text x="405" y="63">R2</text><text x="575" y="63">Host B</text>
+            </g>
+            <g stroke="#0055ff" stroke-width="2" marker-end="url(#d3a)">
+              <line x1="115" y1="58" x2="208" y2="58"/>
+              <line x1="295" y1="58" x2="358" y2="58"/>
+              <line x1="445" y1="58" x2="518" y2="58"/>
+            </g>
+            <g font-size="13.5" text-anchor="middle" font-weight="600">
+              <text x="162" y="105" fill="#0055ff">indirect</text>
+              <text x="370" y="105" fill="#0055ff">indirect</text>
+              <text x="482" y="105" fill="#059669">direct ✓</text>
+            </g>
+            <text x="320" y="150" font-size="13.5" fill="#64748b" text-anchor="middle">IP ต้นทาง/ปลายทาง คงเดิมตลอดทาง — แต่ MAC เปลี่ยนทุกช่วงลูกศร</text>
+          </svg>
+        </div>
+
+        <div class="sec-pill">Router + Routing Table ทำงานยังไง</div>
+        <p>แพ็กเก็ตถึง router → router ดู <mark>IP ปลายทาง</mark> แล้วเปิด routing table (เก็บว่า "ปลายทางไหน → ออก interface ไหน ให้ next hop ตัวไหน") ระบบ classless ใช้กติกา <b>longest prefix match</b> — match ได้หลายแถวให้เลือกแถวที่ prefix ยาวสุด (เจาะจงสุด) ถ้าไม่ match เลยใช้ <b>default route</b> (<span class="mono">0.0.0.0/0</span>)</p>
+        
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-star"></i> เขียนปิดท้ายได้คะแนนเพิ่ม</span>
+          ตลอดเส้นทาง <b>IP ต้นทาง/ปลายทางไม่เปลี่ยน</b> แต่ <b>MAC เปลี่ยนทุกทอด</b> — เพราะ MAC ใช้แค่ช่วงสั้นๆ ระหว่างอุปกรณ์ที่ติดกัน
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 04 ═══════════ -->
+    <article class="ans-card" id="a4" data-cat="calc net" data-tags="ipv4 header fragmentation mtu hlen ttl protocol checksum flags identification offset ข้อ 4">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">04</span>
+          <h2 class="ans-card-title">IPv4 Header + กลไก Fragmentation</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a4')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 4</span>
+        <span class="use-chip">ชุด 2 ข้อ 3</span>
+        <span class="use-chip">ชุด 3 ข้อ 4</span>
+        <span class="use-chip">ชุด 4 ข้อ 3</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 4:</b> อธิบายส่วนประกอบของ IPv4 Datagram Header และหน้าที่ของแต่ละฟิลด์ที่สำคัญ</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 3:</b> เหตุใด IPv4 ต้องมี Fragmentation? อธิบายหน้าที่ของฟิลด์ Identification, Flags และ Fragment Offset ในการประกอบแพ็กเก็ตกลับคืน</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 4:</b> อธิบายรูปแบบ IPv4 Header โดยละเอียด พร้อมความหมายของฟิลด์สำคัญ เช่น Version, Header Length, Type of Service, TTL และ Protocol</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 3:</b> อธิบายโครงสร้าง Header ของ IPv4 พร้อมกลไก Fragmentation ว่าเกิดขึ้นเมื่อใด และเหตุใดฟิลด์ Fragment Offset จึงสำคัญ</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">① ฟิลด์สำคัญใน Header (ปกติ 20 ไบต์)</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>ฟิลด์</th><th>หน้าที่</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Version</td><td>เวอร์ชัน IP = 4</td></tr>
+              <tr><td>HLEN</td><td>ความยาว header หน่วยละ 4 ไบต์ (ปกติ 5 = 20 ไบต์)</td></tr>
+              <tr><td>Type of Service</td><td>บอกว่าอยากได้บริการแบบไหน (เน้นเร็ว/เน้นชัวร์)</td></tr>
+              <tr><td>Total Length</td><td>ความยาวรวมทั้ง datagram</td></tr>
+              <tr><td>Identification</td><td>เลขประจำ datagram — จับกลุ่มชิ้นส่วนตอนถูกหั่น</td></tr>
+              <tr><td>Flags</td><td>บิต DF (ห้ามหั่น) และ MF (ยังมีชิ้นตามมา)</td></tr>
+              <tr><td>Fragment Offset</td><td>ตำแหน่งชิ้นนี้ในข้อมูลเดิม (หน่วยละ 8 ไบต์)</td></tr>
+              <tr><td>TTL</td><td>ลด 1 ทุก router ถึง 0 ถูกทิ้ง — <mark>กันแพ็กเก็ตวนลูปตลอดกาล</mark></td></tr>
+              <tr><td>Protocol</td><td>payload เป็นของใคร: ICMP=1, TCP=6, UDP=17</td></tr>
+              <tr><td>Checksum</td><td>ตรวจเฉพาะ header คำนวณใหม่ทุกทอด (เพราะ TTL เปลี่ยน)</td></tr>
+              <tr><td>Src / Dst Address</td><td>IP ต้นทางและปลายทาง</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-pen-nib"></i> กล่อง Header 5 แถว (แถวละ 32 บิต) — แถวสีส้มคือชุด Fragmentation</span>
+          <svg viewBox="0 0 640 265" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <g font-size="11" fill="#5B6572"><text x="20" y="22">บิต 0</text><text x="300" y="22">15</text><text x="330" y="22">16</text><text x="600" y="22">31</text></g>
+            <g stroke="#1B2430" stroke-width="1.4">
+              <rect x="20" y="28" width="75" height="40" fill="#fff"/><rect x="95" y="28" width="75" height="40" fill="#fff"/><rect x="170" y="28" width="150" height="40" fill="#fff"/><rect x="320" y="28" width="300" height="40" fill="#fff"/>
+              <rect x="20" y="68" width="300" height="40" fill="#FDF3E3"/><rect x="320" y="68" width="56" height="40" fill="#FDF3E3"/><rect x="376" y="68" width="244" height="40" fill="#FDF3E3"/>
+              <rect x="20" y="108" width="150" height="40" fill="#EEF1FC"/><rect x="170" y="108" width="150" height="40" fill="#EEF1FC"/><rect x="320" y="108" width="300" height="40" fill="#fff"/>
+              <rect x="20" y="148" width="600" height="40" fill="#fff"/>
+              <rect x="20" y="188" width="600" height="40" fill="#fff"/>
+            </g>
+            <g font-size="13" fill="#1B2430" text-anchor="middle">
+              <text x="57" y="47">Version</text><text x="57" y="62" font-size="11" fill="#5B6572">= 4</text>
+              <text x="132" y="47">HLEN</text><text x="132" y="62" font-size="11" fill="#5B6572">×4 ไบต์</text>
+              <text x="245" y="52">Type of Service</text>
+              <text x="470" y="52">Total Length</text>
+              <text x="170" y="87">Identification</text><text x="170" y="101" font-size="11" fill="#B45309">ใคร (จับกลุ่มชิ้น)</text>
+              <text x="348" y="87">Flags</text><text x="348" y="101" font-size="10.5" fill="#B45309">DF/MF</text>
+              <text x="498" y="87">Fragment Offset</text><text x="498" y="101" font-size="11" fill="#B45309">ที่ไหน (หน่วยละ 8 ไบต์)</text>
+              <text x="95" y="127">TTL</text><text x="95" y="142" font-size="11" fill="#0055ff">−1 ทุก router</text>
+              <text x="245" y="127">Protocol</text><text x="245" y="142" font-size="11" fill="#0055ff">1=ICMP 6=TCP 17=UDP</text>
+              <text x="470" y="132">Header Checksum</text>
+              <text x="320" y="172">Source IP Address</text>
+              <text x="320" y="212">Destination IP Address</text>
+            </g>
+            <text x="320" y="253" font-size="13" fill="#5B6572" text-anchor="middle">(ต่อท้ายอาจมี Options ได้ ทำให้ header ยาว 20–60 ไบต์)</text>
+          </svg>
+        </div>
+
+        <div class="sec-pill">② ทำไมต้องหั่น (Fragmentation)</div>
+        <p>เครือข่ายแต่ละชนิดรับเฟรมได้ใหญ่ไม่เท่ากัน เรียกว่า <b>MTU</b> (Ethernet = 1,500 ไบต์) ถ้า datagram ใหญ่กว่า MTU ของทางที่จะผ่าน router ต้อง<mark>หั่นเป็นชิ้นเล็ก</mark>ก่อน ไม่งั้นส่งไม่ได้</p>
+
+        <div class="sec-pill">③ ประกอบคืนด้วย 3 ฟิลด์ — "ใคร ที่ไหน หมดยัง"</div>
+        <ol>
+          <li><b>Identification</b> = <mark>ใคร</mark> — ชิ้นจาก datagram เดียวกันเลขเดียวกัน ใช้จับพวก</li>
+          <li><b>Fragment Offset</b> = <mark>ที่ไหน</mark> — ชิ้นนี้เริ่มตำแหน่งไหนของข้อมูลเดิม (หน่วยละ 8 ไบต์) ใช้เรียงแม้มาถึงสลับกัน</li>
+          <li><b>Flags บิต MF</b> = <mark>หมดยัง</mark> — MF=1 ยังมีต่อ / ชิ้นสุดท้าย MF=0</li>
+        </ol>
+        <p><i>ตัวอย่าง:</i> ข้อมูล 4,000 ไบต์ ผ่าน MTU 1,500 → 3 ชิ้น (1,480 / 1,480 / 1,040) offset = <span class="mono">0, 185, 370</span> (ตำแหน่งไบต์ 0, 1480, 2960 หาร 8)</p>
+        
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-triangle-exclamation"></i> จุดพลาดบ่อย</span>
+          ประกอบคืนที่ <b>เครื่องปลายทางเท่านั้น</b> — router กลางทางไม่ประกอบ เพราะแต่ละชิ้นอาจวิ่งคนละเส้นทาง
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 05 ═══════════ -->
+    <article class="ans-card" id="a5" data-cat="net" data-tags="arp address resolution protocol arp spoofing mac ip broadcast request unicast reply mitm ข้อ 5">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">05</span>
+          <h2 class="ans-card-title">ARP (Address Resolution Protocol) + ARP Spoofing</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a5')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 5 + วิเคราะห์ 3</span>
+        <span class="use-chip">ชุด 2 ข้อ 4</span>
+        <span class="use-chip">ชุด 3 ข้อ 5</span>
+        <span class="use-chip">ชุด 4 ข้อ 4</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 5:</b> ARP คืออะไร ทำงานอย่างไร และสำคัญต่อการสื่อสารใน LAN อย่างไร</div>
+          <div class="qlist-item"><b>ชุด 1 วิเคราะห์ 3:</b> วิเคราะห์ปัญหาที่อาจเกิดขึ้นหาก ARP ทำงานผิดพลาดหรือถูกโจมตีแบบ ARP Spoofing</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 4:</b> อธิบายขั้นตอน ARP เมื่อโฮสต์ต้องการส่งข้อมูลไปยังโฮสต์อื่นใน LAN เดียวกัน แต่ไม่ทราบ MAC Address ปลายทาง</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 5:</b> ARP แมป IP กับ MAC อย่างไร พร้อมความแตกต่างระหว่าง ARP Request และ ARP Reply</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 4:</b> อธิบาย ARP ทีละขั้นตอน ตั้งแต่ส่ง Request จนได้ Reply พร้อมความเสี่ยงที่เรียกว่า ARP Spoofing</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">ARP คืออะไร ทำไมต้องมี</div>
+        <p>เครือข่ายมี address 2 ระบบ: <b>IP</b> (ที่อยู่เชิงตรรกะ ใช้หากันข้ามโลก) กับ <b>MAC</b> (ที่อยู่จริงของการ์ดแลน ใช้ส่งเฟรมในวง) การส่งในวง LAN สุดท้ายต้องจ่าหน้าด้วย MAC เสมอ แต่โปรแกรมรู้แค่ IP — <mark>ARP คือตัวแปลง IP → MAC</mark> ไม่มี ARP = ส่งเฟรมหาใครในวงไม่ได้เลย</p>
+
+        <div class="sec-pill">4 ขั้นตอน — "เช็ค ตะโกน ตอบ จำ"</div>
+        <ol>
+          <li><b>เช็ค</b> — A ดู <mark>ARP cache</mark> ก่อน ถ้ามีคู่ IP↔MAC อยู่แล้วใช้เลย จบ</li>
+          <li><b>ตะโกน</b> — ไม่มีก็ส่ง <mark>ARP Request แบบ broadcast</mark> (MAC ปลายทาง <span class="mono">FF:FF:FF:FF:FF:FF</span>) ถาม "ใครใช้ IP นี้" ทุกเครื่องในวงได้ยินหมด</li>
+          <li><b>ตอบ</b> — เฉพาะ B ที่ IP ตรงตอบ <mark>ARP Reply แบบ unicast</mark> กลับหา A คนเดียว แนบ MAC ตัวเองมา</li>
+          <li><b>จำ</b> — A เก็บลง cache (มีวันหมดอายุ) แล้วส่งเฟรมข้อมูลจริง</li>
+        </ol>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-pen-nib"></i> Flow การทำงาน ARP Request / Reply</span>
+          Request กระจายทุกเครื่อง (เส้นประ) — Reply กลับเส้นเดียว (เส้นทึบ)
+          <svg viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <defs>
+              <marker id="d5b" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0055ff"/></marker>
+              <marker id="d5g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#059669"/></marker>
+            </defs>
+            <rect x="20" y="98" width="120" height="54" rx="8" fill="#fff" stroke="#1B2430" stroke-width="1.6"/>
+            <text x="80" y="120" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Host A</text>
+            <text x="80" y="140" font-size="11.5" text-anchor="middle" fill="#5B6572">อยากรู้ MAC ของ .20</text>
+            <g fill="#fff" stroke="#1B2430" stroke-width="1.6">
+              <rect x="495" y="20" width="125" height="50" rx="8" stroke="#059669" stroke-width="2"/>
+              <rect x="495" y="100" width="125" height="50" rx="8"/>
+              <rect x="495" y="180" width="125" height="50" rx="8"/>
+            </g>
+            <g font-size="14" font-weight="600" text-anchor="middle" fill="#1B2430">
+              <text x="557" y="42">Host B</text><text x="557" y="60" font-size="11.5" fill="#059669" font-weight="400">192.168.1.20 ← ตรง! ตอบ</text>
+              <text x="557" y="122">Host C</text><text x="557" y="140" font-size="11.5" fill="#5B6572" font-weight="400">ไม่ตรง → ทิ้ง</text>
+              <text x="557" y="202">Host D</text><text x="557" y="220" font-size="11.5" fill="#5B6572" font-weight="400">ไม่ตรง → ทิ้ง</text>
+            </g>
+            <g stroke="#0055ff" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#d5b)">
+              <line x1="140" y1="112" x2="488" y2="48"/><line x1="140" y1="125" x2="488" y2="125"/><line x1="140" y1="138" x2="488" y2="202"/>
+            </g>
+            <path d="M495,32 C330,-6 160,50 92,92" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#d5g)"/>
+            <text x="300" y="100" font-size="13" fill="#0055ff" font-weight="600" text-anchor="middle">① Request (broadcast): "ใครใช้ 192.168.1.20?"</text>
+            <text x="290" y="18" font-size="13" fill="#059669" font-weight="600" text-anchor="middle">② Reply (unicast): "ผมเอง MAC = 0A:1B:2C:..."</text>
+          </svg>
+        </div>
+
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-lightbulb"></i> ทริกเขียนเพิ่มได้คะแนน</span>
+          ถ้าปลายทางอยู่<b>คนละวง</b> ARP จะถามหา MAC ของ <b>router (default gateway)</b> แทน ไม่ใช่ของปลายทาง
+        </div>
+
+        <div class="sec-pill">ARP Spoofing &amp; การป้องกัน</div>
+        <p>ARP ออกแบบมาแบบ <mark>เชื่อทุกคำตอบ</mark> ไม่ตรวจว่าคนตอบเป็นเจ้าของ IP จริงไหม → ผู้โจมตีส่ง Reply ปลอมว่า "IP ของ gateway คือ MAC ฉัน" เหยื่อหลงเชื่อ ส่งข้อมูลผ่านเครื่องผู้โจมตี = <b>Man-in-the-Middle (MITM)</b> ดักอ่านรหัสผ่าน แก้ข้อมูล หรือตัดเน็ตได้</p>
+        <p><b>การป้องกัน:</b> ทำ static ARP เครื่องสำคัญ, เปิด Dynamic ARP Inspection (DAI) บนสวิตช์, เข้ารหัสข้อมูลด้วย HTTPS/VPN</p>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 06 ═══════════ -->
+    <article class="ans-card" id="a6" data-cat="net" data-tags="icmp icmpv4 ping traceroute error report echo request destination unreachable time exceeded redirect ข้อ 6">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">06</span>
+          <h2 class="ans-card-title">ICMPv4, Ping และ Traceroute</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a6')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 6 + วิเคราะห์ 4</span>
+        <span class="use-chip">ชุด 2 ข้อ 5</span>
+        <span class="use-chip">ชุด 3 ข้อ 6</span>
+        <span class="use-chip">ชุด 4 ข้อ 5</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 6:</b> ICMPv4 คืออะไร อธิบายประเภทของข้อความ พร้อมตัวอย่างการใช้ Ping หรือ Traceroute</div>
+          <div class="qlist-item"><b>ชุด 1 วิเคราะห์ 4:</b> อธิบายความสัมพันธ์ระหว่าง ICMP และ IPv4 ในการตรวจสอบปัญหาเครือข่าย</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 5:</b> ICMPv4 มีบทบาทอย่างไรใน Network Layer? ยกตัวอย่าง Error-Reporting Message อย่างน้อย 3 ประเภท พร้อมสาเหตุการเกิด</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 6:</b> อธิบายหน้าที่และประเภทข้อความของ ICMPv4 พร้อมสถานการณ์ที่ใช้ เช่น Destination Unreachable, Time Exceeded, Echo Request/Reply (Ping)</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 5:</b> อธิบายประเภทข้อความ ICMPv4 อย่างน้อย 3 ประเภท พร้อมตัวอย่างการใช้คำสั่ง ping และ traceroute</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">ทำไมต้องมี ICMP (= ความสัมพันธ์กับ IPv4)</div>
+        <p>IP เป็นแบบ best-effort: <i>"พยายามส่งให้ แต่ไม่รับประกัน และเงียบเมื่อพลาด"</i> — router ทิ้ง datagram ไปต้นทางก็ไม่มีทางรู้ <mark>ICMP จึงเป็นกระบอกเสียงของ IP</mark> รายงานปัญหากลับต้นทาง (รายงานอย่างเดียว <b>ไม่แก้ให้</b>) ตัวข้อความ ICMP เองก็ถูกห่อใน IP datagram ทั้งคู่ทำงานคู่กันใน Network Layer</p>
+
+        <div class="sec-pill">ข้อความ 2 กลุ่ม</div>
+        <p><b>กลุ่ม Error-Reporting — "ถึงไม่ได้ แก่ตาย มีทางลัด":</b></p>
+        <ul>
+          <li><b>Destination Unreachable</b> — ส่งไม่ถึง (หาเส้นทางไม่เจอ / พอร์ตปิด)</li>
+          <li><b>Time Exceeded</b> — TTL เหลือ 0 กลางทาง หรือรอ fragment ไม่ครบจนหมดเวลา</li>
+          <li><b>Redirect</b> — router บอกต้นทางว่า "มีทางใกล้กว่า คราวหน้าไปทางโน้น"</li>
+        </ul>
+        <p><b>กลุ่ม Query</b> — มาเป็นคู่: <mark>Echo Request / Echo Reply</mark> ใช้เช็คว่าปลายทางยังตอบสนองไหม</p>
+
+        <div class="sec-pill">เครื่องมือที่สร้างจาก ICMP</div>
+        <ul>
+          <li><b>ping</b> — ส่ง Echo Request → ได้ Echo Reply = ปลายทางออนไลน์ + วัดเวลาไปกลับ (RTT)</li>
+          <li><b>traceroute</b> — ส่งโดยตั้ง <mark>TTL = 1, 2, 3, ...</mark> ทีละค่า → router แต่ละทอดทิ้งแล้วตอบ Time Exceeded กลับมา → ได้รายชื่อ router ตลอดเส้นทาง ใช้หาว่าเน็ตช้า/ขาดตรงไหน</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 07 ═══════════ -->
+    <article class="ans-card" id="a7" data-cat="net" data-tags="mobile ip home agent foreign agent care-of address triangular routing tunnel double crossing ข้อ 7">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">07</span>
+          <h2 class="ans-card-title">Mobile IP Architecture &amp; Triangular Routing</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a7')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 4 ข้อ 6</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 4 ข้อ 6:</b> อธิบายปัญหาเมื่ออุปกรณ์เคลื่อนที่ (Mobile Host) เปลี่ยนเครือข่าย และ Mobile IP แก้ปัญหานี้ด้วยแนวคิด Home Agent และ Foreign Agent อย่างไร</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">ปัญหาของการย้ายเครือข่าย</div>
+        <p>IP ผูกกับเครือข่าย เมื่ออุปกรณ์ย้ายเครือข่ายเกิดทางตัน: <b>ใช้ IP เดิม</b> → แพ็กเก็ตหาไม่เจอ (IP ชี้ไปบ้านเก่า) / <b>เปลี่ยน IP</b> → การเชื่อมต่อค้างหลุดหมด คนอื่นติดต่อไม่ถูก</p>
+
+        <div class="sec-pill">ทางแก้: 2 address + 2 ตัวช่วย + 3 เฟส "หา–ลงทะเบียน–ส่ง"</div>
+        <p>ให้ mobile host มี <b>Home Address</b> (เบอร์ถาวร) + <b>Care-of Address</b> (เบอร์ชั่วคราวของเครือข่ายที่ไปเยือน) โดยมี <b>Home Agent</b> (router บ้าน — ตัวแทนรับของ) และ <b>Foreign Agent</b> (router ปลายทาง — ดูแลแขก)</p>
+        <ol>
+          <li><b>Agent Discovery (หา)</b> — มาถึงเครือข่ายใหม่ ค้นหา agent และรับ care-of address</li>
+          <li><b>Registration (ลงทะเบียน)</b> — แจ้ง home agent ว่า "ตอนนี้อยู่เบอร์นี้"</li>
+          <li><b>Data Transfer (ส่ง)</b> — ของส่งมาที่ home address → home agent ดักไว้แล้ว <mark>tunnel</mark> (ห่อซ้อนอีกชั้น) ไปยัง care-of address → foreign agent แกะส่งให้ / <b>ขากลับส่งตรงได้เลย</b>ไม่ต้องอ้อม</li>
+        </ol>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-pen-nib"></i> เส้นทางสามเหลี่ยม ①②③ + ขากลับส่งตรง ④</span>
+          <svg viewBox="0 0 640 275" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <defs>
+              <marker id="d7k" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0055ff"/></marker>
+              <marker id="d7g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#059669"/></marker>
+            </defs>
+            <g fill="#fff" stroke="#1B2430" stroke-width="1.6">
+              <rect x="20" y="30" width="140" height="52" rx="8"/>
+              <rect x="465" y="30" width="155" height="52" rx="8"/>
+              <rect x="465" y="190" width="155" height="52" rx="8"/>
+              <rect x="215" y="190" width="150" height="52" rx="8"/>
+            </g>
+            <g font-size="14" font-weight="600" text-anchor="middle" fill="#1B2430">
+              <text x="90" y="52">Remote Host</text><text x="90" y="70" font-size="11.5" fill="#5B6572" font-weight="400">คนที่ส่งข้อมูลมาหา</text>
+              <text x="542" y="52">Home Agent</text><text x="542" y="70" font-size="11.5" fill="#5B6572" font-weight="400">router ที่เครือข่ายบ้าน</text>
+              <text x="542" y="212">Foreign Agent</text><text x="542" y="230" font-size="11.5" fill="#5B6572" font-weight="400">router เครือข่ายที่ไปเยือน</text>
+              <text x="290" y="212">Mobile Host</text><text x="290" y="230" font-size="11.5" fill="#5B6572" font-weight="400">ถือ care-of address</text>
+            </g>
+            <g stroke="#0055ff" stroke-width="2.2" fill="none" marker-end="url(#d7k)">
+              <line x1="160" y1="56" x2="458" y2="56"/>
+              <line x1="542" y1="82" x2="542" y2="183"/>
+              <line x1="465" y1="216" x2="372" y2="216"/>
+            </g>
+            <path d="M240,190 C180,140 130,110 96,89" fill="none" stroke="#059669" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#d7g)"/>
+            <g font-size="12.5" font-weight="600">
+              <text x="305" y="46" fill="#0055ff" text-anchor="middle">① ส่งไปที่ home address</text>
+              <text x="556" y="138" fill="#0055ff">② tunnel</text><text x="556" y="154" fill="#0055ff">ไป care-of</text>
+              <text x="416" y="238" fill="#0055ff" text-anchor="middle">③ ส่งถึงมือ</text>
+              <text x="120" y="150" fill="#059669" text-anchor="middle">④ ขากลับส่งตรง</text>
+              <text x="120" y="166" fill="#059669" text-anchor="middle">ไม่ต้องอ้อม</text>
+            </g>
+            <text x="320" y="266" font-size="12.5" fill="#d97706" text-anchor="middle">①→②→③ คือ Triangular Routing — ขาไปต้องอ้อมผ่านบ้านเสมอ</text>
+          </svg>
+        </div>
+
+        <div class="sec-pill">จุดอ่อน</div>
+        <ul>
+          <li><b>Triangular Routing</b> — ขาไปอ้อมผ่านบ้านเสมอแม้อยู่ใกล้กัน เส้นทางเป็นสามเหลี่ยม</li>
+          <li><b>Double Crossing</b> — กรณีแย่สุด: remote อยู่เครือข่ายเดียวกับที่ mobile ไปเยือนพอดี แต่ข้อมูลยังวิ่งข้ามไปบ้านแล้ววกกลับ = ข้ามฟรีสองเที่ยว</li>
+          <li>แนวแก้: ให้ remote เรียนรู้ care-of address แล้วส่งตรง (route optimization)</li>
+        </ul>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 08 ═══════════ -->
+    <article class="ans-card hot-topic" id="a8" data-cat="net hot" data-tags="routing rip ospf bgp distance vector link state path vector dijkstra bellman-ford metric as autonomous system ข้อ 8">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">08 ★</span>
+          <h2 class="ans-card-title">เปรียบเทียบ Unicast Routing: RIP, OSPF, BGP</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a8')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 7 + วิเคราะห์ 1</span>
+        <span class="use-chip">ชุด 2 ข้อ 6</span>
+        <span class="use-chip">ชุด 3 ข้อ 7</span>
+        <span class="use-chip">ชุด 4 ข้อ 7</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ (ออกครบทุกชุด!)</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 7:</b> เปรียบเทียบหลักการทำงานของ RIP, OSPF และ BGP พร้อมข้อดีและข้อจำกัดของแต่ละโปรโตคอล</div>
+          <div class="qlist-item"><b>ชุด 1 วิเคราะห์ 1:</b> หากต้องออกแบบเครือข่ายองค์กรขนาดใหญ่ ควรเลือกใช้ RIP, OSPF หรือ BGP เพราะเหตุใด</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 6:</b> เปรียบเทียบ RIP กับ OSPF ในประเด็นอัลกอริทึม (Distance Vector vs Link State), Metric ที่ใช้ และความเหมาะสมในการใช้งาน</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 7:</b> เปรียบเทียบ Unicast Routing ทั้งสามชนิด RIP, OSPF, BGP ด้านประเภท (DV / LS / PV) ข้อดี ข้อเสีย และการนำไปใช้</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 7:</b> เปรียบเทียบ Distance Vector (RIP), Link State (OSPF), Path Vector (BGP) พร้อมข้อดี-ข้อเสียของแต่ละแบบ</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <p><b>ปูพื้นก่อน:</b> อินเทอร์เน็ตแบ่งเป็นเขตย่อยเรียก <mark>AS (Autonomous System)</mark> เช่น เครือข่ายของ ISP รายหนึ่ง — การหาเส้นทาง "ภายใน AS" กับ "ระหว่าง AS" ใช้คนละตระกูล</p>
+        <p>จำเป็นภาพคน 3 แบบ:</p>
+        <ul>
+          <li><b>RIP = คนถามทางปากต่อปาก</b> (Distance Vector) — ไม่รู้แผนที่รวม รู้แค่ "ไปที่นั่นกี่ hop ผ่านเพื่อนบ้านคนไหน" แลกตารางกับเพื่อนบ้านเป็นระยะ ใช้ Bellman-Ford, metric = <mark>hop count สูงสุด 15</mark> (16 = ไปไม่ถึง) → ใช้ได้แค่เครือข่ายเล็ก, converge ช้า, มีปัญหา count-to-infinity (บรรเทาด้วย split horizon + poison reverse)</li>
+          <li><b>OSPF = คนกางแผนที่</b> (Link State) — ทุก router ประกาศสถานะลิงก์ (LSA) กระจายทั่วโดเมน → ทุกตัวมี<mark>แผนที่เต็มเหมือนกัน</mark> แล้วต่างคนต่างคำนวณเส้นทางสั้นสุดด้วย <b>Dijkstra</b>, metric = cost ตั้งได้ (ตามความเร็วลิงก์), แบ่ง area ได้ → converge เร็ว เหมาะองค์กรใหญ่ แลกกับกิน CPU/แรม และตั้งค่าซับซ้อน</li>
+          <li><b>BGP = ด่านตรวจพาสปอร์ต</b> (Path Vector) — ใช้<mark>ระหว่าง AS</mark> เทียบตัวเลข metric ข้ามค่ายไม่ได้ (แต่ละ AS ใช้เกณฑ์ต่างกัน) เลยประกาศเป็น "เส้นทางทั้งสาย" เช่น ผ่าน AS1→AS4→AS7 → เห็น path เต็ม <b>กันลูปได้ทันที</b> (เจอชื่อตัวเองในเส้นทาง = ไม่รับ) + เลือกตาม<b>นโยบาย</b>ได้ ข้อเสีย: ตั้งค่ายาก converge ช้า</li>
+        </ul>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th></th><th>RIP</th><th>OSPF</th><th>BGP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>ประเภท</td><td>Distance Vector</td><td>Link State</td><td>Path Vector</td></tr>
+              <tr><td>อัลกอริทึม</td><td>Bellman-Ford</td><td>Dijkstra</td><td>เลือกตาม policy</td></tr>
+              <tr><td>Metric</td><td>hop count (เกิน 15 = ไม่ถึง)</td><td>cost ตั้งเองได้</td><td>AS path + นโยบาย</td></tr>
+              <tr><td>ใช้ที่ไหน</td><td>ใน AS ขนาดเล็ก</td><td>ใน AS ขนาดใหญ่</td><td>ระหว่าง AS</td></tr>
+              <tr><td>ข้อดี</td><td>ง่าย เบา</td><td>เร็ว แม่น ขยายได้</td><td>ยืดหยุ่น กันลูป</td></tr>
+              <tr><td>ข้อเสีย</td><td>ช้า จำกัดขนาด</td><td>กินทรัพยากร ซับซ้อน</td><td>ตั้งค่ายาก converge ช้า</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-lightbulb"></i> ข้อวิเคราะห์ (ชุด 1): องค์กรใหญ่เลือกอะไร</span>
+          ใช้ <b>OSPF</b> ภายในองค์กร (แบ่ง area ได้, converge เร็ว, cost จริงไม่ใช่นับก้าว) + <b>BGP</b> ที่ขอบถ้าเชื่อมหลาย ISP ส่วน <b>RIP ตัดทิ้ง</b> เพราะเพดาน 15 hop ไม่พอและฟื้นตัวช้า
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 09 ═══════════ -->
+    <article class="ans-card" id="a9" data-cat="net" data-tags="unicast multicast broadcast class d igmp multicast routing mospf dvmrp pim mbone ข้อ 9">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">09</span>
+          <h2 class="ans-card-title">Unicast vs Multicast vs Broadcast</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a9')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 8</span>
+        <span class="use-chip">ชุด 2 ข้อ 7</span>
+        <span class="use-chip">ชุด 3 ข้อ 8</span>
+        <span class="use-chip">ชุด 4 ข้อ 8</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 8:</b> Multicasting แตกต่างจาก Unicasting อย่างไร และ Multicast Routing Protocol มีบทบาทสำคัญต่อการส่งข้อมูลแบบใด</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 7:</b> อธิบายความแตกต่าง Unicast, Broadcast และ Multicast Routing พร้อมตัวอย่างโปรโตคอลหรือการประยุกต์ใช้ Multicast ในชีวิตจริง</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 8:</b> อธิบายความแตกต่าง Multicasting กับ Unicast / Broadcast พร้อมหลักการทำงานของ Multicast Routing Protocol และการใช้ Group Address</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 8:</b> อธิบายความแตกต่าง Unicast, Multicast, Broadcast Routing พร้อมตัวอย่างการประยุกต์ใช้ Multicast ในสถานการณ์จริง</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <ul>
+          <li><b>Unicast</b> = <i>โทรหาเบอร์เดียว</i> — 1 ต่อ 1 การสื่อสารปกติ</li>
+          <li><b>Broadcast</b> = <i>ตะโกนทั้งตึก</i> — 1 ถึงทุกเครื่อง ไม่สนว่าอยากฟังไหม สิ้นเปลือง ใช้ได้แค่ในวง LAN <mark>อินเทอร์เน็ตไม่ให้ broadcast ข้ามเครือข่าย</mark></li>
+          <li><b>Multicast</b> = <i>ห้องประชุมเฉพาะคนสมัคร</i> — 1 ถึง "กลุ่มที่ขอรับ" ต้นทางส่ง<mark>สำเนาเดียว</mark> router ค่อยแตกสำเนาเฉพาะกิ่งที่มีสมาชิก</li>
+        </ul>
+        <p><b>ทำไมประหยัด:</b> ถ่ายทอดสดให้ 10,000 คนด้วย unicast = ส่งซ้ำ 10,000 ชุด แต่ multicast ส่งชุดเดียว ลิงก์แต่ละเส้นมีข้อมูลวิ่งแค่สำเนาเดียวต่อให้คนดูล้านคน</p>
+
+        <div class="sec-pill">3 กลไกที่ทำให้ Multicast ทำงานได้</div>
+        <ol>
+          <li><b>Group Address</b> — เบอร์กลางของกลุ่ม เป็น <mark>Class D (224.0.0.0 – 239.255.255.255)</mark> ไม่ใช่ของเครื่องใด ใครอยากรับก็มาเกาะ</li>
+          <li><b>IGMP</b> — เครื่องใช้บอก router ใกล้ตัวว่า "ขอเข้า/ออกกลุ่ม" → router รู้ว่าวงตัวเองมีสมาชิกกลุ่มไหน</li>
+          <li><b>Multicast Routing Protocol</b> — สร้าง "ต้นไม้เส้นทาง" ไปหาสมาชิก: MOSPF (จาก link state), DVMRP (จาก distance vector), CBT, PIM-DM/SM และ <b>MBONE</b> เจาะอุโมงค์ผ่านโซนที่ router ไม่รองรับ</li>
+        </ol>
+        <p><b>ตัวอย่างจริง:</b> IPTV / ถ่ายทอดสด, ประชุมวิดีโอหลายสาขา, กระจายราคาหุ้นเรียลไทม์, อัปเดตซอฟต์แวร์พันเครื่องพร้อมกัน</p>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 10 ═══════════ -->
+    <article class="ans-card" id="a10" data-cat="trans" data-tags="udp tcp transport connectionless connection-oriented reliability flow control congestion video streaming gaming ข้อ 10">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">10</span>
+          <h2 class="ans-card-title">เปรียบเทียบ UDP กับ TCP</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a10')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 9 + วิเคราะห์ 2</span>
+        <span class="use-chip">ชุด 2 ข้อ 8</span>
+        <span class="use-chip">ชุด 3 ข้อ 9</span>
+        <span class="use-chip">ชุด 4 ข้อ 9</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 9:</b> เปรียบเทียบ UDP และ TCP ด้านการเชื่อมต่อ ความน่าเชื่อถือ การควบคุมการไหลของข้อมูล และตัวอย่างการใช้งานที่เหมาะสม</div>
+          <div class="qlist-item"><b>ชุด 1 วิเคราะห์ 2:</b> หากระบบ Video Streaming ใช้ TCP แทน UDP จะเกิดผลกระทบอย่างไร</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 8:</b> เปรียบเทียบข้อดีข้อเสีย UDP กับ TCP พร้อมอธิบายว่าเหตุใด Real-time Video Streaming หรือ Online Gaming จึงนิยมใช้ UDP มากกว่า</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 9:</b> เปรียบเทียบ UDP กับ TCP ด้านลักษณะการส่ง ความน่าเชื่อถือ Flow Control และ Congestion Control</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 9:</b> เปรียบเทียบ UDP และ TCP ในประเด็น Connection-oriented vs Connectionless, Reliability, Flow Control, Congestion Control พร้อมตัวอย่างแอปพลิเคชันที่เหมาะกับแต่ละโปรโตคอล</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <p>ทั้งคู่เป็น Transport Layer ส่งข้อมูลระหว่าง<mark>โปรแกรมกับโปรแกรม</mark> (ใช้พอร์ตแยกแอป) แต่ปรัชญาต่างสุดขั้ว:</p>
+        <ul>
+          <li><b>UDP = ส่งโปสการ์ด</b> — connectionless ไม่ทักทายก่อน อยากส่งก็ยิงเลย ไม่ยืนยัน ไม่เรียงลำดับ ไม่มี flow/congestion control, header เล็กแค่ <mark>8 ไบต์</mark> → ถูก เร็ว แต่หายก็หายเลย</li>
+          <li><b>TCP = ส่ง EMS ตอบรับ</b> — connection-oriented ต้องจับมือก่อน ทุกไบต์ถูกนับเลข (sequence) ฝั่งรับตอบรับ (ACK) หายส่งซ้ำจนครบ เรียงถูกก่อนส่งขึ้นแอป มี <b>flow control</b> (ฝั่งรับบอกขนาดหน้าต่างที่รับไหว) + <b>congestion control</b> (ชะลอเมื่อเครือข่ายแออัด) → ชัวร์ แต่ overhead สูง หน่วงกว่า</li>
+        </ul>
+
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr><th>ประเด็น</th><th>UDP</th><th>TCP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>การเชื่อมต่อ</td><td>ไม่ต้องสร้าง</td><td>3-way handshake ก่อน</td></tr>
+              <tr><td>ความน่าเชื่อถือ</td><td>ไม่รับประกัน</td><td>ครบถ้วน เรียงถูก</td></tr>
+              <tr><td>Flow control</td><td>ไม่มี</td><td>sliding window</td></tr>
+              <tr><td>Congestion control</td><td>ไม่มี</td><td>slow start ฯลฯ</td></tr>
+              <tr><td>Header</td><td>8 ไบต์</td><td>20–60 ไบต์</td></tr>
+              <tr><td>เหมาะกับ</td><td>สตรีมสด, เกม, VoIP, DNS</td><td>เว็บ, อีเมล, โหลดไฟล์, โอนเงิน</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-video"></i> ข้อวิเคราะห์: ถ้าสตรีมมิงสดใช้ TCP จะเกิดอะไร</span>
+          งานเรียลไทม์ให้ค่ากับ<b>ความสด</b>มากกว่า<b>ความครบ</b> — เสียเฟรมเดียวคนดูไม่รู้สึก แต่ TCP จะ (1) บังคับส่งซ้ำเฟรมที่เก่าเกินมีประโยชน์ (2) ข้อมูลใหม่ต้อง<b>รอ</b>ของเก่าเพื่อเรียงลำดับ → ภาพค้าง buffering (3) congestion control หรี่ความเร็วเมื่อเน็ตแออัด → delay สะสมจนภาพไม่สด ในเกม = อาการ lag และ TCP ยัง<b>ใช้ multicast ไม่ได้</b>ด้วย
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 11 ═══════════ -->
+    <article class="ans-card hot-topic" id="a11" data-cat="calc trans hot" data-tags="tcp handshake three-way syn ack sequence acknowledgment congestion control slow start cwnd ssthresh ข้อ 11">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">11 ★</span>
+          <h2 class="ans-card-title">TCP: Three-Way Handshake, Seq/ACK, Congestion Control</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a11')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 1 ข้อ 10</span>
+        <span class="use-chip">ชุด 2 ข้อ 9</span>
+        <span class="use-chip">ชุด 3 ข้อ 10</span>
+        <span class="use-chip">ชุด 4 ข้อ 9</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ (ออกครบทุกชุด!)</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 1 ข้อ 10:</b> อธิบาย Three-Way Handshake พร้อมแสดงลำดับการแลกเปลี่ยน Segment ระหว่าง Client กับ Server และเหตุผลที่ต้องใช้กระบวนการนี้</div>
+          <div class="qlist-item"><b>ชุด 2 ข้อ 9:</b> อธิบาย TCP Three-Way Handshake และหลักการทำงานของ Slow Start กับ Congestion Avoidance ในการควบคุมความหนาแน่นของเครือข่าย</div>
+          <div class="qlist-item"><b>ชุด 3 ข้อ 10:</b> อธิบาย TCP ในส่วน Three-Way Handshake, การจัดการ Sequence Number / Acknowledgment และกลไกควบคุมความแออัด (Slow Start, Congestion Avoidance)</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 9 (ส่วน TCP):</b> ส่วนกลไก Reliability, Flow Control, Congestion Control ของ TCP ใช้เนื้อหาการ์ดนี้ขยายได้</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <div class="sec-pill">① Three-Way Handshake — นึกภาพคุยโทรศัพท์</div>
+        <ol>
+          <li><b>SYN</b> — Client: <i>"ฮัลโหล ขอเปิดสาย ฉันเริ่มนับจากเลข 8000 นะ"</i> (ประกาศ ISN ฝั่งตน)</li>
+          <li><b>SYN + ACK</b> — Server ทำ 2 อย่างในนัดเดียว: <i>"รับเลขเธอแล้ว (ack 8001) ฉันเริ่มจาก 15000 นะ"</i></li>
+          <li><b>ACK</b> — Client: <i>"รับทราบ (ack 15001)"</i> → เชื่อมต่อสมบูรณ์ ส่งข้อมูลได้สองทาง</li>
+        </ol>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-pen-nib"></i> เส้นเวลา Client / Server + ลูกศร 3 เส้น กำกับธงและค่า seq / ack</span>
+          <svg viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <defs><marker id="d11a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0055ff"/></marker></defs>
+            <g fill="#fff" stroke="#1B2430" stroke-width="1.6">
+              <rect x="85" y="14" width="110" height="36" rx="8"/>
+              <rect x="445" y="14" width="110" height="36" rx="8"/>
+            </g>
+            <text x="140" y="38" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Client</text>
+            <text x="500" y="38" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Server</text>
+            <g stroke="#9AA3AE" stroke-width="1.6"><line x1="140" y1="50" x2="140" y2="232"/><line x1="500" y1="50" x2="500" y2="232"/></g>
+            <g stroke="#0055ff" stroke-width="2.2" marker-end="url(#d11a)">
+              <line x1="140" y1="85" x2="493" y2="85"/>
+              <line x1="500" y1="145" x2="147" y2="145"/>
+              <line x1="140" y1="205" x2="493" y2="205"/>
+            </g>
+            <g font-size="13.5" text-anchor="middle" fill="#1B2430">
+              <text x="320" y="76" font-weight="600">① SYN — seq = 8000</text>
+              <text x="320" y="105" font-size="12" fill="#5B6572">"ฮัลโหล ขอเปิดสาย ฉันเริ่มนับจาก 8000"</text>
+              <text x="320" y="136" font-weight="600">② SYN + ACK — seq = 15000, ack = 8001</text>
+              <text x="320" y="165" font-size="12" fill="#5B6572">"รับเลขเธอแล้ว ฉันเริ่มจาก 15000 นะ"</text>
+              <text x="320" y="196" font-weight="600">③ ACK — ack = 15001</text>
+              <text x="320" y="225" font-size="12" fill="#059669">"รับทราบ" → เชื่อมต่อสมบูรณ์ เริ่มส่งข้อมูลได้</text>
+            </g>
+          </svg>
+        </div>
+
+        <p><b>ทำไมต้อง 3 ขา ไม่ใช่ 2:</b> ทั้งสองฝ่ายต้อง<mark>ซิงก์เลขเริ่มต้นของกันและกัน</mark>ให้ครบทั้งไปและกลับ — 2 ขา server ไม่มีทางรู้ว่า client รับเลขตนแล้วหรือยัง และขาที่ 3 ยังกัน segment เก่าที่ค้างในเครือข่ายจากรอบก่อนหลงมาเปิด "การเชื่อมต่อผี"</p>
+
+        <div class="sec-pill">② Sequence Number / ACK ระหว่างส่งข้อมูล</div>
+        <p>TCP <mark>นับเลขทุกไบต์</mark> — seq ของ segment คือเลขไบต์แรกในนั้น ส่วน ACK คือ "เลขไบต์ถัดไปที่รอรับ" (สะสม/cumulative เช่น รับถึง 999 ตอบ ack 1000) → ตรวจได้ทันทีว่าหาย (ACK ไม่ขยับ) ซ้ำ (ทิ้ง) สลับ (เรียงคืนตามเลข) และส่งซ้ำเมื่อรอ ACK จนหมดเวลา</p>
+
+        <div class="sec-pill">③ Congestion Control — "คูณสองจนชนเพดาน บวกทีละหนึ่ง เจอรถติดหั่นครึ่งเริ่มใหม่"</div>
+        <p>ตัวแปร: <b>cwnd</b> (ปริมาณที่กล้าปล่อยโดยยังไม่รอ ACK) และเส้นแบ่ง <b>ssthresh</b></p>
+        <ol>
+          <li><b>Slow Start</b> <i>(ชื่อช้าแต่โตเร็วสุด)</i> — เริ่ม cwnd = 1 MSS แล้ว<mark>เพิ่มเท่าตัวทุกรอบ</mark> (1→2→4→8, exponential) จนชน ssthresh</li>
+          <li><b>Congestion Avoidance</b> — ชนเพดานแล้วเปลี่ยนเกียร์ <mark>บวกทีละ 1 MSS ต่อรอบ</mark> (additive) คลำหาเพดานจริงของเครือข่าย</li>
+          <li><b>เจอ congestion</b> (timeout = แพ็กเก็ตน่าจะถูกทิ้ง) — <mark>ลด ssthresh เหลือครึ่ง</mark>ของ window ปัจจุบัน แล้วดีด cwnd กลับไปเริ่ม slow start ที่ 1 ใหม่</li>
+        </ol>
+
+        <div class="draw-box">
+          <span class="title"><i class="fa-solid fa-chart-line"></i> กราฟ cwnd: โค้งชัน (คูณสอง) → เส้นตรง (บวกหนึ่ง) → ดิ่งเมื่อ timeout</span>
+          <svg viewBox="0 0 640 265" xmlns="http://www.w3.org/2000/svg" font-family="Anuphan, sans-serif">
+            <defs><marker id="d11g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#5B6572"/></marker></defs>
+            <g stroke="#5B6572" stroke-width="1.8" marker-end="url(#d11g)">
+              <line x1="55" y1="215" x2="615" y2="215"/><line x1="55" y1="215" x2="55" y2="25"/>
+            </g>
+            <text x="30" y="22" font-size="13" fill="#5B6572">cwnd</text>
+            <text x="590" y="238" font-size="13" fill="#5B6572">เวลา</text>
+            <g stroke="#d97706" stroke-width="1.6" stroke-dasharray="7 5">
+              <line x1="55" y1="85" x2="310" y2="85"/><line x1="330" y1="130" x2="605" y2="130"/>
+            </g>
+            <text x="62" y="76" font-size="12.5" fill="#d97706" font-weight="600">ssthresh เดิม</text>
+            <text x="430" y="122" font-size="12.5" fill="#d97706" font-weight="600">ssthresh ใหม่ = ครึ่งหนึ่งของตอนพัง</text>
+            <path d="M55,212 C130,210 165,175 200,85 L310,48" fill="none" stroke="#0055ff" stroke-width="3"/>
+            <line x1="310" y1="48" x2="310" y2="212" stroke="#e11d48" stroke-width="2.2" stroke-dasharray="4 4"/>
+            <path d="M330,212 C380,209 405,180 435,130 L600,98" fill="none" stroke="#0055ff" stroke-width="3"/>
+            <text x="310" y="34" font-size="13" fill="#e11d48" font-weight="600" text-anchor="middle">✕ timeout (เครือข่ายแออัด)</text>
+            <g font-size="12.5" text-anchor="middle" font-weight="600" fill="#0055ff">
+              <text x="128" y="150">Slow Start</text><text x="128" y="166" font-weight="400">คูณสอง 1→2→4→8</text>
+              <text x="258" y="45">Congestion Avoidance</text><text x="258" y="61" font-weight="400">บวกทีละ 1</text>
+              <text x="392" y="188">เริ่ม Slow Start ใหม่</text><text x="392" y="204" font-weight="400">จาก cwnd = 1</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </article>
+
+    <!-- ═══════════ CARD 12 ═══════════ -->
+    <article class="ans-card" id="a12" data-cat="trans" data-tags="sctp stream control transmission protocol multi-homing multi-streaming chunk association cookie ss7 ข้อ 12">
+      <div class="ans-card-head">
+        <div class="ans-head-left">
+          <span class="ans-card-num">12</span>
+          <h2 class="ans-card-title">SCTP — Multi-homing และ Multi-streaming</h2>
+        </div>
+        <div class="ans-head-actions">
+          <button class="btn-card-copy" onclick="copyCardLink(event, 'a12')" title="คัดลอกลิงก์ข้อนี้">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="ans-card-uses">
+        <span class="uses-label">ใช้ตอบ:</span>
+        <span class="use-chip">ชุด 2 ข้อ 10</span>
+        <span class="use-chip">ชุด 4 ข้อ 10</span>
+      </div>
+
+      <details class="ans-card-questions">
+        <summary>
+          <span class="summary-left"><i class="fa-solid fa-circle-question"></i> ดูโจทย์ที่คำตอบนี้ใช้ตอบ</span>
+          <i class="fa-solid fa-chevron-down"></i>
+        </summary>
+        <div class="qlist-box">
+          <div class="qlist-item"><b>ชุด 2 ข้อ 10:</b> SCTP มีคุณสมบัติเด่นอะไรบ้างที่เหนือกว่า TCP และ UDP? อธิบายแนวคิด Multi-homing และ Multi-streaming</div>
+          <div class="qlist-item"><b>ชุด 4 ข้อ 10:</b> SCTP ถูกออกแบบมาเพื่อแก้ปัญหาใดของ TCP โดยเฉพาะ พร้อมอธิบายแนวคิด Multi-homing และ Multi-streaming</div>
+        </div>
+      </details>
+
+      <div class="ans-card-body">
+        <p><b>SCTP คืออะไร:</b> โปรโตคอล Transport รุ่นใหม่ที่<mark>รวมข้อดี TCP + UDP</mark> — น่าเชื่อถือแบบ TCP (ยืนยัน ส่งซ้ำ เรียงลำดับ) แต่รักษาขอบเขตข้อความแบบ UDP (ส่งเป็นก้อน message ไม่ใช่สายไบต์) การเชื่อมต่อเรียกว่า <b>association</b> ข้อมูลส่งเป็นหน่วย <b>chunk</b> เดิมออกแบบมาขนส่งสัญญาณโทรศัพท์ (SS7) บน IP ซึ่งต้องทนทานสูงมาก</p>
+        <p>เหนือกว่า TCP ด้วย 2 ท่า — <b>"หลายเลน หลายถนน"</b>:</p>
+
+        <div class="sec-pill">① Multi-streaming = หลายเลน (แก้ head-of-line blocking)</div>
+        <p>TCP มีท่อ<mark>สายเดียว</mark> ถ้าไบต์ต้นแถวหาย ข้อมูลหลังจากนั้นทั้งหมดต้องจอดรอ แม้ถึงมือครบแล้ว (<i>คนหน้าแถวล้ม ทั้งแถวหยุดเดิน</i>) — SCTP ให้ 1 association มี<mark>หลาย stream อิสระ</mark>วิ่งขนาน stream ไหนสะดุดก็รอส่งซ้ำเฉพาะเลนนั้น เลนอื่นเดินหน้าต่อได้ (<i>ถนนหลายเลน รถเสียปิดแค่เลนเดียว</i>)</p>
+
+        <div class="sec-pill">② Multi-homing = หลายถนน (แก้เส้นทางเดียวล่มแล้วจบ)</div>
+        <p>TCP ผูกกับคู่ IP เดียว เส้นล่ม = ขาดทันที — SCTP ให้แต่ละฝั่งประกาศ<mark>หลาย IP</mark> (เช่น มีทั้ง LAN และ Wi-Fi) ไว้ตั้งแต่สร้าง association ใช้เส้นหลัก (primary path) ส่งปกติ เส้นหลักล่ม<mark>สลับเส้นสำรองทันทีโดยไม่หลุด</mark> → เหมาะงานหยุดไม่ได้ เช่น ระบบโทรศัพท์ ธนาคาร</p>
+
+        <div class="tip-box">
+          <span class="title"><i class="fa-solid fa-cookie-bite"></i> ปิดท้ายให้สวย</span>
+          TCP = 1 เส้นทาง, 1 สตรีม, มองข้อมูลเป็นสายไบต์ / SCTP = หลายเส้นทาง, หลายสตรีม, มองเป็นข้อความ + สร้างการเชื่อมต่อด้วย 4-way handshake พร้อมกลไก <b>cookie</b> ที่กันการโจมตี SYN flooding ได้
+        </div>
+      </div>
+    </article>
+
   </div>
+
+  <!-- 7. MAPPING MATRIX & EXAM WEIGHTS -->
+  <section class="ans-card" id="map" style="margin-bottom: 30px;">
+    <div class="ans-card-head">
+      <div class="ans-head-left">
+        <span class="ans-card-num" style="background: var(--violet);"><i class="fa-solid fa-table"></i></span>
+        <h2 class="ans-card-title">ตารางจับคู่: ข้อสอบชุด 1–4 กับ 12 คำตอบหลัก</h2>
+      </div>
+      <div class="ans-head-actions">
+        <button class="btn-card-copy" onclick="copyCardLink(event, 'map')" title="คัดลอกลิงก์">
+          <i class="fa-regular fa-copy"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="ans-card-body">
+      <p>ดูตารางด้านล่างเพื่อตรวจสอบว่าข้อไหนในแนวข้อสอบแต่ละชุด สามารถนำคำตอบข้อใดไปเขียนตอบได้ทันที:</p>
+
+      <div class="tbl-wrap">
+        <table class="map-table">
+          <thead>
+            <tr><th>ข้อในชุด</th><th>ชุด 1</th><th>ชุด 2</th><th>ชุด 3</th><th>ชุด 4</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>ข้อ 1</td><td>คำตอบ 3</td><td>คำตอบ 2</td><td>คำตอบ 1</td><td>คำตอบ 2</td></tr>
+            <tr><td>ข้อ 2</td><td>คำตอบ 2 ★</td><td>คำตอบ 3</td><td>คำตอบ 2 ★</td><td>คำตอบ 3</td></tr>
+            <tr><td>ข้อ 3</td><td>คำตอบ 3</td><td>คำตอบ 4</td><td>คำตอบ 3</td><td>คำตอบ 4</td></tr>
+            <tr><td>ข้อ 4</td><td>คำตอบ 4</td><td>คำตอบ 5</td><td>คำตอบ 4</td><td>คำตอบ 5</td></tr>
+            <tr><td>ข้อ 5</td><td>คำตอบ 5</td><td>คำตอบ 6</td><td>คำตอบ 5</td><td>คำตอบ 6</td></tr>
+            <tr><td>ข้อ 6</td><td>คำตอบ 6</td><td>คำตอบ 8 ★</td><td>คำตอบ 6</td><td>คำตอบ 7</td></tr>
+            <tr><td>ข้อ 7</td><td>คำตอบ 8 ★</td><td>คำตอบ 9</td><td>คำตอบ 8 ★</td><td>คำตอบ 8 ★</td></tr>
+            <tr><td>ข้อ 8</td><td>คำตอบ 9</td><td>คำตอบ 10</td><td>คำตอบ 9</td><td>คำตอบ 9</td></tr>
+            <tr><td>ข้อ 9</td><td>คำตอบ 10</td><td>คำตอบ 11 ★</td><td>คำตอบ 10</td><td>คำตอบ 10</td></tr>
+            <tr><td>ข้อ 10</td><td>คำตอบ 11 ★</td><td>คำตอบ 12</td><td>คำตอบ 11 ★</td><td>คำตอบ 12</td></tr>
+            <tr><td>ข้อวิเคราะห์</td><td>8, 10, 5, 6</td><td>–</td><td>–</td><td>–</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip-box" style="margin-top: 20px;">
+        <span class="title"><i class="fa-solid fa-crown"></i> สรุปน้ำหนักข้อสอบ</span>
+        <b>★ = หัวข้อที่ออกครบทุกชุด 100% และกรรมการมักให้น้ำหนักคะแนนเยอะที่สุด:</b> <br>
+        <span style="display:inline-block;margin-top:4px">
+          <b>คำตอบ 2</b> (IPv4 Subnetting &amp; CIDR), <b>คำตอบ 8</b> (RIP vs OSPF vs BGP), <b>คำตอบ 11</b> (TCP Handshake &amp; Congestion Control) — และมี <b>คำตอบ 5</b> (ARP) กับ <b>คำตอบ 10</b> (UDP vs TCP) ตามมาติดๆ
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. Footer -->
+  <footer class="flux-footer">
+    <div>✦ อิงเนื้อหาจากสไลด์ TCP/IP Protocol Suite (Forouzan) บท 1–16 · ออกแบบเพื่อการทบทวนสอบอย่างรวดเร็ว</div>
+    <div style="margin-top: 6px;">
+      <a href="index.html">← กลับสู่หน้าหลัก Study Hub</a> &middot; 
+      <a href="tcp-exam-prep/index.html">เปิดห้องติว 13 บทเรียนเต็ม</a> &middot; 
+      <a href="#top">↑ ขึ้นบนสุด</a>
+    </div>
+  </footer>
+
 </div>
 
-<!-- ═══════════ 2 ═══════════ -->
-<div class="card" id="a2">
-  <div class="card-head"><span class="num">2</span><h2>IPv4 Address, Classful vs Classless + คำนวณซับเน็ต</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 2</span><span class="chip">ชุด 2 ข้อ 1</span><span class="chip">ชุด 3 ข้อ 2</span><span class="chip">ชุด 4 ข้อ 1</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 2:</b> อธิบายโครงสร้างของ IPv4 Address พร้อมความแตกต่างระหว่าง Network ID และ Host ID</div>
-    <div><b>ชุด 2 ข้อ 1:</b> อธิบายความแตกต่าง Classful กับ Classless (CIDR) พร้อมยกตัวอย่างว่า CIDR ช่วยแก้ปัญหาการขาดแคลน IP Address ได้อย่างไร</div>
-    <div><b>ชุด 3 ข้อ 2:</b> อธิบายโครงสร้าง IPv4 Address, การแบ่ง Classful และการใช้ Subnetting พร้อมตัวอย่างการคำนวณ Network Address, Broadcast Address และจำนวน Host ที่ใช้ได้</div>
-    <div><b>ชุด 4 ข้อ 1:</b> อธิบายความแตกต่าง Classful กับ CIDR พร้อมตัวอย่างการคำนวณ Subnetting จาก 192.168.10.0/24 แบ่งเป็น 4 subnet เท่าๆ กัน</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">① โครงสร้าง IPv4</div>
-    <p>IPv4 address คือหมายเลข <mark>32 บิต</mark> แบ่งเป็น 2 ท่อน: <b>Network ID</b> (บอกว่าอยู่เครือข่ายไหน = <i>ชื่อหมู่บ้าน</i>) และ <b>Host ID</b> (บอกว่าเครื่องไหนในเครือข่าย = <i>บ้านเลขที่</i>) เครื่องวงเดียวกันมี Network ID เหมือนกัน</p>
-
-    <div class="sec">② Classful และปัญหา</div>
-    <p>ยุคแรกกำหนดขนาดสองท่อนตายตัวเป็น Class: <b>A</b> (เริ่ม 0, จุ ~16 ล้านเครื่อง) / <b>B</b> (เริ่ม 128, จุ 65,534) / <b>C</b> (เริ่ม 192, จุ 254) / <b>D</b> ใช้ multicast / <b>E</b> สำรอง</p>
-    <p><b>ปัญหา:</b> ขนาดตายตัวเกินไป องค์กรมี 2,000 เครื่อง Class C เล็กไป ต้องรับ Class B ทั้งก้อน → เหลือทิ้งกว่า 63,000 address ไม่มีใครใช้ได้ ทำให้ IP หมดเร็วมาก</p>
-
-    <div class="sec">③ Classless (CIDR) แก้ยังไง</div>
-    <p>เลิกใช้ Class แล้วระบุความยาว Network ID เองด้วย <span class="mono">/n</span> เช่น <span class="mono">192.168.10.0/26</span> = 26 บิตแรกเป็น Network ID ผลคือ:</p>
-    <ul>
-      <li>แจก address <mark>พอดีตัว</mark> — ต้องการ 60 เครื่องก็ให้ /26 (62 เครื่อง) ลดการสูญเปล่า</li>
-      <li>รวมหลายเครือข่ายเป็นแถวเดียวในตารางเส้นทางได้ (route aggregation)</li>
-      <li>เสริม <b>NAT</b>: เครื่องภายในใช้ private IP แล้วออกเน็ตด้วย public IP ร่วมกัน — อีกแรงที่ช่วยชะลอ address หมด</li>
-    </ul>
-
-    <div class="sec">④ โจทย์คำนวณ: แบ่ง 192.168.10.0/24 เป็น 4 subnet เท่ากัน</div>
-    <p><b>วิธีคิด:</b> 4 subnet → ยืม <mark>2 บิต</mark> (2² = 4) → /24 กลายเป็น <mark>/26</mark> → mask <span class="mono">255.255.255.192</span> → เหลือบิต host 6 บิต → วงละ 2⁶ = 64 address ใช้จริง <mark>62 เครื่อง</mark> (หัก network + broadcast)</p>
-    <div class="tbl"><table>
-      <tr><th>Subnet</th><th>Network Address</th><th>Host ใช้ได้</th><th>Broadcast</th></tr>
-      <tr><td>1</td><td class="mono">192.168.10.0/26</td><td class="mono">.1 – .62</td><td class="mono">.63</td></tr>
-      <tr><td>2</td><td class="mono">192.168.10.64/26</td><td class="mono">.65 – .126</td><td class="mono">.127</td></tr>
-      <tr><td>3</td><td class="mono">192.168.10.128/26</td><td class="mono">.129 – .190</td><td class="mono">.191</td></tr>
-      <tr><td>4</td><td class="mono">192.168.10.192/26</td><td class="mono">.193 – .254</td><td class="mono">.255</td></tr>
-    </table></div>
-    <div class="tip"><span class="t">จำง่ายๆ</span>เลขต้นวงกระโดดทีละ 64 (0, 64, 128, 192) และท่องแถว <b>128–64–32–16–8–4</b> = ขนาด block ของ /25 ถึง /30 ใช้เช็คคำตอบได้ทุกโจทย์</div>
-  </div>
+<!-- Toast Notification -->
+<div id="fluxToast" class="flux-toast">
+  <i class="fa-solid fa-check" style="color: #38bdf8;"></i>
+  <span id="fluxToastMsg">คัดลอกลิงก์สำเร็จ</span>
 </div>
 
-<!-- ═══════════ 3 ═══════════ -->
-<div class="card" id="a3">
-  <div class="card-head"><span class="num">3</span><h2>Delivery, Forwarding และ Routing Table</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 1, 3</span><span class="chip">ชุด 2 ข้อ 2</span><span class="chip">ชุด 3 ข้อ 3</span><span class="chip">ชุด 4 ข้อ 2</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 1:</b> อธิบายหน้าที่ของ Network Layer ในแบบจำลอง TCP/IP พร้อมยกตัวอย่างบริการที่ชั้นนี้ให้แก่ชั้นบน</div>
-    <div><b>ชุด 1 ข้อ 3:</b> อธิบายกระบวนการ Delivery และ Forwarding ของ IP Packet ตั้งแต่ต้นทางจนถึงปลายทาง พร้อมบทบาทของ Router</div>
-    <div><b>ชุด 2 ข้อ 2:</b> อธิบายกลไก Direct Delivery และ Indirect Delivery พร้อมตัวอย่างสถานการณ์ของแต่ละแบบ</div>
-    <div><b>ชุด 3 ข้อ 3:</b> Router ทำงานอย่างไรในการส่งต่อแพ็กเก็ตจากต้นทางไปปลายทาง รวมถึงบทบาทของ Routing Table</div>
-    <div><b>ชุด 4 ข้อ 2:</b> อธิบาย Forwarding แบบ Direct / Indirect Delivery พร้อมบทบาทของ Routing Table ในการตัดสินใจส่งต่อ</div>
-  </div></details>
-  <div class="card-body">
-    <p><b>หน้าที่ Network Layer โดยรวม</b> (ตอบชุด 1 ข้อ 1): รับส่งข้อมูลจากเครื่องต้นทางถึงเครื่องปลายทางข้ามเครือข่าย (<mark>host-to-host</mark>) บริการที่ให้ชั้นบน: กำหนดที่อยู่ logical (IP), หาเส้นทาง (routing), ส่งต่อ (forwarding), หั่นข้อมูล (fragmentation)</p>
+<!-- Floating Action Back to Top -->
+<button id="floatingTopBtn" class="btn-floating-top" title="กลับขึ้นบนสุด">
+  <i class="fa-solid fa-arrow-up"></i>
+</button>
 
-    <div class="sec">Delivery มี 2 แบบ</div>
-    <ol>
-      <li><b>Direct Delivery (ส่งตรง)</b> — ต้นทาง–ปลายทาง <mark>วงเดียวกัน</mark> (เช็คจาก Network ID ตรงกัน) → ใช้ ARP ถาม MAC แล้วส่งถึงมือเลย<br><i>เช่น 192.168.1.10 ส่งไฟล์ให้ 192.168.1.20 ในออฟฟิศเดียวกัน</i></li>
-      <li><b>Indirect Delivery (ส่งอ้อม)</b> — <mark>คนละวง</mark> → ส่งให้ router (default gateway) ทอดต่อกันไปเรื่อยๆ ทุกทอดเป็น indirect ยกเว้น<mark>ทอดสุดท้าย</mark>ที่ router ปลายส่งเข้าเครื่อง = กลับมาเป็น direct<br><i>เช่น เปิดเว็บเซิร์ฟเวอร์ต่างประเทศ ผ่าน router หลายสิบตัว</i></li>
-    </ol>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>Host A → R1 → R2 → Host B กำกับช่วง indirect / direct
-<svg viewBox="0 0 640 175" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<defs><marker id="d3a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#1B2430"/></marker></defs>
-<g stroke="#1B2430" stroke-width="1.6" fill="#fff">
-<rect x="15" y="35" width="100" height="46" rx="8"/><rect x="215" y="35" width="80" height="46" rx="8"/><rect x="365" y="35" width="80" height="46" rx="8"/><rect x="525" y="35" width="100" height="46" rx="8"/>
-</g>
-<g font-size="15" fill="#1B2430" text-anchor="middle" font-weight="600">
-<text x="65" y="63">Host A</text><text x="255" y="63">R1</text><text x="405" y="63">R2</text><text x="575" y="63">Host B</text>
-</g>
-<g stroke="#1B2430" stroke-width="2" marker-end="url(#d3a)">
-<line x1="115" y1="58" x2="208" y2="58"/><line x1="295" y1="58" x2="358" y2="58"/><line x1="445" y1="58" x2="518" y2="58"/>
-</g>
-<g font-size="13.5" text-anchor="middle" font-weight="600">
-<text x="162" y="105" fill="#2743B3">indirect</text><text x="370" y="105" fill="#2743B3">indirect</text><text x="482" y="105" fill="#0E7A5F">direct ✓</text>
-</g>
-<text x="320" y="150" font-size="13.5" fill="#5B6572" text-anchor="middle">IP ต้นทาง/ปลายทาง คงเดิมตลอดทาง — แต่ MAC เปลี่ยนทุกช่วงลูกศร</text>
-</svg></div>
+<!-- ==========================================================================
+     INTERACTIVE JAVASCRIPT ENGINE
+     ========================================================================== -->
+<script>
+(function() {
+  'use strict';
 
-    <div class="sec">Router + Routing Table ทำงานยังไง</div>
-    <p>แพ็กเก็ตถึง router → router ดู <mark>IP ปลายทาง</mark> แล้วเปิด routing table (เก็บว่า "ปลายทางไหน → ออก interface ไหน ให้ next hop ตัวไหน") ระบบ classless ใช้กติกา <b>longest prefix match</b> — match ได้หลายแถวให้เลือกแถวที่ prefix ยาวสุด (เจาะจงสุด) ถ้าไม่ match เลยใช้ <b>default route</b> (<span class="mono">0.0.0.0/0</span>)</p>
-    <div class="tip"><span class="t">เขียนปิดท้ายได้คะแนน</span>ตลอดเส้นทาง <b>IP ต้นทาง/ปลายทางไม่เปลี่ยน</b> แต่ <b>MAC เปลี่ยนทุกทอด</b> — เพราะ MAC ใช้แค่ช่วงสั้นๆ ระหว่างอุปกรณ์ที่ติดกัน</div>
-  </div>
-</div>
+  // 1. Theme Controller
+  const themeBtn = document.getElementById('themeToggleBtn');
+  const themeLabel = document.getElementById('themeLabel');
+  const themeIcon = themeBtn ? themeBtn.querySelector('i') : null;
+  const htmlEl = document.documentElement;
 
-<!-- ═══════════ 4 ═══════════ -->
-<div class="card" id="a4">
-  <div class="card-head"><span class="num">4</span><h2>IPv4 Header + Fragmentation</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 4</span><span class="chip">ชุด 2 ข้อ 3</span><span class="chip">ชุด 3 ข้อ 4</span><span class="chip">ชุด 4 ข้อ 3</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 4:</b> อธิบายส่วนประกอบของ IPv4 Datagram Header และหน้าที่ของแต่ละฟิลด์ที่สำคัญ</div>
-    <div><b>ชุด 2 ข้อ 3:</b> เหตุใด IPv4 ต้องมี Fragmentation? อธิบายหน้าที่ของฟิลด์ Identification, Flags และ Fragment Offset ในการประกอบแพ็กเก็ตกลับคืน</div>
-    <div><b>ชุด 3 ข้อ 4:</b> อธิบายรูปแบบ IPv4 Header โดยละเอียด พร้อมความหมายของฟิลด์สำคัญ เช่น Version, Header Length, Type of Service, TTL และ Protocol</div>
-    <div><b>ชุด 4 ข้อ 3:</b> อธิบายโครงสร้าง Header ของ IPv4 พร้อมกลไก Fragmentation ว่าเกิดขึ้นเมื่อใด และเหตุใดฟิลด์ Fragment Offset จึงสำคัญ</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">① ฟิลด์สำคัญใน Header (ปกติ 20 ไบต์)</div>
-    <div class="tbl"><table>
-      <tr><th>ฟิลด์</th><th>หน้าที่</th></tr>
-      <tr><td>Version</td><td>เวอร์ชัน IP = 4</td></tr>
-      <tr><td>HLEN</td><td>ความยาว header หน่วยละ 4 ไบต์ (ปกติ 5 = 20 ไบต์)</td></tr>
-      <tr><td>Type of Service</td><td>บอกว่าอยากได้บริการแบบไหน (เน้นเร็ว/เน้นชัวร์)</td></tr>
-      <tr><td>Total Length</td><td>ความยาวรวมทั้ง datagram</td></tr>
-      <tr><td>Identification</td><td>เลขประจำ datagram — จับกลุ่มชิ้นส่วนตอนถูกหั่น</td></tr>
-      <tr><td>Flags</td><td>บิต DF (ห้ามหั่น) และ MF (ยังมีชิ้นตามมา)</td></tr>
-      <tr><td>Fragment Offset</td><td>ตำแหน่งชิ้นนี้ในข้อมูลเดิม (หน่วยละ 8 ไบต์)</td></tr>
-      <tr><td>TTL</td><td>ลด 1 ทุก router ถึง 0 ถูกทิ้ง — <mark>กันแพ็กเก็ตวนลูปตลอดกาล</mark></td></tr>
-      <tr><td>Protocol</td><td>payload เป็นของใคร: ICMP=1, TCP=6, UDP=17</td></tr>
-      <tr><td>Checksum</td><td>ตรวจเฉพาะ header คำนวณใหม่ทุกทอด (เพราะ TTL เปลี่ยน)</td></tr>
-      <tr><td>Src / Dst Address</td><td>IP ต้นทางและปลายทาง</td></tr>
-    </table></div>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>กล่อง header 5 แถว (แถวละ 32 บิต) — แถวสีส้มคือชุดฟิลด์ fragmentation
-<svg viewBox="0 0 640 265" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<g font-size="11" fill="#5B6572"><text x="20" y="22">บิต 0</text><text x="300" y="22">15</text><text x="330" y="22">16</text><text x="600" y="22">31</text></g>
-<g stroke="#1B2430" stroke-width="1.4">
-<rect x="20" y="28" width="75" height="40" fill="#fff"/><rect x="95" y="28" width="75" height="40" fill="#fff"/><rect x="170" y="28" width="150" height="40" fill="#fff"/><rect x="320" y="28" width="300" height="40" fill="#fff"/>
-<rect x="20" y="68" width="300" height="40" fill="#FDF3E3"/><rect x="320" y="68" width="56" height="40" fill="#FDF3E3"/><rect x="376" y="68" width="244" height="40" fill="#FDF3E3"/>
-<rect x="20" y="108" width="150" height="40" fill="#EEF1FC"/><rect x="170" y="108" width="150" height="40" fill="#EEF1FC"/><rect x="320" y="108" width="300" height="40" fill="#fff"/>
-<rect x="20" y="148" width="600" height="40" fill="#fff"/>
-<rect x="20" y="188" width="600" height="40" fill="#fff"/>
-</g>
-<g font-size="13" fill="#1B2430" text-anchor="middle">
-<text x="57" y="47">Version</text><text x="57" y="62" font-size="11" fill="#5B6572">= 4</text>
-<text x="132" y="47">HLEN</text><text x="132" y="62" font-size="11" fill="#5B6572">×4 ไบต์</text>
-<text x="245" y="52">Type of Service</text>
-<text x="470" y="52">Total Length</text>
-<text x="170" y="87">Identification</text><text x="170" y="101" font-size="11" fill="#B45309">ใคร (จับกลุ่มชิ้น)</text>
-<text x="348" y="87">Flags</text><text x="348" y="101" font-size="10.5" fill="#B45309">DF/MF</text>
-<text x="498" y="87">Fragment Offset</text><text x="498" y="101" font-size="11" fill="#B45309">ที่ไหน (หน่วยละ 8 ไบต์)</text>
-<text x="95" y="127">TTL</text><text x="95" y="142" font-size="11" fill="#2743B3">−1 ทุก router</text>
-<text x="245" y="127">Protocol</text><text x="245" y="142" font-size="11" fill="#2743B3">1=ICMP 6=TCP 17=UDP</text>
-<text x="470" y="132">Header Checksum</text>
-<text x="320" y="172">Source IP Address</text>
-<text x="320" y="212">Destination IP Address</text>
-</g>
-<text x="320" y="253" font-size="13" fill="#5B6572" text-anchor="middle">(ต่อท้ายอาจมี Options ได้ ทำให้ header ยาว 20–60 ไบต์)</text>
-</svg></div>
+  function setTheme(theme) {
+    htmlEl.setAttribute('data-theme', theme);
+    localStorage.setItem('tcpip_solution_theme', theme);
+    if (themeLabel && themeIcon) {
+      if (theme === 'dark') {
+        themeLabel.innerText = 'LIGHT';
+        themeIcon.className = 'fa-solid fa-sun';
+      } else {
+        themeLabel.innerText = 'DARK';
+        themeIcon.className = 'fa-solid fa-moon';
+      }
+    }
+  }
 
-    <div class="sec">② ทำไมต้องหั่น (Fragmentation)</div>
-    <p>เครือข่ายแต่ละชนิดรับเฟรมได้ใหญ่ไม่เท่ากัน เรียกว่า <b>MTU</b> (Ethernet = 1,500 ไบต์) ถ้า datagram ใหญ่กว่า MTU ของทางที่จะผ่าน router ต้อง<mark>หั่นเป็นชิ้นเล็ก</mark>ก่อน ไม่งั้นส่งไม่ได้</p>
+  const savedTheme = localStorage.getItem('tcpip_solution_theme') || 'light';
+  setTheme(savedTheme);
 
-    <div class="sec">③ ประกอบคืนด้วย 3 ฟิลด์ — "ใคร ที่ไหน หมดยัง"</div>
-    <ol>
-      <li><b>Identification</b> = <mark>ใคร</mark> — ชิ้นจาก datagram เดียวกันเลขเดียวกัน ใช้จับพวก</li>
-      <li><b>Fragment Offset</b> = <mark>ที่ไหน</mark> — ชิ้นนี้เริ่มตำแหน่งไหนของข้อมูลเดิม (หน่วยละ 8 ไบต์) ใช้เรียงแม้มาถึงสลับกัน</li>
-      <li><b>Flags บิต MF</b> = <mark>หมดยัง</mark> — MF=1 ยังมีต่อ / ชิ้นสุดท้าย MF=0</li>
-    </ol>
-    <p><i>ตัวอย่าง:</i> ข้อมูล 4,000 ไบต์ ผ่าน MTU 1,500 → 3 ชิ้น (1,480 / 1,480 / 1,040) offset = <span class="mono">0, 185, 370</span> (ตำแหน่งไบต์ 0, 1480, 2960 หาร 8)</p>
-    <div class="tip"><span class="t">จุดพลาดบ่อย</span>ประกอบคืนที่ <b>เครื่องปลายทางเท่านั้น</b> — router กลางทางไม่ประกอบ เพราะแต่ละชิ้นอาจวิ่งคนละเส้นทาง</div>
-  </div>
-</div>
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const current = htmlEl.getAttribute('data-theme');
+      setTheme(current === 'dark' ? 'light' : 'dark');
+    });
+  }
 
-<!-- ═══════════ 5 ═══════════ -->
-<div class="card" id="a5">
-  <div class="card-head"><span class="num">5</span><h2>ARP + ARP Spoofing</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 5 + วิเคราะห์ 3</span><span class="chip">ชุด 2 ข้อ 4</span><span class="chip">ชุด 3 ข้อ 5</span><span class="chip">ชุด 4 ข้อ 4</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 5:</b> ARP คืออะไร ทำงานอย่างไร และสำคัญต่อการสื่อสารใน LAN อย่างไร</div>
-    <div><b>ชุด 1 วิเคราะห์ 3:</b> วิเคราะห์ปัญหาที่อาจเกิดขึ้นหาก ARP ทำงานผิดพลาดหรือถูกโจมตีแบบ ARP Spoofing</div>
-    <div><b>ชุด 2 ข้อ 4:</b> อธิบายขั้นตอน ARP เมื่อโฮสต์ต้องการส่งข้อมูลไปยังโฮสต์อื่นใน LAN เดียวกัน แต่ไม่ทราบ MAC Address ปลายทาง</div>
-    <div><b>ชุด 3 ข้อ 5:</b> ARP แมป IP กับ MAC อย่างไร พร้อมความแตกต่างระหว่าง ARP Request และ ARP Reply</div>
-    <div><b>ชุด 4 ข้อ 4:</b> อธิบาย ARP ทีละขั้นตอน ตั้งแต่ส่ง Request จนได้ Reply พร้อมความเสี่ยงที่เรียกว่า ARP Spoofing</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">ARP คืออะไร ทำไมต้องมี</div>
-    <p>เครือข่ายมี address 2 ระบบ: <b>IP</b> (ที่อยู่เชิงตรรกะ ใช้หากันข้ามโลก) กับ <b>MAC</b> (ที่อยู่จริงของการ์ดแลน ใช้ส่งเฟรมในวง) การส่งในวง LAN สุดท้ายต้องจ่าหน้าด้วย MAC เสมอ แต่โปรแกรมรู้แค่ IP — <mark>ARP คือตัวแปลง IP → MAC</mark> ไม่มี ARP = ส่งเฟรมหาใครในวงไม่ได้เลย</p>
+  // 2. Reading Progress & Floating Back To Top
+  const progressBar = document.getElementById('progressBar');
+  const floatingTopBtn = document.getElementById('floatingTopBtn');
 
-    <div class="sec">4 ขั้นตอน — "เช็ค ตะโกน ตอบ จำ"</div>
-    <ol>
-      <li><b>เช็ค</b> — A ดู <mark>ARP cache</mark> ก่อน ถ้ามีคู่ IP↔MAC อยู่แล้วใช้เลย จบ</li>
-      <li><b>ตะโกน</b> — ไม่มีก็ส่ง <mark>ARP Request แบบ broadcast</mark> (MAC ปลายทาง <span class="mono">FF:FF:FF:FF:FF:FF</span>) ถาม "ใครใช้ IP นี้" ทุกเครื่องในวงได้ยินหมด</li>
-      <li><b>ตอบ</b> — เฉพาะ B ที่ IP ตรงตอบ <mark>ARP Reply แบบ unicast</mark> กลับหา A คนเดียว แนบ MAC ตัวเองมา</li>
-      <li><b>จำ</b> — A เก็บลง cache (มีวันหมดอายุ) แล้วส่งเฟรมข้อมูลจริง</li>
-    </ol>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>Request กระจายทุกเครื่อง (เส้นประ) — Reply กลับเส้นเดียว (เส้นทึบ)
-<svg viewBox="0 0 640 250" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<defs>
-<marker id="d5b" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#2743B3"/></marker>
-<marker id="d5g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0E7A5F"/></marker>
-</defs>
-<rect x="20" y="98" width="120" height="54" rx="8" fill="#fff" stroke="#1B2430" stroke-width="1.6"/>
-<text x="80" y="120" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Host A</text>
-<text x="80" y="140" font-size="11.5" text-anchor="middle" fill="#5B6572">อยากรู้ MAC ของ .20</text>
-<g fill="#fff" stroke="#1B2430" stroke-width="1.6">
-<rect x="495" y="20" width="125" height="50" rx="8" stroke="#0E7A5F" stroke-width="2"/>
-<rect x="495" y="100" width="125" height="50" rx="8"/>
-<rect x="495" y="180" width="125" height="50" rx="8"/>
-</g>
-<g font-size="14" font-weight="600" text-anchor="middle" fill="#1B2430">
-<text x="557" y="42">Host B</text><text x="557" y="60" font-size="11.5" fill="#0E7A5F" font-weight="400">192.168.1.20 ← ตรง! ตอบ</text>
-<text x="557" y="122">Host C</text><text x="557" y="140" font-size="11.5" fill="#5B6572" font-weight="400">ไม่ตรง → ทิ้ง</text>
-<text x="557" y="202">Host D</text><text x="557" y="220" font-size="11.5" fill="#5B6572" font-weight="400">ไม่ตรง → ทิ้ง</text>
-</g>
-<g stroke="#2743B3" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#d5b)">
-<line x1="140" y1="112" x2="488" y2="48"/><line x1="140" y1="125" x2="488" y2="125"/><line x1="140" y1="138" x2="488" y2="202"/>
-</g>
-<path d="M495,32 C330,-6 160,50 92,92" fill="none" stroke="#0E7A5F" stroke-width="2.4" marker-end="url(#d5g)"/>
-<text x="300" y="100" font-size="13" fill="#2743B3" font-weight="600" text-anchor="middle">① Request (broadcast): "ใครใช้ 192.168.1.20?"</text>
-<text x="290" y="18" font-size="13" fill="#0E7A5F" font-weight="600" text-anchor="middle">② Reply (unicast): "ผมเอง MAC = 0A:1B:2C:..."</text>
-</svg></div>
-    <div class="tip"><span class="t">เขียนเพิ่มได้คะแนน</span>ถ้าปลายทางอยู่<b>คนละวง</b> ARP จะถามหา MAC ของ <b>router (default gateway)</b> แทน ไม่ใช่ของปลายทาง</div>
+  window.addEventListener('scroll', () => {
+    const st = window.scrollY || document.documentElement.scrollTop || 0;
+    const sh = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = sh > 10 ? Math.min(100, Math.max(0, (st / sh) * 100)) : 0;
 
-    <div class="sec">ARP Spoofing</div>
-    <p>ARP ออกแบบมาแบบ <mark>เชื่อทุกคำตอบ</mark> ไม่ตรวจว่าคนตอบเป็นเจ้าของ IP จริงไหม → ผู้โจมตีส่ง Reply ปลอมว่า "IP ของ gateway คือ MAC ฉัน" เหยื่อหลงเชื่อ ส่งข้อมูลผ่านเครื่องผู้โจมตี = <b>Man-in-the-Middle</b> ดักอ่านรหัสผ่าน แก้ข้อมูล หรือตัดเน็ตได้</p>
-    <p><b>ป้องกัน:</b> static ARP เครื่องสำคัญ, เปิด Dynamic ARP Inspection บนสวิตช์, เข้ารหัสด้วย HTTPS/VPN (ถูกดักก็อ่านไม่ออก)</p>
-  </div>
-</div>
+    if (progressBar) {
+      progressBar.style.width = pct + '%';
+    }
 
-<!-- ═══════════ 6 ═══════════ -->
-<div class="card" id="a6">
-  <div class="card-head"><span class="num">6</span><h2>ICMPv4, Ping และ Traceroute</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 6 + วิเคราะห์ 4</span><span class="chip">ชุด 2 ข้อ 5</span><span class="chip">ชุด 3 ข้อ 6</span><span class="chip">ชุด 4 ข้อ 5</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 6:</b> ICMPv4 คืออะไร อธิบายประเภทของข้อความ พร้อมตัวอย่างการใช้ Ping หรือ Traceroute</div>
-    <div><b>ชุด 1 วิเคราะห์ 4:</b> อธิบายความสัมพันธ์ระหว่าง ICMP และ IPv4 ในการตรวจสอบปัญหาเครือข่าย</div>
-    <div><b>ชุด 2 ข้อ 5:</b> ICMPv4 มีบทบาทอย่างไรใน Network Layer? ยกตัวอย่าง Error-Reporting Message อย่างน้อย 3 ประเภท พร้อมสาเหตุการเกิด</div>
-    <div><b>ชุด 3 ข้อ 6:</b> อธิบายหน้าที่และประเภทข้อความของ ICMPv4 พร้อมสถานการณ์ที่ใช้ เช่น Destination Unreachable, Time Exceeded, Echo Request/Reply (Ping)</div>
-    <div><b>ชุด 4 ข้อ 5:</b> อธิบายประเภทข้อความ ICMPv4 อย่างน้อย 3 ประเภท พร้อมตัวอย่างการใช้คำสั่ง ping และ traceroute</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">ทำไมต้องมี ICMP (= ความสัมพันธ์กับ IPv4)</div>
-    <p>IP เป็นแบบ best-effort: <i>"พยายามส่งให้ แต่ไม่รับประกัน และเงียบเมื่อพลาด"</i> — router ทิ้ง datagram ไปต้นทางก็ไม่มีทางรู้ <mark>ICMP จึงเป็นกระบอกเสียงของ IP</mark> รายงานปัญหากลับต้นทาง (รายงานอย่างเดียว <b>ไม่แก้ให้</b>) ตัวข้อความ ICMP เองก็ถูกห่อใน IP datagram ทั้งคู่ทำงานคู่กันใน Network Layer</p>
+    if (floatingTopBtn) {
+      if (st > 400) {
+        floatingTopBtn.classList.add('show');
+      } else {
+        floatingTopBtn.classList.remove('show');
+      }
+    }
+  }, { passive: true });
 
-    <div class="sec">ข้อความ 2 กลุ่ม</div>
-    <p><b>กลุ่ม Error-Reporting — "ถึงไม่ได้ แก่ตาย มีทางลัด":</b></p>
-    <ul>
-      <li><b>Destination Unreachable</b> — ส่งไม่ถึง (หาเส้นทางไม่เจอ / พอร์ตปิด)</li>
-      <li><b>Time Exceeded</b> — TTL เหลือ 0 กลางทาง หรือรอ fragment ไม่ครบจนหมดเวลา</li>
-      <li><b>Redirect</b> — router บอกต้นทางว่า "มีทางใกล้กว่า คราวหน้าไปทางโน้น"</li>
-    </ul>
-    <p><b>กลุ่ม Query</b> — มาเป็นคู่: <mark>Echo Request / Echo Reply</mark> ใช้เช็คว่าปลายทางยังตอบสนองไหม</p>
+  if (floatingTopBtn) {
+    floatingTopBtn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
-    <div class="sec">เครื่องมือที่สร้างจาก ICMP</div>
-    <ul>
-      <li><b>ping</b> — ส่ง Echo Request → ได้ Echo Reply = ปลายทางออนไลน์ + วัดเวลาไปกลับ (RTT)</li>
-      <li><b>traceroute</b> — ส่งโดยตั้ง <mark>TTL = 1, 2, 3, ...</mark> ทีละค่า → router แต่ละทอดทิ้งแล้วตอบ Time Exceeded กลับมา → ได้รายชื่อ router ตลอดเส้นทาง ใช้หาว่าเน็ตช้า/ขาดตรงไหน</li>
-    </ul>
-  </div>
-</div>
+  // 3. Search and Pill Filter Engine
+  const searchInput = document.getElementById('topicSearch');
+  const filterPills = document.querySelectorAll('#filterPills .flux-pill');
+  const cards = document.querySelectorAll('.ans-card');
+  const tocLinks = document.querySelectorAll('.toc-card-link');
 
-<!-- ═══════════ 7 ═══════════ -->
-<div class="card" id="a7">
-  <div class="card-head"><span class="num">7</span><h2>Mobile IP</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 4 ข้อ 6</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 4 ข้อ 6:</b> อธิบายปัญหาเมื่ออุปกรณ์เคลื่อนที่ (Mobile Host) เปลี่ยนเครือข่าย และ Mobile IP แก้ปัญหานี้ด้วยแนวคิด Home Agent และ Foreign Agent อย่างไร</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">ปัญหา</div>
-    <p>IP ผูกกับเครือข่าย เมื่ออุปกรณ์ย้ายเครือข่ายเกิดทางตัน: <b>ใช้ IP เดิม</b> → แพ็กเก็ตหาไม่เจอ (IP ชี้ไปบ้านเก่า) / <b>เปลี่ยน IP</b> → การเชื่อมต่อค้างหลุดหมด คนอื่นติดต่อไม่ถูก</p>
+  let currentCategory = 'all';
 
-    <div class="sec">ทางแก้: 2 address + 2 ตัวช่วย + 3 เฟส "หา–ลงทะเบียน–ส่ง"</div>
-    <p>ให้ mobile host มี <b>Home Address</b> (เบอร์ถาวร) + <b>Care-of Address</b> (เบอร์ชั่วคราวของเครือข่ายที่ไปเยือน) โดยมี <b>Home Agent</b> (router บ้าน — ตัวแทนรับของ) และ <b>Foreign Agent</b> (router ปลายทาง — ดูแลแขก)</p>
-    <ol>
-      <li><b>Agent Discovery (หา)</b> — มาถึงเครือข่ายใหม่ ค้นหา agent และรับ care-of address</li>
-      <li><b>Registration (ลงทะเบียน)</b> — แจ้ง home agent ว่า "ตอนนี้อยู่เบอร์นี้"</li>
-      <li><b>Data Transfer (ส่ง)</b> — ของส่งมาที่ home address → home agent ดักไว้แล้ว <mark>tunnel</mark> (ห่อซ้อนอีกชั้น) ไปยัง care-of address → foreign agent แกะส่งให้ / <b>ขากลับส่งตรงได้เลย</b>ไม่ต้องอ้อม</li>
-    </ol>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>เส้นทางสามเหลี่ยม ①②③ + ขากลับส่งตรง ④ (เส้นประเขียว)
-<svg viewBox="0 0 640 275" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<defs>
-<marker id="d7k" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#2743B3"/></marker>
-<marker id="d7g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#0E7A5F"/></marker>
-</defs>
-<g fill="#fff" stroke="#1B2430" stroke-width="1.6">
-<rect x="20" y="30" width="140" height="52" rx="8"/>
-<rect x="465" y="30" width="155" height="52" rx="8"/>
-<rect x="465" y="190" width="155" height="52" rx="8"/>
-<rect x="215" y="190" width="150" height="52" rx="8"/>
-</g>
-<g font-size="14" font-weight="600" text-anchor="middle" fill="#1B2430">
-<text x="90" y="52">Remote Host</text><text x="90" y="70" font-size="11.5" fill="#5B6572" font-weight="400">คนที่ส่งข้อมูลมาหา</text>
-<text x="542" y="52">Home Agent</text><text x="542" y="70" font-size="11.5" fill="#5B6572" font-weight="400">router ที่เครือข่ายบ้าน</text>
-<text x="542" y="212">Foreign Agent</text><text x="542" y="230" font-size="11.5" fill="#5B6572" font-weight="400">router เครือข่ายที่ไปเยือน</text>
-<text x="290" y="212">Mobile Host</text><text x="290" y="230" font-size="11.5" fill="#5B6572" font-weight="400">ถือ care-of address</text>
-</g>
-<g stroke="#2743B3" stroke-width="2.2" fill="none" marker-end="url(#d7k)">
-<line x1="160" y1="56" x2="458" y2="56"/>
-<line x1="542" y1="82" x2="542" y2="183"/>
-<line x1="465" y1="216" x2="372" y2="216"/>
-</g>
-<path d="M240,190 C180,140 130,110 96,89" fill="none" stroke="#0E7A5F" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#d7g)"/>
-<g font-size="12.5" font-weight="600">
-<text x="305" y="46" fill="#2743B3" text-anchor="middle">① ส่งไปที่ home address</text>
-<text x="556" y="138" fill="#2743B3">② tunnel</text><text x="556" y="154" fill="#2743B3">ไป care-of</text>
-<text x="416" y="238" fill="#2743B3" text-anchor="middle">③ ส่งถึงมือ</text>
-<text x="120" y="150" fill="#0E7A5F" text-anchor="middle">④ ขากลับส่งตรง</text>
-<text x="120" y="166" fill="#0E7A5F" text-anchor="middle">ไม่ต้องอ้อม</text>
-</g>
-<text x="320" y="266" font-size="12.5" fill="#B45309" text-anchor="middle">①→②→③ คือ Triangular Routing — ขาไปต้องอ้อมผ่านบ้านเสมอ</text>
-</svg></div>
+  function applyFilter() {
+    const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
 
-    <div class="sec">จุดอ่อน</div>
-    <ul>
-      <li><b>Triangular Routing</b> — ขาไปอ้อมผ่านบ้านเสมอแม้อยู่ใกล้กัน เส้นทางเป็นสามเหลี่ยม</li>
-      <li><b>Double Crossing</b> — กรณีแย่สุด: remote อยู่เครือข่ายเดียวกับที่ mobile ไปเยือนพอดี แต่ข้อมูลยังวิ่งข้ามไปบ้านแล้ววกกลับ = ข้ามฟรีสองเที่ยว</li>
-      <li>แนวแก้: ให้ remote เรียนรู้ care-of address แล้วส่งตรง (route optimization)</li>
-    </ul>
-  </div>
-</div>
+    cards.forEach(card => {
+      if (card.id === 'map') return; // Always show map or handle separately
+      const cats = (card.getAttribute('data-cat') || '').split(' ');
+      const tags = (card.getAttribute('data-tags') || '').toLowerCase();
+      const text = card.innerText.toLowerCase();
 
-<!-- ═══════════ 8 ═══════════ -->
-<div class="card" id="a8">
-  <div class="card-head"><span class="num">8</span><h2>เปรียบเทียบ RIP, OSPF, BGP</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 7 + วิเคราะห์ 1</span><span class="chip">ชุด 2 ข้อ 6</span><span class="chip">ชุด 3 ข้อ 7</span><span class="chip">ชุด 4 ข้อ 7</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 7:</b> เปรียบเทียบหลักการทำงานของ RIP, OSPF และ BGP พร้อมข้อดีและข้อจำกัดของแต่ละโปรโตคอล</div>
-    <div><b>ชุด 1 วิเคราะห์ 1:</b> หากต้องออกแบบเครือข่ายองค์กรขนาดใหญ่ ควรเลือกใช้ RIP, OSPF หรือ BGP เพราะเหตุใด</div>
-    <div><b>ชุด 2 ข้อ 6:</b> เปรียบเทียบ RIP กับ OSPF ในประเด็นอัลกอริทึม (Distance Vector vs Link State), Metric ที่ใช้ และความเหมาะสมในการใช้งาน</div>
-    <div><b>ชุด 3 ข้อ 7:</b> เปรียบเทียบ Unicast Routing ทั้งสามชนิด RIP, OSPF, BGP ด้านประเภท (DV / LS / PV) ข้อดี ข้อเสีย และการนำไปใช้</div>
-    <div><b>ชุด 4 ข้อ 7:</b> เปรียบเทียบ Distance Vector (RIP), Link State (OSPF), Path Vector (BGP) พร้อมข้อดี-ข้อเสียของแต่ละแบบ</div>
-  </div></details>
-  <div class="card-body">
-    <p><b>ปูพื้นก่อน:</b> อินเทอร์เน็ตแบ่งเป็นเขตย่อยเรียก <mark>AS (Autonomous System)</mark> เช่น เครือข่ายของ ISP รายหนึ่ง — การหาเส้นทาง "ภายใน AS" กับ "ระหว่าง AS" ใช้คนละตระกูล</p>
-    <p>จำเป็นภาพคน 3 แบบ:</p>
-    <ul>
-      <li><b>RIP = คนถามทางปากต่อปาก</b> (Distance Vector) — ไม่รู้แผนที่รวม รู้แค่ "ไปที่นั่นกี่ hop ผ่านเพื่อนบ้านคนไหน" แลกตารางกับเพื่อนบ้านเป็นระยะ ใช้ Bellman-Ford, metric = <mark>hop count สูงสุด 15</mark> (16 = ไปไม่ถึง) → ใช้ได้แค่เครือข่ายเล็ก, converge ช้า, มีปัญหา count-to-infinity (บรรเทาด้วย split horizon + poison reverse)</li>
-      <li><b>OSPF = คนกางแผนที่</b> (Link State) — ทุก router ประกาศสถานะลิงก์ (LSA) กระจายทั่วโดเมน → ทุกตัวมี<mark>แผนที่เต็มเหมือนกัน</mark> แล้วต่างคนต่างคำนวณเส้นทางสั้นสุดด้วย <b>Dijkstra</b>, metric = cost ตั้งได้ (ตามความเร็วลิงก์), แบ่ง area ได้ → converge เร็ว เหมาะองค์กรใหญ่ แลกกับกิน CPU/แรม และตั้งค่าซับซ้อน</li>
-      <li><b>BGP = ด่านตรวจพาสปอร์ต</b> (Path Vector) — ใช้<mark>ระหว่าง AS</mark> เทียบตัวเลข metric ข้ามค่ายไม่ได้ (แต่ละ AS ใช้เกณฑ์ต่างกัน) เลยประกาศเป็น "เส้นทางทั้งสาย" เช่น ผ่าน AS1→AS4→AS7 → เห็น path เต็ม <b>กันลูปได้ทันที</b> (เจอชื่อตัวเองในเส้นทาง = ไม่รับ) + เลือกตาม<b>นโยบาย</b>ได้ ข้อเสีย: ตั้งค่ายาก converge ช้า</li>
-    </ul>
-    <div class="tbl"><table>
-      <tr><th></th><th>RIP</th><th>OSPF</th><th>BGP</th></tr>
-      <tr><td>ประเภท</td><td>Distance Vector</td><td>Link State</td><td>Path Vector</td></tr>
-      <tr><td>อัลกอริทึม</td><td>Bellman-Ford</td><td>Dijkstra</td><td>เลือกตาม policy</td></tr>
-      <tr><td>Metric</td><td>hop count (เกิน 15 = ไม่ถึง)</td><td>cost ตั้งเองได้</td><td>AS path + นโยบาย</td></tr>
-      <tr><td>ใช้ที่ไหน</td><td>ใน AS ขนาดเล็ก</td><td>ใน AS ขนาดใหญ่</td><td>ระหว่าง AS</td></tr>
-      <tr><td>ข้อดี</td><td>ง่าย เบา</td><td>เร็ว แม่น ขยายได้</td><td>ยืดหยุ่น กันลูป</td></tr>
-      <tr><td>ข้อเสีย</td><td>ช้า จำกัดขนาด</td><td>กินทรัพยากร ซับซ้อน</td><td>ตั้งค่ายาก converge ช้า</td></tr>
-    </table></div>
-    <div class="tip"><span class="t">ข้อวิเคราะห์ (ชุด 1): องค์กรใหญ่เลือกอะไร</span>ใช้ <b>OSPF</b> ภายในองค์กร (แบ่ง area ได้, converge เร็ว, cost จริงไม่ใช่นับก้าว) + <b>BGP</b> ที่ขอบถ้าเชื่อมหลาย ISP ส่วน <b>RIP ตัดทิ้ง</b> เพราะเพดาน 15 hop ไม่พอและฟื้นตัวช้า</div>
-  </div>
-</div>
+      const matchCat = (currentCategory === 'all' || cats.includes(currentCategory));
+      const matchQuery = !query || tags.includes(query) || text.includes(query);
 
-<!-- ═══════════ 9 ═══════════ -->
-<div class="card" id="a9">
-  <div class="card-head"><span class="num">9</span><h2>Unicast vs Multicast vs Broadcast</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 8</span><span class="chip">ชุด 2 ข้อ 7</span><span class="chip">ชุด 3 ข้อ 8</span><span class="chip">ชุด 4 ข้อ 8</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 8:</b> Multicasting แตกต่างจาก Unicasting อย่างไร และ Multicast Routing Protocol มีบทบาทสำคัญต่อการส่งข้อมูลแบบใด</div>
-    <div><b>ชุด 2 ข้อ 7:</b> อธิบายความแตกต่าง Unicast, Broadcast และ Multicast Routing พร้อมตัวอย่างโปรโตคอลหรือการประยุกต์ใช้ Multicast ในชีวิตจริง</div>
-    <div><b>ชุด 3 ข้อ 8:</b> อธิบายความแตกต่าง Multicasting กับ Unicast / Broadcast พร้อมหลักการทำงานของ Multicast Routing Protocol และการใช้ Group Address</div>
-    <div><b>ชุด 4 ข้อ 8:</b> อธิบายความแตกต่าง Unicast, Multicast, Broadcast Routing พร้อมตัวอย่างการประยุกต์ใช้ Multicast ในสถานการณ์จริง</div>
-  </div></details>
-  <div class="card-body">
-    <ul>
-      <li><b>Unicast</b> = <i>โทรหาเบอร์เดียว</i> — 1 ต่อ 1 การสื่อสารปกติ</li>
-      <li><b>Broadcast</b> = <i>ตะโกนทั้งตึก</i> — 1 ถึงทุกเครื่อง ไม่สนว่าอยากฟังไหม สิ้นเปลือง ใช้ได้แค่ในวง LAN <mark>อินเทอร์เน็ตไม่ให้ broadcast ข้ามเครือข่าย</mark></li>
-      <li><b>Multicast</b> = <i>ห้องประชุมเฉพาะคนสมัคร</i> — 1 ถึง "กลุ่มที่ขอรับ" ต้นทางส่ง<mark>สำเนาเดียว</mark> router ค่อยแตกสำเนาเฉพาะกิ่งที่มีสมาชิก</li>
-    </ul>
-    <p><b>ทำไมประหยัด:</b> ถ่ายทอดสดให้ 10,000 คนด้วย unicast = ส่งซ้ำ 10,000 ชุด แต่ multicast ส่งชุดเดียว ลิงก์แต่ละเส้นมีข้อมูลวิ่งแค่สำเนาเดียวต่อให้คนดูล้านคน</p>
+      if (matchCat && matchQuery) {
+        card.style.display = 'block';
+      } else {
+        card.style.display = 'none';
+      }
+    });
 
-    <div class="sec">3 กลไกที่ทำให้ multicast ทำงานได้</div>
-    <ol>
-      <li><b>Group Address</b> — เบอร์กลางของกลุ่ม เป็น <mark>Class D (224.0.0.0 – 239.255.255.255)</mark> ไม่ใช่ของเครื่องใด ใครอยากรับก็มาเกาะ</li>
-      <li><b>IGMP</b> — เครื่องใช้บอก router ใกล้ตัวว่า "ขอเข้า/ออกกลุ่ม" → router รู้ว่าวงตัวเองมีสมาชิกกลุ่มไหน</li>
-      <li><b>Multicast Routing Protocol</b> — สร้าง "ต้นไม้เส้นทาง" ไปหาสมาชิก: MOSPF (จาก link state), DVMRP (จาก distance vector), CBT, PIM-DM/SM และ <b>MBONE</b> เจาะอุโมงค์ผ่านโซนที่ router ไม่รองรับ</li>
-    </ol>
-    <p><b>ตัวอย่างจริง:</b> IPTV/ถ่ายทอดสด, ประชุมวิดีโอหลายสาขา, กระจายราคาหุ้นเรียลไทม์, อัปเดตซอฟต์แวร์พันเครื่องพร้อมกัน</p>
-  </div>
-</div>
+    tocLinks.forEach(link => {
+      const cats = (link.getAttribute('data-cat') || '').split(' ');
+      const text = link.innerText.toLowerCase();
+      const matchCat = (currentCategory === 'all' || cats.includes(currentCategory));
+      const matchQuery = !query || text.includes(query);
 
-<!-- ═══════════ 10 ═══════════ -->
-<div class="card" id="a10">
-  <div class="card-head"><span class="num">10</span><h2>เปรียบเทียบ UDP กับ TCP</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 9 + วิเคราะห์ 2</span><span class="chip">ชุด 2 ข้อ 8</span><span class="chip">ชุด 3 ข้อ 9</span><span class="chip">ชุด 4 ข้อ 9</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 9:</b> เปรียบเทียบ UDP และ TCP ด้านการเชื่อมต่อ ความน่าเชื่อถือ การควบคุมการไหลของข้อมูล และตัวอย่างการใช้งานที่เหมาะสม</div>
-    <div><b>ชุด 1 วิเคราะห์ 2:</b> หากระบบ Video Streaming ใช้ TCP แทน UDP จะเกิดผลกระทบอย่างไร</div>
-    <div><b>ชุด 2 ข้อ 8:</b> เปรียบเทียบข้อดีข้อเสีย UDP กับ TCP พร้อมอธิบายว่าเหตุใด Real-time Video Streaming หรือ Online Gaming จึงนิยมใช้ UDP มากกว่า</div>
-    <div><b>ชุด 3 ข้อ 9:</b> เปรียบเทียบ UDP กับ TCP ด้านลักษณะการส่ง ความน่าเชื่อถือ Flow Control และ Congestion Control</div>
-    <div><b>ชุด 4 ข้อ 9:</b> เปรียบเทียบ UDP และ TCP ในประเด็น Connection-oriented vs Connectionless, Reliability, Flow Control, Congestion Control พร้อมตัวอย่างแอปพลิเคชันที่เหมาะกับแต่ละโปรโตคอล</div>
-  </div></details>
-  <div class="card-body">
-    <p>ทั้งคู่เป็น Transport Layer ส่งข้อมูลระหว่าง<mark>โปรแกรมกับโปรแกรม</mark> (ใช้พอร์ตแยกแอป) แต่ปรัชญาต่างสุดขั้ว:</p>
-    <ul>
-      <li><b>UDP = ส่งโปสการ์ด</b> — connectionless ไม่ทักทายก่อน อยากส่งก็ยิงเลย ไม่ยืนยัน ไม่เรียงลำดับ ไม่มี flow/congestion control, header เล็กแค่ <mark>8 ไบต์</mark> → ถูก เร็ว แต่หายก็หายเลย</li>
-      <li><b>TCP = ส่ง EMS ตอบรับ</b> — connection-oriented ต้องจับมือก่อน ทุกไบต์ถูกนับเลข (sequence) ฝั่งรับตอบรับ (ACK) หายส่งซ้ำจนครบ เรียงถูกก่อนส่งขึ้นแอป มี <b>flow control</b> (ฝั่งรับบอกขนาดหน้าต่างที่รับไหว) + <b>congestion control</b> (ชะลอเมื่อเครือข่ายแออัด) → ชัวร์ แต่ overhead สูง หน่วงกว่า</li>
-    </ul>
-    <div class="tbl"><table>
-      <tr><th>ประเด็น</th><th>UDP</th><th>TCP</th></tr>
-      <tr><td>การเชื่อมต่อ</td><td>ไม่ต้องสร้าง</td><td>3-way handshake ก่อน</td></tr>
-      <tr><td>ความน่าเชื่อถือ</td><td>ไม่รับประกัน</td><td>ครบถ้วน เรียงถูก</td></tr>
-      <tr><td>Flow control</td><td>ไม่มี</td><td>sliding window</td></tr>
-      <tr><td>Congestion control</td><td>ไม่มี</td><td>slow start ฯลฯ</td></tr>
-      <tr><td>Header</td><td>8 ไบต์</td><td>20–60 ไบต์</td></tr>
-      <tr><td>เหมาะกับ</td><td>สตรีมสด, เกม, VoIP, DNS</td><td>เว็บ, อีเมล, โหลดไฟล์, โอนเงิน</td></tr>
-    </table></div>
-    <div class="tip"><span class="t">ข้อวิเคราะห์: ถ้าสตรีมมิงสดใช้ TCP จะเกิดอะไร</span>งานเรียลไทม์ให้ค่ากับ<b>ความสด</b>มากกว่า<b>ความครบ</b> — เสียเฟรมเดียวคนดูไม่รู้สึก แต่ TCP จะ (1) บังคับส่งซ้ำเฟรมที่เก่าเกินมีประโยชน์ (2) ข้อมูลใหม่ต้อง<b>รอ</b>ของเก่าเพื่อเรียงลำดับ → ภาพค้าง buffering (3) congestion control หรี่ความเร็วเมื่อเน็ตแออัด → delay สะสมจนภาพไม่สด ในเกม = อาการ lag และ TCP ยัง<b>ใช้ multicast ไม่ได้</b>ด้วย</div>
-  </div>
-</div>
+      if (matchCat && matchQuery) {
+        link.style.display = 'flex';
+      } else {
+        link.style.display = 'none';
+      }
+    });
+  }
 
-<!-- ═══════════ 11 ═══════════ -->
-<div class="card" id="a11">
-  <div class="card-head"><span class="num">11</span><h2>TCP: Three-Way Handshake, Seq/ACK, Congestion Control</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 1 ข้อ 10</span><span class="chip">ชุด 2 ข้อ 9</span><span class="chip">ชุด 3 ข้อ 10</span><span class="chip">ชุด 4 ข้อ 9</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 1 ข้อ 10:</b> อธิบาย Three-Way Handshake พร้อมแสดงลำดับการแลกเปลี่ยน Segment ระหว่าง Client กับ Server และเหตุผลที่ต้องใช้กระบวนการนี้</div>
-    <div><b>ชุด 2 ข้อ 9:</b> อธิบาย TCP Three-Way Handshake และหลักการทำงานของ Slow Start กับ Congestion Avoidance ในการควบคุมความหนาแน่นของเครือข่าย</div>
-    <div><b>ชุด 3 ข้อ 10:</b> อธิบาย TCP ในส่วน Three-Way Handshake, การจัดการ Sequence Number / Acknowledgment และกลไกควบคุมความแออัด (Slow Start, Congestion Avoidance)</div>
-    <div><b>ชุด 4 ข้อ 9 (ส่วน TCP):</b> ส่วนกลไก Reliability, Flow Control, Congestion Control ของ TCP ใช้เนื้อหาการ์ดนี้ขยายได้</div>
-  </div></details>
-  <div class="card-body">
-    <div class="sec">① Three-Way Handshake — นึกภาพคุยโทรศัพท์</div>
-    <ol>
-      <li><b>SYN</b> — Client: <i>"ฮัลโหล ขอเปิดสาย ฉันเริ่มนับจากเลข 8000 นะ"</i> (ประกาศ ISN ฝั่งตน)</li>
-      <li><b>SYN + ACK</b> — Server ทำ 2 อย่างในนัดเดียว: <i>"รับเลขเธอแล้ว (ack 8001) ฉันเริ่มจาก 15000 นะ"</i></li>
-      <li><b>ACK</b> — Client: <i>"รับทราบ (ack 15001)"</i> → เชื่อมต่อสมบูรณ์ ส่งข้อมูลได้สองทาง</li>
-    </ol>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>เส้นเวลา Client / Server + ลูกศร 3 เส้น กำกับธงและค่า seq/ack
-<svg viewBox="0 0 640 245" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<defs><marker id="d11a" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#2743B3"/></marker></defs>
-<g fill="#fff" stroke="#1B2430" stroke-width="1.6">
-<rect x="85" y="14" width="110" height="36" rx="8"/><rect x="445" y="14" width="110" height="36" rx="8"/>
-</g>
-<text x="140" y="38" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Client</text>
-<text x="500" y="38" font-size="15" font-weight="600" text-anchor="middle" fill="#1B2430">Server</text>
-<g stroke="#9AA3AE" stroke-width="1.6"><line x1="140" y1="50" x2="140" y2="232"/><line x1="500" y1="50" x2="500" y2="232"/></g>
-<g stroke="#2743B3" stroke-width="2.2" marker-end="url(#d11a)">
-<line x1="140" y1="85" x2="493" y2="85"/>
-<line x1="500" y1="145" x2="147" y2="145"/>
-<line x1="140" y1="205" x2="493" y2="205"/>
-</g>
-<g font-size="13.5" text-anchor="middle" fill="#1B2430">
-<text x="320" y="76" font-weight="600">① SYN — seq = 8000</text>
-<text x="320" y="105" font-size="12" fill="#5B6572">"ฮัลโหล ขอเปิดสาย ฉันเริ่มนับจาก 8000"</text>
-<text x="320" y="136" font-weight="600">② SYN + ACK — seq = 15000, ack = 8001</text>
-<text x="320" y="165" font-size="12" fill="#5B6572">"รับเลขเธอแล้ว ฉันเริ่มจาก 15000 นะ"</text>
-<text x="320" y="196" font-weight="600">③ ACK — ack = 15001</text>
-<text x="320" y="225" font-size="12" fill="#0E7A5F">"รับทราบ" → เชื่อมต่อสมบูรณ์ เริ่มส่งข้อมูลได้</text>
-</g>
-</svg></div>
-    <p><b>ทำไมต้อง 3 ขา ไม่ใช่ 2:</b> ทั้งสองฝ่ายต้อง<mark>ซิงก์เลขเริ่มต้นของกันและกัน</mark>ให้ครบทั้งไปและกลับ — 2 ขา server ไม่มีทางรู้ว่า client รับเลขตนแล้วหรือยัง และขาที่ 3 ยังกัน segment เก่าที่ค้างในเครือข่ายจากรอบก่อนหลงมาเปิด "การเชื่อมต่อผี"</p>
+  if (searchInput) {
+    searchInput.addEventListener('input', applyFilter);
+  }
 
-    <div class="sec">② Sequence Number / ACK ระหว่างส่งข้อมูล</div>
-    <p>TCP <mark>นับเลขทุกไบต์</mark> — seq ของ segment คือเลขไบต์แรกในนั้น ส่วน ACK คือ "เลขไบต์ถัดไปที่รอรับ" (สะสม/cumulative เช่น รับถึง 999 ตอบ ack 1000) → ตรวจได้ทันทีว่าหาย (ACK ไม่ขยับ) ซ้ำ (ทิ้ง) สลับ (เรียงคืนตามเลข) และส่งซ้ำเมื่อรอ ACK จนหมดเวลา</p>
+  filterPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      filterPills.forEach(p => p.classList.remove('is-active'));
+      pill.classList.add('is-active');
+      currentCategory = pill.getAttribute('data-filter');
+      applyFilter();
+    });
+  });
 
-    <div class="sec">③ Congestion Control — "คูณสองจนชนเพดาน บวกทีละหนึ่ง เจอรถติดหั่นครึ่งเริ่มใหม่"</div>
-    <p>ตัวแปร: <b>cwnd</b> (ปริมาณที่กล้าปล่อยโดยยังไม่รอ ACK) และเส้นแบ่ง <b>ssthresh</b></p>
-    <ol>
-      <li><b>Slow Start</b> <i>(ชื่อช้าแต่โตเร็วสุด)</i> — เริ่ม cwnd = 1 MSS แล้ว<mark>เพิ่มเท่าตัวทุกรอบ</mark> (1→2→4→8, exponential) จนชน ssthresh</li>
-      <li><b>Congestion Avoidance</b> — ชนเพดานแล้วเปลี่ยนเกียร์ <mark>บวกทีละ 1 MSS ต่อรอบ</mark> (additive) คลำหาเพดานจริงของเครือข่าย</li>
-      <li><b>เจอ congestion</b> (timeout = แพ็กเก็ตน่าจะถูกทิ้ง) — <mark>ลด ssthresh เหลือครึ่ง</mark>ของ window ปัจจุบัน แล้วดีด cwnd กลับไปเริ่ม slow start ที่ 1 ใหม่</li>
-    </ol>
-    <div class="draw"><span class="t">✏️ วาดรูปประมาณนี้</span>กราฟ cwnd: โค้งชัน (คูณสอง) → เส้นตรง (บวกหนึ่ง) → ดิ่งเมื่อ timeout แล้วเริ่มใหม่
-<svg viewBox="0 0 640 265" xmlns="http://www.w3.org/2000/svg" font-family="Sarabun,sans-serif">
-<defs><marker id="d11g" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L8,4.5 L0,9 z" fill="#5B6572"/></marker></defs>
-<g stroke="#5B6572" stroke-width="1.8" marker-end="url(#d11g)">
-<line x1="55" y1="215" x2="615" y2="215"/><line x1="55" y1="215" x2="55" y2="25"/>
-</g>
-<text x="30" y="22" font-size="13" fill="#5B6572">cwnd</text>
-<text x="590" y="238" font-size="13" fill="#5B6572">เวลา</text>
-<g stroke="#B45309" stroke-width="1.6" stroke-dasharray="7 5">
-<line x1="55" y1="85" x2="310" y2="85"/><line x1="330" y1="130" x2="605" y2="130"/>
-</g>
-<text x="62" y="76" font-size="12.5" fill="#B45309" font-weight="600">ssthresh เดิม</text>
-<text x="430" y="122" font-size="12.5" fill="#B45309" font-weight="600">ssthresh ใหม่ = ครึ่งหนึ่งของตอนพัง</text>
-<path d="M55,212 C130,210 165,175 200,85 L310,48" fill="none" stroke="#2743B3" stroke-width="3"/>
-<line x1="310" y1="48" x2="310" y2="212" stroke="#C0392B" stroke-width="2.2" stroke-dasharray="4 4"/>
-<path d="M330,212 C380,209 405,180 435,130 L600,98" fill="none" stroke="#2743B3" stroke-width="3"/>
-<text x="310" y="34" font-size="13" fill="#C0392B" font-weight="600" text-anchor="middle">✕ timeout (เครือข่ายแออัด)</text>
-<g font-size="12.5" text-anchor="middle" font-weight="600" fill="#2743B3">
-<text x="128" y="150">Slow Start</text><text x="128" y="166" font-weight="400">คูณสอง 1→2→4→8</text>
-<text x="258" y="45">Congestion Avoidance</text><text x="258" y="61" font-weight="400">บวกทีละ 1</text>
-<text x="392" y="188">เริ่ม Slow Start ใหม่</text><text x="392" y="204" font-weight="400">จาก cwnd = 1</text>
-</g>
-</svg></div>
-  </div>
-</div>
+  // 4. Keyboard Shortcut Ctrl+K
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+  });
 
-<!-- ═══════════ 12 ═══════════ -->
-<div class="card" id="a12">
-  <div class="card-head"><span class="num">12</span><h2>SCTP — Multi-homing และ Multi-streaming</h2></div>
-  <div class="uses"><span class="lbl">ใช้ตอบ:</span><span class="chip">ชุด 2 ข้อ 10</span><span class="chip">ชุด 4 ข้อ 10</span></div>
-  <details class="q"><summary>ดูโจทย์ที่คำตอบนี้ใช้ตอบ</summary><div class="qlist">
-    <div><b>ชุด 2 ข้อ 10:</b> SCTP มีคุณสมบัติเด่นอะไรบ้างที่เหนือกว่า TCP และ UDP? อธิบายแนวคิด Multi-homing และ Multi-streaming</div>
-    <div><b>ชุด 4 ข้อ 10:</b> SCTP ถูกออกแบบมาเพื่อแก้ปัญหาใดของ TCP โดยเฉพาะ พร้อมอธิบายแนวคิด Multi-homing และ Multi-streaming</div>
-  </div></details>
-  <div class="card-body">
-    <p><b>SCTP คืออะไร:</b> โปรโตคอล Transport รุ่นใหม่ที่<mark>รวมข้อดี TCP + UDP</mark> — น่าเชื่อถือแบบ TCP (ยืนยัน ส่งซ้ำ เรียงลำดับ) แต่รักษาขอบเขตข้อความแบบ UDP (ส่งเป็นก้อน message ไม่ใช่สายไบต์) การเชื่อมต่อเรียกว่า <b>association</b> ข้อมูลส่งเป็นหน่วย <b>chunk</b> เดิมออกแบบมาขนส่งสัญญาณโทรศัพท์ (SS7) บน IP ซึ่งต้องทนทานสูงมาก</p>
-    <p>เหนือกว่า TCP ด้วย 2 ท่า — <b>"หลายเลน หลายถนน"</b>:</p>
+  // 5. Expand / Collapse All Questions Accordion
+  const toggleAllBtn = document.getElementById('toggleAllQuestionsBtn');
+  const toggleAllLabel = document.getElementById('toggleAllLabel');
+  let allExpanded = false;
 
-    <div class="sec">① Multi-streaming = หลายเลน (แก้ head-of-line blocking)</div>
-    <p>TCP มีท่อ<mark>สายเดียว</mark> ถ้าไบต์ต้นแถวหาย ข้อมูลหลังจากนั้นทั้งหมดต้องจอดรอ แม้ถึงมือครบแล้ว (<i>คนหน้าแถวล้ม ทั้งแถวหยุดเดิน</i>) — SCTP ให้ 1 association มี<mark>หลาย stream อิสระ</mark>วิ่งขนาน stream ไหนสะดุดก็รอส่งซ้ำเฉพาะเลนนั้น เลนอื่นเดินหน้าต่อได้ (<i>ถนนหลายเลน รถเสียปิดแค่เลนเดียว</i>)</p>
+  if (toggleAllBtn) {
+    toggleAllBtn.addEventListener('click', () => {
+      allExpanded = !allExpanded;
+      const detailsList = document.querySelectorAll('.ans-card-questions');
+      detailsList.forEach(det => {
+        det.open = allExpanded;
+      });
+      if (toggleAllLabel) {
+        toggleAllLabel.innerText = allExpanded ? 'ย่อโจทย์ทั้งหมด' : 'ขยายโจทย์ทั้งหมด';
+      }
+    });
+  }
 
-    <div class="sec">② Multi-homing = หลายถนน (แก้เส้นทางเดียวล่มแล้วจบ)</div>
-    <p>TCP ผูกกับคู่ IP เดียว เส้นล่ม = ขาดทันที — SCTP ให้แต่ละฝั่งประกาศ<mark>หลาย IP</mark> (เช่น มีทั้ง LAN และ Wi-Fi) ไว้ตั้งแต่สร้าง association ใช้เส้นหลัก (primary path) ส่งปกติ เส้นหลักล่ม<mark>สลับเส้นสำรองทันทีโดยไม่หลุด</mark> → เหมาะงานหยุดไม่ได้ เช่น ระบบโทรศัพท์ ธนาคาร</p>
+  // 6. Copy Link with Toast
+  window.copyCardLink = function(e, cardId) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    const origin = window.location.origin;
+    const pathname = window.location.pathname;
+    const fullUrl = `${origin}${pathname}#${cardId}`;
 
-    <div class="tip"><span class="t">ปิดท้ายให้สวย</span>TCP = 1 เส้นทาง, 1 สตรีม, มองข้อมูลเป็นสายไบต์ / SCTP = หลายเส้นทาง, หลายสตรีม, มองเป็นข้อความ + สร้างการเชื่อมต่อด้วย 4-way handshake พร้อมกลไก <b>cookie</b> ที่กันการโจมตี SYN flooding ได้</div>
-  </div>
-</div>
+    navigator.clipboard.writeText(fullUrl).then(() => {
+      showToast('คัดลอกลิงก์หัวข้อ #' + cardId + ' เรียบร้อย');
+    }).catch(() => {
+      const temp = document.createElement('input');
+      temp.value = fullUrl;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('คัดลอกลิงก์หัวข้อ #' + cardId + ' เรียบร้อย');
+    });
+  };
 
-<!-- ═══════════ mapping ═══════════ -->
-<div class="card" id="map">
-  <div class="card-head"><span class="num">✓</span><h2>ตารางจับคู่: ข้อไหนใช้คำตอบไหน</h2></div>
-  <div class="card-body">
-    <div class="tbl"><table class="map">
-      <tr><th>ข้อ</th><th>ชุด 1</th><th>ชุด 2</th><th>ชุด 3</th><th>ชุด 4</th></tr>
-      <tr><td>1</td><td>3</td><td>2</td><td>1</td><td>2</td></tr>
-      <tr><td>2</td><td>2</td><td>3</td><td>2</td><td>3</td></tr>
-      <tr><td>3</td><td>3</td><td>4</td><td>3</td><td>4</td></tr>
-      <tr><td>4</td><td>4</td><td>5</td><td>4</td><td>5</td></tr>
-      <tr><td>5</td><td>5</td><td>6</td><td>5</td><td>6</td></tr>
-      <tr><td>6</td><td>6</td><td>8</td><td>6</td><td>7</td></tr>
-      <tr><td>7</td><td>8</td><td>9</td><td>8</td><td>8</td></tr>
-      <tr><td>8</td><td>9</td><td>10</td><td>9</td><td>9</td></tr>
-      <tr><td>9</td><td>10</td><td>11</td><td>10</td><td>10</td></tr>
-      <tr><td>10</td><td>11</td><td>12</td><td>11</td><td>12</td></tr>
-      <tr><td>วิเคราะห์</td><td>8, 10, 5, 6</td><td>–</td><td>–</td><td>–</td></tr>
-    </table></div>
-    <p style="margin-top:10px">★ = หัวข้อที่ออกครบทุกชุดและกรรมการมักให้น้ำหนักคะแนนเยอะสุด: <b>2, 8, 11</b> (และ 5, 10 ตามมาติดๆ)</p>
-    <a class="back" href="#top">↑ กลับขึ้นบนสุด</a>
-  </div>
-</div>
+  function showToast(msg) {
+    const toast = document.getElementById('fluxToast');
+    const toastMsg = document.getElementById('fluxToastMsg');
+    if (!toast || !toastMsg) return;
+    toastMsg.innerText = msg;
+    toast.classList.add('show');
+    setTimeout(() => {
+      toast.classList.remove('show');
+    }, 2800);
+  }
 
-<footer>อิงเนื้อหาจากสไลด์ TCP/IP Protocol Suite (Forouzan) บท 1–16 · ทำไว้ติวสอบ</footer>
-</div>
+})();
+</script>
 </body>
 </html>
