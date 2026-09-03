@@ -61,6 +61,26 @@
   --err:               #EF4444;
   --err-wash:          #FEF2F2;
 
+  /* Mindmap Chapter Branch Colors (Light Mode) */
+  --b1:                #0055FF;
+  --b1w:               #EFF6FF;
+  --b1t:               #0040CC;
+  --b2:                #4F46E5;
+  --b2w:               #EEF2FF;
+  --b2t:               #3730A3;
+  --b3:                #7C3AED;
+  --b3w:               #F5F3FF;
+  --b3t:               #5B21B6;
+  --b4:                #059669;
+  --b4w:               #ECFDF5;
+  --b4t:               #047857;
+  --b5:                #D97706;
+  --b5w:               #FFFBEB;
+  --b5t:               #B45309;
+  --b6:                #DC2626;
+  --b6w:               #FEF2F2;
+  --b6t:               #B91C1C;
+
   /* Typography */
   --font-display: "Plus Jakarta Sans", "IBM Plex Sans Thai", "Prompt", -apple-system, sans-serif;
   --font-body: "Inter", "IBM Plex Sans Thai", "Prompt", -apple-system, sans-serif;
@@ -133,6 +153,26 @@
     --err:               #FB7185;
     --err-wash:          #3B141C;
 
+    /* Mindmap Chapter Branch Colors (Dark Mode) */
+    --b1:                #38BDF8;
+    --b1w:               rgba(56, 189, 248, 0.16);
+    --b1t:               #7DD3FC;
+    --b2:                #818CF8;
+    --b2w:               rgba(129, 140, 248, 0.16);
+    --b2t:               #A5B4FC;
+    --b3:                #A78BFA;
+    --b3w:               rgba(167, 139, 250, 0.16);
+    --b3t:               #C4B5FD;
+    --b4:                #34D399;
+    --b4w:               rgba(52, 211, 153, 0.16);
+    --b4t:               #6EE7B7;
+    --b5:                #FBBF24;
+    --b5w:               rgba(251, 191, 36, 0.16);
+    --b5t:               #FDE68A;
+    --b6:                #FB7185;
+    --b6w:               rgba(251, 113, 133, 0.16);
+    --b6t:               #FDA4AF;
+
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -189,12 +229,158 @@
   --err:               #FB7185;
   --err-wash:          #3B141C;
 
+  /* Mindmap Chapter Branch Colors (Dark Mode) */
+  --b1:                #38BDF8;
+  --b1w:               rgba(56, 189, 248, 0.16);
+  --b1t:               #7DD3FC;
+  --b2:                #818CF8;
+  --b2w:               rgba(129, 140, 248, 0.16);
+  --b2t:               #A5B4FC;
+  --b3:                #A78BFA;
+  --b3w:               rgba(167, 139, 250, 0.16);
+  --b3t:               #C4B5FD;
+  --b4:                #34D399;
+  --b4w:               rgba(52, 211, 153, 0.16);
+  --b4t:               #6EE7B7;
+  --b5:                #FBBF24;
+  --b5w:               rgba(251, 191, 36, 0.16);
+  --b5t:               #FDE68A;
+  --b6:                #FB7185;
+  --b6w:               rgba(251, 113, 133, 0.16);
+  --b6t:               #FDA4AF;
+
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
 
   color-scheme: dark;
+}
+
+/* ==========================================================================
+   Mindmap Component Styles
+   ========================================================================== */
+.content--wide {
+  max-width: 1300px;
+}
+
+.mm {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-top: 20px;
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.mm:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.mm__head {
+  padding: 14px 22px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.mm__head .k {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-wash);
+  border: 1px solid var(--accent-line);
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  letter-spacing: 0.05em;
+}
+
+.mm__head .t {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.mm__head .sub {
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  flex-grow: 1;
+}
+
+.mm__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px 6px;
+}
+
+.mm__zoom button {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: var(--transition);
+}
+
+.mm__zoom button:hover {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
+.mm__zoom .lvl {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+  padding: 0 6px;
+  min-width: 48px;
+  text-align: center;
+}
+
+.mm__scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 24px;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.mm__scroll svg {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  transition: width 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mm__foot {
+  padding: 10px 22px;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-faint);
 }
 
 /* ==========================================================================

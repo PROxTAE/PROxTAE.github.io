@@ -56,6 +56,7 @@
     }
     set('tcpip.theme', next);
     paintThemeBtn();
+    window.dispatchEvent(new CustomEvent('tcpip:themechange', { detail: { theme: next } }));
   }
 
   function paintThemeBtn() {

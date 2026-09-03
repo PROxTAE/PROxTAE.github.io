@@ -135,19 +135,33 @@ function el(t, a, txt) {
   return e;
 }
 
+var PALETTE = {
+  1: { col: 'var(--b1, #0055FF)', wash: 'var(--b1w, #EFF6FF)', text: 'var(--b1t, #0040CC)' },
+  2: { col: 'var(--b2, #4F46E5)', wash: 'var(--b2w, #EEF2FF)', text: 'var(--b2t, #3730A3)' },
+  3: { col: 'var(--b3, #7C3AED)', wash: 'var(--b3w, #F5F3FF)', text: 'var(--b3t, #5B21B6)' },
+  4: { col: 'var(--b4, #059669)', wash: 'var(--b4w, #ECFDF5)', text: 'var(--b4t, #047857)' },
+  5: { col: 'var(--b5, #D97706)', wash: 'var(--b5w, #FFFBEB)', text: 'var(--b5t, #B45309)' },
+  6: { col: 'var(--b6, #DC2626)', wash: 'var(--b6w, #FEF2F2)', text: 'var(--b6t, #B91C1C)' }
+};
+
+var mindmapConfigs = {};
+
 function drawMindmap(svgId, cfg) {
+  mindmapConfigs[svgId] = cfg;
   var svg = document.getElementById(svgId);
-  var W = 1740, cx = 870;
-  var ROOT_W = 260, ROOT_H = 86;
-  var CH_W = 200, CH_H = 50;
-  var LF_W = 452, LINE_H = 15, LF_PAD = 8, LF_GAP = 5, CH_GAP = 18, MARGIN = 26;
-  var GAP_ROOT = 32, GAP_CH = 32;
+  if (!svg) return;
+
+  var W = 1860, cx = 930;
+  var ROOT_W = 280, ROOT_H = 92;
+  var CH_W = 236, CH_H = 54;
+  var LF_W = 460, LINE_H = 15.5, LF_PAD = 9, LF_GAP = 6, CH_GAP = 20, MARGIN = 28;
+  var GAP_ROOT = 36, GAP_CH = 34;
 
   function leafH(l) { return LF_PAD * 2 + l.length * LINE_H; }
   function blockH(c) {
     var h = 0;
     c.leaves.forEach(function (l, i) { h += leafH(l) + (i ? LF_GAP : 0); });
-    return Math.max(h, CH_H + 6);
+    return Math.max(h, CH_H + 8);
   }
   function sideH(list) {
     var h = 0;
@@ -167,20 +181,20 @@ function drawMindmap(svgId, cfg) {
 
   /* --- root --- */
   svg.appendChild(el('rect', {
-    x: cx - ROOT_W / 2, y: rootCy - ROOT_H / 2, width: ROOT_W, height: ROOT_H, rx: 10,
-    fill: 'var(--ink)', stroke: 'var(--ink)'
+    x: cx - ROOT_W / 2, y: rootCy - ROOT_H / 2, width: ROOT_W, height: ROOT_H, rx: 12,
+    fill: '#0f172a', stroke: 'var(--accent, #0055ff)', 'stroke-width': 2.2
   }));
   svg.appendChild(el('text', {
     x: cx, y: rootCy - 22, 'text-anchor': 'middle',
-    'font-family': 'var(--font-display)', 'font-size': 10.5, 'font-weight': 600,
-    'letter-spacing': 1.8, fill: 'var(--signal)'
+    'font-family': 'var(--font-mono)', 'font-size': 10.5, 'font-weight': 700,
+    'letter-spacing': 2, fill: '#fbbf24'
   }, cfg.root.kicker));
   cfg.root.lines.forEach(function (t, i) {
     svg.appendChild(el('text', {
-      x: cx, y: rootCy - 2 + i * 17, 'text-anchor': 'middle',
-      'font-family': 'var(--font-display)', 'font-size': i === 0 ? 15 : 11,
-      'font-weight': i === 0 ? 700 : 400, fill: 'var(--paper)',
-      opacity: i === 0 ? 1 : 0.78
+      x: cx, y: rootCy - 1 + i * 18, 'text-anchor': 'middle',
+      'font-family': 'var(--font-display)', 'font-size': i === 0 ? 15.5 : 11.5,
+      'font-weight': i === 0 ? 800 : 400, fill: i === 0 ? '#ffffff' : '#cbd5e1',
+      opacity: i === 0 ? 1 : 0.85
     }, t));
   });
 
@@ -194,16 +208,17 @@ function drawMindmap(svgId, cfg) {
     list.forEach(function (c, ci) {
       var bh = blockH(c);
       var chCy = y + bh / 2;
-      var col = 'var(--b' + c.color + ')';
-      var wash = 'var(--b' + c.color + 'w)';
+      var pal = PALETTE[c.color] || PALETTE[1];
+      var col = pal.col;
+      var wash = pal.wash;
       var chIn = dir === 1 ? chX : chX + CH_W;
       var chOut = dir === 1 ? chX + CH_W : chX;
 
-      /* root → chapter */
+      /* root → chapter connector */
       svg.appendChild(el('path', {
         d: 'M' + rootEdgeX + ' ' + rootCy +
-           ' C' + (rootEdgeX + dir * 20) + ' ' + rootCy + ' ' +
-           (chIn - dir * 20) + ' ' + chCy + ' ' + chIn + ' ' + chCy,
+           ' C' + (rootEdgeX + dir * 22) + ' ' + rootCy + ' ' +
+           (chIn - dir * 22) + ' ' + chCy + ' ' + chIn + ' ' + chCy,
         fill: 'none', stroke: col, 'stroke-width': 2.4, opacity: 0.85
       }));
 
@@ -211,25 +226,34 @@ function drawMindmap(svgId, cfg) {
       var a = el('a', { href: c.href });
       a.setAttributeNS('http://www.w3.org/1999/xlink', 'href', c.href);
       a.setAttribute('style', 'cursor:pointer');
+
+      // Chapter Card Background Rect
       a.appendChild(el('rect', {
-        x: chX, y: chCy - CH_H / 2, width: CH_W, height: CH_H, rx: 7,
-        fill: wash, stroke: col, 'stroke-width': 1.8
+        x: chX, y: chCy - CH_H / 2, width: CH_W, height: CH_H, rx: 8,
+        fill: wash, stroke: col, 'stroke-width': 2
       }));
-      var badgeX = dir === 1 ? chX + 23 : chX + CH_W - 23;
-      var textX = dir === 1 ? chX + 46 : chX + CH_W - 46;
-      a.appendChild(el('circle', { cx: badgeX, cy: chCy, r: 14.5, fill: col }));
+
+      var badgeX = dir === 1 ? chX + 24 : chX + CH_W - 24;
+      var textX = dir === 1 ? chX + 48 : chX + CH_W - 48;
+
+      // Circle badge
+      a.appendChild(el('circle', { cx: badgeX, cy: chCy, r: 15, fill: col }));
       a.appendChild(el('text', {
-        x: badgeX, y: chCy + 5, 'text-anchor': 'middle',
-        'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 500,
-        fill: 'var(--surface)'
+        x: badgeX, y: chCy + 4.5, 'text-anchor': 'middle',
+        'font-family': 'var(--font-mono)', 'font-size': 13, 'font-weight': 700,
+        fill: '#ffffff'
       }, c.n));
+
+      // Chapter Title Text
       a.appendChild(el('text', {
-        x: textX, y: chCy - 3, 'text-anchor': dir === 1 ? 'start' : 'end',
-        'font-family': 'var(--font-display)', 'font-size': 13, 'font-weight': 700, fill: col
+        x: textX, y: chCy - 4, 'text-anchor': dir === 1 ? 'start' : 'end',
+        'font-family': 'var(--font-display)', 'font-size': 13.5, 'font-weight': 700, fill: col
       }, c.title));
+
+      // Chapter Subtitle (English)
       a.appendChild(el('text', {
-        x: textX, y: chCy + 12, 'text-anchor': dir === 1 ? 'start' : 'end',
-        'font-family': 'var(--font-mono)', 'font-size': 9, fill: 'var(--ink-faint)'
+        x: textX, y: chCy + 13, 'text-anchor': dir === 1 ? 'start' : 'end',
+        'font-family': 'var(--font-mono)', 'font-size': 9.5, fill: 'var(--ink-soft)'
       }, c.en));
       svg.appendChild(a);
 
@@ -244,21 +268,21 @@ function drawMindmap(svgId, cfg) {
           d: 'M' + chOut + ' ' + chCy +
              ' C' + (chOut + dir * 18) + ' ' + chCy + ' ' +
              (lfIn - dir * 18) + ' ' + lcy + ' ' + lfIn + ' ' + lcy,
-          fill: 'none', stroke: col, 'stroke-width': 1.3, opacity: 0.5
+          fill: 'none', stroke: col, 'stroke-width': 1.4, opacity: 0.55
         }));
         svg.appendChild(el('rect', {
-          x: lfX, y: ly, width: LF_W, height: lh, rx: 5,
-          fill: 'var(--surface)', stroke: col, 'stroke-width': 1, 'stroke-opacity': 0.55
+          x: lfX, y: ly, width: LF_W, height: lh, rx: 6,
+          fill: 'var(--surface)', stroke: col, 'stroke-width': 1.2, 'stroke-opacity': 0.45
         }));
         svg.appendChild(el('rect', {
-          x: dir === 1 ? lfX : lfX + LF_W - 3.5, y: ly, width: 3.5, height: lh,
-          rx: 1.75, fill: col
+          x: dir === 1 ? lfX : lfX + LF_W - 4, y: ly, width: 4, height: lh,
+          rx: 2, fill: col
         }));
         lines.forEach(function (t, li) {
           svg.appendChild(el('text', {
-            x: lfX + 13, y: ly + LF_PAD + 11 + li * LINE_H,
+            x: dir === 1 ? lfX + 14 : lfX + 12, y: ly + LF_PAD + 11.5 + li * LINE_H,
             'font-family': li === 0 ? 'var(--font-display)' : 'var(--font-body)',
-            'font-size': li === 0 ? 12.5 : 11.4, 'font-weight': li === 0 ? 600 : 400,
+            'font-size': li === 0 ? 12.5 : 11.5, 'font-weight': li === 0 ? 700 : 400,
             fill: li === 0 ? 'var(--ink)' : 'var(--ink-soft)'
           }, t));
         });
@@ -457,6 +481,12 @@ drawMindmap('mm2svg', {
       svg.style.width = Math.round(base * next) + 'px';
       lvlOf(id).textContent = Math.round(next * 100) + '%';
     });
+  window.addEventListener('tcpip:themechange', function () {
+    for (var id in mindmapConfigs) {
+      if (mindmapConfigs.hasOwnProperty(id)) {
+        drawMindmap(id, mindmapConfigs[id]);
+      }
+    }
   });
 })();
 
