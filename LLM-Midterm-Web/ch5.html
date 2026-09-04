@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5 · โจทย์วิเคราะห์ 9 ข้อ</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html">หน้าแรก</a>
+    <a href="ch1.html">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html">บทที่ 3</a>
+    <a href="ch4.html">บทที่ 4</a>
+    <a href="ch5.html" class="active">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>บทที่ 5 · โจทย์ 9 ข้อ</h4>
+    <a href="#intro">แผนที่ช่วงของ Pipeline</a>
+    <a href="#p1">โจทย์ 1 · Hallucination</a>
+    <a href="#p2">โจทย์ 2 · สับสนลำดับคำ</a>
+    <a href="#p3">โจทย์ 3 · Knowledge Base สกปรก</a>
+    <a href="#p4">โจทย์ 4 · Chunk ใหญ่/เล็กไป</a>
+    <a href="#p5">โจทย์ 5 · เจอเรื่องเดียวกันแต่ผิดปี</a>
+    <a href="#p6">โจทย์ 6 · เอกสารถูก Ranking ผิด</a>
+    <a href="#p7">โจทย์ 7 · Retrieval ถูก LLM ผิด</a>
+    <a href="#p8">โจทย์ 8 · อ่าน Config ทำนายพฤติกรรม</a>
+    <a href="#p9">โจทย์ 9 · Chunk Config &amp; Evaluation</a>
+    <a href="#game">เกมฝึกจับช่วงปัญหา</a>
+    <a href="#sum">สรุปตารางรวม</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>บทที่ 5 · RAG System Development II<br>โจทย์วิเคราะห์ 9 ข้อ</h1>
+      <p>บทนี้คือ<b>แนวข้อสอบที่ตรงที่สุด</b> — ให้สถานการณ์ปัญหามา แล้วถามว่า
+         “ปัญหานี้เกิดขึ้นในช่วงไหนของ RAG Pipeline” และ “ควรแก้อย่างไร”
+         ทุกข้อมีเฉลยและป้าย <b>เจอในช่วง:</b> ตามสไลด์เวอร์ชันมีคำอธิบาย</p>
+      <div class="pills"><span>9 สถานการณ์</span><span>27 คำถามย่อย</span><span>เฉลยครบ</span><span>เกมฝึกจับช่วง</span></div>
+    </div>
+
+    <!-- intro -->
+    <h2 class="sec" id="intro"><span class="num">0</span>แผนที่ “ช่วง” ของ RAG Pipeline — ต้องท่องให้ขึ้นใจ</h2>
+    <div class="card">
+      <p class="lead">ทุกโจทย์ในบทนี้ตอบด้วยการชี้ว่าอาการที่เห็นเกิดขึ้นในช่วงใดของแผนภาพนี้
+        ให้จำลำดับนี้ให้ได้ก่อน แล้วโจทย์ทั้ง 9 ข้อจะกลายเป็นเรื่องง่าย</p>
+      <div id="masterPipe"></div>
+      <div class="table-wrap" style="margin-top:14px"><table>
+        <tr><th>ฝั่ง</th><th>ช่วง</th><th>อาการที่มักเกิดในช่วงนี้</th></tr>
+        <tr><td rowspan="4"><span class="tag b">OFFLINE<br>(Ingestion)</span></td>
+            <td><b>Raw Documents</b></td><td>เอกสารไม่ครบ ขาดหน้า ไฟล์ผิดประเภท</td></tr>
+        <tr><td><b>Data Cleaning / Normalization</b></td><td>เอกสารซ้ำ, noise, ข้อความเสีย, รูปแบบไม่สม่ำเสมอ <span class="tag r">โจทย์ 3</span></td></tr>
+        <tr><td><b>Chunking</b></td><td>ชิ้นใหญ่/เล็กเกินไป ตัดกลางใจความ ไม่มี overlap <span class="tag r">โจทย์ 4</span></td></tr>
+        <tr><td><b>Embedding → Vector Database</b></td><td>เวกเตอร์ไม่สะท้อนความหมาย, index เก่าไม่ตรงกับข้อมูล</td></tr>
+        <tr><td rowspan="6"><span class="tag g">ONLINE<br>(Query)</span></td>
+            <td><b>System Configuration</b></td><td>เปิด/ปิดฟีเจอร์ผิด ทำให้พฤติกรรมทั้งระบบเปลี่ยน <span class="tag r">โจทย์ 8</span></td></tr>
+        <tr><td><b>Query Processing (Query Embedding)</b></td><td>คำถามถูกแปลงเป็นเวกเตอร์ไม่ตรงเจตนา, ขาด Metadata Filtering <span class="tag r">โจทย์ 5</span></td></tr>
+        <tr><td><b>Retrieval (Similarity Search)</b></td><td>ค้นไม่เจอเอกสารที่เกี่ยวข้องเลย</td></tr>
+        <tr><td><b>Ranking / Re-ranking</b></td><td>ค้นเจอแล้ว แต่เรียงอันดับผิด ของที่ใช่อยู่ลึก <span class="tag r">โจทย์ 6</span></td></tr>
+        <tr><td><b>Memory (Context Recall)</b></td><td>ตอบคำถามต่อเนื่องไม่ได้ ลืมบทสนทนาก่อนหน้า</td></tr>
+        <tr><td><b>LLM Generation → Sources</b></td><td>Context ถูกแต่ตอบผิด/แต่งเพิ่ม, ไม่แสดงแหล่งที่มา <span class="tag r">โจทย์ 1, 7</span></td></tr>
+        <tr><td><span class="tag p">MEASURE</span></td><td><b>Evaluation</b></td>
+            <td>ตั้งค่า k ผิด, ตีความ metric ผิด, ไม่รู้ว่าปัญหาอยู่ที่ Retrieval หรือ Ranking <span class="tag r">โจทย์ 9</span></td></tr>
+      </table></div>
+      <div class="note key"><b>เทคนิคทำข้อสอบ 3 คำถาม:</b>
+        ① <b>ค้นเจอไหม?</b> ถ้าไม่เจอเลย → ปัญหาที่ Retrieval/Embedding/Chunking
+        ② <b>เจอแล้วเรียงถูกไหม?</b> ถ้าเจอแต่อยู่ลึก → ปัญหาที่ Ranking
+        ③ <b>เรียงถูกแล้วตอบถูกไหม?</b> ถ้า Context ถูกแต่ตอบผิด → ปัญหาที่ Generation</div>
+    </div>
+
+    <!-- P1 -->
+    <h2 class="sec" id="p1"><span class="num">1</span>โจทย์ที่ 1: LLM ตอบข้อมูลที่ไม่มีจริง</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">LLM Foundations</span> <span class="tag b">Hallucination</span>
+        <span class="tag b">Context</span> <span class="tag b">Token Generation</span></div>
+      <div class="note"><b>สถานการณ์:</b> ระบบช่วยค้นงานวิจัยสร้างชื่อบทความ ผู้แต่ง และ DOI ที่ดูสมจริง
+        แต่เมื่อนักศึกษานำ DOI ไปตรวจสอบกลับ<b>ไม่พบบทความดังกล่าว</b>
+        ขณะเดียวกัน เมื่อส่งเอกสารยาวมาก ระบบเริ่ม<b>ละเลยข้อมูลช่วงต้นของเอกสาร</b></div>
+
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--red)">
+          <div class="t-h" style="color:var(--red)">อาการที่ 1 — สร้างข้อมูลอ้างอิงที่ดูสมจริง แต่ไม่มีอยู่จริง</div>
+          <div class="chunkbox">LLM ตอบว่า:<br>
+            ชื่อบทความ: <i>Deep Learning for Climate Prediction</i><br>
+            ผู้แต่ง: A. Smith, B. Lee<br>
+            DOI: <code>10.1234/abcd.5678</code></div>
+          <div style="text-align:center">↓ ตรวจสอบ DOI</div>
+          <div class="note bad" style="margin:6px 0 0">❌ ไม่พบบทความดังกล่าว</div>
+        </div>
+        <div class="tile" style="border-color:var(--amber)">
+          <div class="t-h" style="color:var(--amber)">อาการที่ 2 — เอกสารยาวเกินไป ทำให้ละเลยข้อมูลช่วงต้น</div>
+          <div class="flow" style="flex-direction:column">
+            <div class="node"><div class="n-t">เอกสารยาวมาก</div><div class="n-d">หลายหมื่น Token</div></div>
+            <div class="arrow">↓</div>
+            <div class="node a"><div class="n-t">LLM (Context จำกัด)</div></div>
+            <div class="arrow">↓</div>
+            <div class="node r"><div class="n-t">ตอบโดยอ้างอิงข้อมูลช่วงท้ายเป็นหลัก</div></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ปัญหาการสร้างข้อมูลอ้างอิงที่ไม่มีจริงเรียกว่าอะไร?</summary><div>
+        <b>เฉลย: Hallucination (การหลอน)</b> — LLM สร้างข้อความที่ฟังดูน่าเชื่อถือตามรูปแบบภาษาที่เรียนรู้มา
+        โดยไม่มีหลักฐานรองรับ เป็นข้อจำกัดข้อที่ 1 ใน <a href="ch1.html#s14">บทที่ 1 หัวข้อ Limitations</a></div></details>
+      <details class="acc"><summary>2) ข้อจำกัดของการรับเอกสารยาวเกี่ยวข้องกับส่วนใดของ LLM?</summary><div>
+        <b>เฉลย: Context Window / Context Length</b> — จำนวนโทเค็นสูงสุดที่โมเดลรับเข้าได้
+        เมื่อเกินขีดจำกัด โมเดลจะตัดข้อมูลเก่าออก ทำให้ข้อมูลช่วงต้นหายไป
+        (ดู <a href="ch2.html#s10">Why Tokens Matter บทที่ 2</a>)</div></details>
+      <details class="acc"><summary>3) ถ้าต้องการลดการตอบจากความรู้ที่ไม่มีหลักฐาน ควรเพิ่มกลไกใดในระบบ?</summary><div>
+        <b>เฉลย: ระบบ RAG (Retrieval-Augmented Generation)</b> — บังคับให้ LLM ตอบจาก
+        <b>Retrieved Context ที่ค้นมาได้จริง</b> พร้อมแสดง citation ให้ตรวจสอบได้
+        และเสริมด้วย Prompt ที่กำหนดว่า “ห้ามตอบเกินกว่าข้อมูลใน Context”</div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> Retrieved Context → <b>LLM</b> → Generated Answer</div>
+      <div id="pipe1"></div>
+    </div>
+
+    <!-- P2 -->
+    <h2 class="sec" id="p2"><span class="num">2</span>โจทย์ที่ 2: โมเดลเข้าใจคำ แต่สับสนลำดับ</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Transformer</span> <span class="tag b">Tokenization</span>
+        <span class="tag b">Embedding</span> <span class="tag b">Self-Attention</span> <span class="tag b">Position</span></div>
+
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--red)">
+          <div class="t-h" style="color:var(--red)">อาการที่ 1 — เข้าใจคำศัพท์ครบ แต่สับสนลำดับของคำ</div>
+          <div class="table-wrap"><table>
+            <tr><th>ประโยคไทย</th><th>ผลแปล</th></tr>
+            <tr><td>สุนัขกัดคน</td><td>The dog bites the person.</td></tr>
+            <tr><td><b>คนกัดสุนัข</b></td><td>The dog bites the person. <span class="tag r">ผิด!</span></td></tr>
+          </table></div>
+          <div class="muted">คำเหมือนกันทุกคำ แต่ลำดับต่างกัน ความหมายกลับกันโดยสิ้นเชิง</div>
+        </div>
+        <div class="tile" style="border-color:var(--amber)">
+          <div class="t-h" style="color:var(--amber)">อาการที่ 2 — คำสำคัญอยู่ห่างกันหลายย่อหน้า</div>
+          <div class="flow" style="flex-direction:column">
+            <div class="node"><div class="n-t">ย่อหน้า 1</div></div>
+            <div class="node" style="opacity:.4"><div class="n-t">…</div></div>
+            <div class="node"><div class="n-t">ย่อหน้า 5</div></div>
+            <div class="node" style="opacity:.4"><div class="n-t">…</div></div>
+            <div class="node"><div class="n-t">ย่อหน้า 12</div></div>
+          </div>
+          <div class="muted">ต้องเชื่อมโยงข้อมูลที่อยู่ห่างกันมาก</div>
+        </div>
+      </div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ส่วนใดช่วยให้ Transformer รับรู้ตำแหน่งและลำดับของ Token?</summary><div>
+        <b>เฉลย: Positional Encoding</b> — เพราะ Self-Attention มองทุกโทเค็นพร้อมกันแบบขนาน
+        จึงไม่มีข้อมูลลำดับในตัวเอง ต้อง<b>บวกข้อมูลตำแหน่งเข้าไปในเวกเตอร์คำ</b>
+        นี่คือขั้นที่ 3 ในแผนภาพ Transformer Architecture</div></details>
+      <details class="acc"><summary>2) ส่วนใดช่วยคำนวณความสัมพันธ์ระหว่าง Token ตามบริบท?</summary><div>
+        <b>เฉลย: Self-Attention</b> — คำนวณว่าโทเค็นแต่ละตัวควรให้ความสำคัญกับโทเค็นตัวอื่นแค่ไหน
+        เชื่อมทุกคู่ของคำเข้าด้วยกันในคราวเดียว</div></details>
+      <details class="acc"><summary>3) เหตุใด Transformer จึงเหมาะกับความสัมพันธ์ระยะไกลมากกว่า RNN?</summary><div>
+        <b>เฉลย: เพราะ Self-Attention เชื่อมทุกตำแหน่งถึงกันโดยตรงใน 1 ก้าวเสมอ</b>
+        ไม่ว่าคำจะอยู่ห่างกันแค่ไหน ต่างจาก RNN ที่ต้องส่งข้อมูลผ่านทีละสเต็ป
+        ทำให้สัญญาณจางลง (Gradient Vanishing) และประมวลผลขนานไม่ได้
+        <br><span class="muted">ทบทวนภาพเปรียบเทียบได้ที่ <a href="ch1.html#s7">บทที่ 1 หัวข้อ Why Transformer</a></span></div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> User Query → Tokenization → Embedding → Self-Attention →
+        <b>Position Encoding</b> → Retrieval (Similarity Search) <span class="muted">— ส่งผลกระทบต่อการค้นคืนเอกสาร</span></div>
+      <div id="pipe2"></div>
+    </div>
+
+    <!-- P3 -->
+    <h2 class="sec" id="p3"><span class="num">3</span>โจทย์ที่ 3: Knowledge Base สกปรก</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Data Quality</span> <span class="tag b">Duplicate</span> <span class="tag b">Noise</span>
+        <span class="tag b">Broken Text</span> <span class="tag b">Normalization</span></div>
+      <div class="note"><b>สถานการณ์:</b> ทีมงานรวบรวม PDF, DOCX และ Web Page จากหลายหน่วยงาน
+        พบ<b>เอกสารซ้ำหลายสำเนา</b> ข้อความบางส่วน<b>เสียหาย</b> และรูปแบบเช่น
+        <code>Data---Processing\_is\@Important!!!</code> ปะปนอยู่<b>ก่อนสร้าง Embedding</b></div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ปัญหานี้จัดอยู่ในประเด็น Data Quality ใดบ้าง?</summary><div>
+        <b>เฉลย: 4 ประเด็น</b>
+        <ul>
+          <li><b>Duplicate</b> — เอกสารซ้ำหลายสำเนา</li>
+          <li><b>Noise</b> — ข้อมูลไม่เกี่ยวข้องปะปน</li>
+          <li><b>Broken Text</b> — ข้อความบางส่วนเสียหาย</li>
+          <li><b>Normalization</b> (ยังไม่ได้ทำ) — รูปแบบข้อความไม่เป็นมาตรฐาน</li>
+        </ul>
+        <span class="muted">ดูรายการเต็ม 8 ปัญหาได้ที่ <a href="ch2.html#s6">บทที่ 2 หัวข้อ Data Quality</a></span></div></details>
+      <details class="acc"><summary>2) เอกสารซ้ำส่งผลต่อ Retrieval และ Token Cost อย่างไร?</summary><div>
+        <b>เฉลย:</b>
+        <ul>
+          <li><b>ต่อ Retrieval:</b> ผลลัพธ์ Top-k เต็มไปด้วยเนื้อหาเดียวกันซ้ำ ๆ ทำให้เสียโควตา k ไปเปล่า ๆ
+            และ<b>บิดเบือนการจัดอันดับ</b> (เอกสารที่ซ้ำมากดูเหมือนสำคัญกว่าความเป็นจริง)</li>
+          <li><b>ต่อ Token Cost:</b> Context ที่ส่งให้ LLM มีเนื้อหาซ้ำ ทำให้<b>เปลือง Token</b>
+            ทั้งฝั่ง Input และเวลาประมวลผล ค่าใช้จ่ายสูงขึ้นโดยไม่ได้ข้อมูลเพิ่ม</li>
+          <li>เปลืองพื้นที่จัดเก็บและลดคุณภาพ Embedding โดยรวม</li>
+        </ul></div></details>
+      <details class="acc"><summary>3) ขั้นตอนใดควรใช้ปรับรูปแบบข้อความให้สม่ำเสมอก่อน Embedding?</summary><div>
+        <b>เฉลย: Text Normalization</b> (ทำต่อจาก Cleaning) — ลบช่องว่างเกิน, ลบอักขระพิเศษ,
+        Unicode Normalization (NFC), จัดรูปแบบตัวอักษรให้เป็นมาตรฐาน<br>
+        ตัวอย่าง: <code>Data---Processing_is@Fun!!!</code> → <code>Data processing is fun!</code></div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> Offline / Ingestion → Raw Documents →
+        <b>Data Cleaning / Normalization (ช่วงที่เจอปัญหา)</b> → Chunking → Embedding → Vector Database
+        <br><span class="muted">ส่งผลกระทบต่อ<b>ทุกขั้นตอนถัดไป</b>ของ RAG Pipeline</span></div>
+      <div id="pipe3"></div>
+    </div>
+
+    <!-- P4 -->
+    <h2 class="sec" id="p4"><span class="num">4</span>โจทย์ที่ 4: Chunk ใหญ่ไปหรือเล็กไป?</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Chunking</span> <span class="tag b">Size</span>
+        <span class="tag b">Overlap</span> <span class="tag b">Semantic Boundary</span></div>
+      <div class="note"><b>สถานการณ์:</b> คู่มือเครื่องจักรหนึ่งไฟล์มีหลายร้อยหน้า
+        รุ่นแรกตั้ง Chunk ใหญ่มากจน<b>หนึ่ง Chunk มีหลายหัวข้อ</b>
+        รุ่นที่สองลด Chunk จน<b>ประโยคที่สัมพันธ์กันถูกตัดคนละส่วน</b>
+        และข้อมูลสำคัญบางส่วน<b>อยู่ตรงรอยต่อ</b></div>
+
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--red)"><div class="t-h" style="color:var(--red)">Chunk ใหญ่เกินไป</div>
+          <div class="muted">หนึ่ง Chunk มีหลายหัวข้อ → บริบทกว้างเกินไป เจอข้อมูลที่ไม่เกี่ยวข้องปนมามาก
+            (Precision ลด) และเปลือง Token</div></div>
+        <div class="tile" style="border-color:var(--amber)"><div class="t-h" style="color:var(--amber)">Chunk เล็กเกินไป</div>
+          <div class="muted">ประโยคที่สัมพันธ์กันถูกตัดคนละส่วน → ขาดบริบท ตอบไม่ครบ
+            ข้อมูลกระจายอยู่หลาย Chunk (Recall ลด)</div></div>
+        <div class="tile" style="border-color:var(--green)"><div class="t-h" style="color:var(--green)">ปัญหาบริเวณรอยต่อ</div>
+          <div class="muted">ข้อมูลสำคัญอยู่ตรงรอยต่อ (<b>Boundary Problem</b>) → แก้ด้วย <b>Overlap</b>
+            ให้แต่ละ Chunk ซ้อนทับกันบางส่วน</div></div>
+      </div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) Chunk ใหญ่เกินไปส่งผลต่อ Retrieval อย่างไร?</summary><div>
+        <b>เฉลย:</b> เวกเตอร์ของ Chunk จะเป็น “ค่าเฉลี่ย” ของหลายหัวข้อรวมกัน ทำให้ไม่เจาะจงกับเรื่องใดเรื่องหนึ่ง
+        → คะแนนความคล้ายกับคำถามเฉพาะจุดลดลง และเมื่อดึงมาก็มีข้อมูลไม่เกี่ยวข้องปนมามาก
+        (<b>Precision ต่ำ</b>) เปลือง Token และเสี่ยงเกิน Token Limit</div></details>
+      <details class="acc"><summary>2) Chunk เล็กเกินไปทำให้สูญเสียบริบทแบบใด?</summary><div>
+        <b>เฉลย:</b> สูญเสีย<b>บริบทที่ต่อเนื่องกันภายในย่อหน้า/หัวข้อเดียวกัน</b> —
+        ประโยคที่อธิบายเรื่องเดียวกันถูกแยกไปคนละ Chunk ทำให้แต่ละชิ้นเข้าใจได้ไม่ครบ
+        ระบบอาจดึงมาแค่ชิ้นเดียวแล้วตอบไม่ครบถ้วน (<b>Recall ต่ำ</b>)</div></details>
+      <details class="acc"><summary>3) Overlap มีหน้าที่ช่วยแก้ปัญหาบริเวณรอยต่ออย่างไร?</summary><div>
+        <b>เฉลย:</b> ทำให้ Chunk ถัดไป<b>คัดลอกข้อความส่วนท้ายของ Chunk ก่อนหน้ามาซ้ำ</b>
+        ข้อมูลที่อยู่ตรงรอยต่อจึงปรากฏอยู่ครบใน Chunk ใดชิ้นหนึ่งเสมอ<br>
+        ใช้เทคนิค <b>Sliding Window</b>: <code>Step Size = Size − Overlap</code><br>
+        แนะนำ Overlap ประมาณ <b>10–30%</b> ของขนาด Chunk
+        <br><span class="muted">ลองเล่นได้ที่ <a href="ch2.html#s13">แล็บ Sliding Window ในบทที่ 2</a></span></div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> Raw Documents → Data Cleaning →
+        <b>Chunking (Size / Overlap / Semantic Boundary)</b> → Embedding → Vector Database →
+        Retrieval → LLM → Generated Answer</div>
+      <div id="pipe4"></div>
+    </div>
+
+    <!-- P5 -->
+    <h2 class="sec" id="p5"><span class="num">5</span>โจทย์ที่ 5: ค้นเจอเรื่องเดียวกัน แต่ผิดปี</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Metadata Filtering</span> <span class="tag b">Query Embedding</span>
+        <span class="tag b">Similarity Search</span></div>
+      <div class="note"><b>สถานการณ์:</b> ระบบตอบระเบียบมหาวิทยาลัยมีเอกสารปี <b>2567, 2568 และ 2569</b>
+        เมื่อถาม “<b>ระเบียบล่าสุด</b>” ระบบกลับดึงฉบับ<b>ปี 2567</b> เพราะเนื้อหาคล้าย Query มากที่สุด
+        แม้ฉบับปี 2569 จะอยู่ในฐานข้อมูลแล้ว</div>
+      <div class="note warn"><b>ทำไมถึงเกิด:</b> Similarity Search วัดแค่ “<b>ความใกล้เคียงทางความหมาย</b>”
+        ไม่รู้จักคำว่า “ล่าสุด” ในเชิงเวลา — คำว่า “ล่าสุด” ไม่ได้ปรากฏในเอกสาร จึงไม่ช่วยให้ค้นเจอฉบับใหม่</div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ก่อน Similarity Search ควรเพิ่มการกรองข้อมูลด้วยอะไร?</summary><div>
+        <b>เฉลย: Metadata Filtering</b> โดยกรองด้วย
+        <ul>
+          <li><b>กรองปี (Year Filter)</b> — เช่น <code>year = 2569</code> หรือ <code>year ≥ 2568</code></li>
+          <li><b>กรองประเภทเอกสาร (Doc Type)</b> — เช่น ระเบียบ / ประกาศ</li>
+          <li><b>กรองหน่วยงาน (Department / Source)</b></li>
+        </ul>
+        <span class="muted">ในแผนภาพบทที่ 4 คือกล่อง Metadata Filtering (Optional) ที่อยู่<b>ก่อน</b> Similarity Search</span></div></details>
+      <details class="acc"><summary>2) Metadata ใดควรจัดเก็บเพื่อช่วยแก้กรณีนี้?</summary><div>
+        <b>เฉลย:</b>
+        <ul>
+          <li>ปีที่ประกาศ / เผยแพร่เอกสาร</li>
+          <li>ประเภทเอกสาร (เช่น ระเบียบ, ประกาศ)</li>
+          <li>หน่วยงาน / แหล่งที่มา</li>
+          <li>เวอร์ชัน / ฉบับที่</li>
+        </ul></div></details>
+      <details class="acc"><summary>3) Query Embedding มีบทบาทอะไรในการค้นหาเอกสาร?</summary><div>
+        <b>เฉลย:</b>
+        <ul>
+          <li>แปลงคำถามเป็น<b>เวกเตอร์ตัวเลข</b></li>
+          <li>เป็น<b>ตัวแทนความหมาย</b>ของคำถาม</li>
+          <li>นำไป<b>เปรียบเทียบความคล้าย</b>กับเวกเตอร์ของเอกสาร</li>
+          <li><b>มีผลต่ออันดับ</b>ผลลัพธ์ที่ได้</li>
+        </ul>
+        <span class="muted">แต่ Query Embedding เพียงอย่างเดียว<b>ไม่สามารถ</b>แก้เรื่อง “ปีล่าสุด” ได้ ต้องพึ่ง Metadata</span></div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> <b>Query Processing / Retrieval (ก่อน Similarity Search)</b></div>
+      <div id="pipe5"></div>
+      <div class="note ok"><b>ลองเล่น:</b> ดูผลของ Metadata Filtering ได้ที่
+        <a href="ch2.html#s14">แล็บ Metadata Filter บทที่ 2</a></div>
+    </div>
+
+    <!-- P6 -->
+    <h2 class="sec" id="p6"><span class="num">6</span>โจทย์ที่ 6: เอกสารถูก แต่ Ranking ผิด</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Retrieval Quality</span> <span class="tag b">Top-k</span> <span class="tag b">Re-ranking</span></div>
+      <div class="note"><b>สถานการณ์:</b> Similarity Search คืน <b>Top-20 Chunks</b>
+        โดย Chunk ที่ตอบคำถามได้ตรงที่สุด<b>อยู่ลำดับ 14</b>
+        ขณะที่อันดับต้นมีคำศัพท์คล้าย Query แต่บริบทไม่ตรง
+        หากส่งเฉพาะ <b>Top-5</b> ให้ LLM จะ<b>พลาดข้อมูลสำคัญ</b></div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ปัญหาหลักเกิดที่ Retrieval, Ranking หรือ Generation?</summary><div>
+        <b>เฉลย: Ranking</b><br>
+        เหตุผล: <b>ไม่ใช่ Retrieval</b> เพราะระบบ<b>ค้นเจอแล้ว</b> (เอกสารที่ใช่อยู่ใน Top-20)
+        และ <b>ไม่ใช่ Generation</b> เพราะ LLM ยังไม่ได้เห็นเอกสารนั้นเลย
+        ปัญหาจึงอยู่ที่ <b>ลำดับที่จัดมาไม่ดีพอ</b><br>
+        <span class="tag r">เจอในช่วง: Retrieval Ranking</span></div></details>
+      <details class="acc"><summary>2) Re-ranking ช่วยแก้สถานการณ์นี้อย่างไร?</summary><div>
+        <b>เฉลย:</b> นำ Top-20 ที่ได้มาให้ <b>Cross-Encoder</b> อ่านคู่ (คำถาม, เอกสาร) ทีละคู่แบบละเอียด
+        แล้ว<b>จัดอันดับใหม่</b> ดันเอกสารที่ตอบได้ตรงที่สุดขึ้นมาอยู่อันดับต้น
+        ก่อนตัดเหลือ 3–5 ชิ้นส่งให้ LLM<br>
+        ผลคือได้ Context ที่ถูกต้องโดย<b>ไม่ต้องเพิ่ม k</b> (ไม่เพิ่มต้นทุน Token)<br>
+        <span class="tag r">เจอในช่วง: หลัง Similarity Search ก่อนส่งให้ LLM</span></div></details>
+      <details class="acc"><summary>3) การปรับ Top-k สูงขึ้นมีข้อดีและข้อเสียอะไรต่อ Context และ Cost?</summary><div>
+        <b>เฉลย:</b>
+        <div class="table-wrap"><table>
+          <tr><th>ข้อดี</th><th>ข้อเสีย</th></tr>
+          <tr><td>Context ครบขึ้น — โอกาสที่เอกสารที่ใช่จะติดเข้ามาสูงขึ้น (Recall ดีขึ้น)</td>
+              <td>Cost สูงขึ้น — Token ที่ส่งให้ LLM มากขึ้น ค่าใช้จ่ายและเวลาเพิ่ม</td></tr>
+          <tr><td>ลดโอกาสพลาดข้อมูลสำคัญ</td>
+              <td>มี noise ปนมามากขึ้น (Precision ลด) LLM อาจสับสน และเสี่ยงเกิน Context Window</td></tr>
+        </table></div>
+        <b>สรุป:</b> การเปิด Re-ranking เป็นทางแก้ที่ดีกว่าการเพิ่ม k อย่างเดียว
+        <br><span class="muted">ลองเล่นได้ที่ <a href="ch4.html#s7">แล็บ Re-ranking บทที่ 4</a></span></div></details>
+
+      <div class="note bad"><b>เจอในช่วงโดยรวม:</b> Raw Documents → Data Cleaning → Chunking → Embedding →
+        Vector Database → Query Embedding → Similarity Search →
+        <b>Top-k / Ranking / Re-ranking (ช่วงที่เจอปัญหา)</b> → LLM → Generated Answer</div>
+      <div id="pipe6"></div>
+    </div>
+
+    <!-- P7 -->
+    <h2 class="sec" id="p7"><span class="num">7</span>โจทย์ที่ 7: Retrieval ถูก แต่ LLM ยังตอบผิด</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Grounded Generation</span> <span class="tag b">Augmented Context</span> <span class="tag b">Prompt</span></div>
+
+      <div class="flow">
+        <div class="node b" style="flex:1 1 220px"><div class="n-t">User Question</div>
+          <div class="n-d">“ข้อกำหนดการลาพักร้อนสำหรับพนักงานกี่วัน?”</div></div>
+        <div class="arrow">→</div>
+        <div class="node g" style="flex:1 1 260px"><div class="n-t">Retriever <span class="tag g">OK</span></div>
+          <div class="n-d">คืน Chunk ที่ถูกต้อง:<br>“ตามระเบียบฯ ข้อ 5.1 พนักงานมีสิทธิลาพักร้อนได้<b>ปีละ 10 วันทำการ</b>”</div></div>
+        <div class="arrow">→</div>
+        <div class="node r" style="flex:1 1 300px"><div class="n-t">LLM <span class="tag r">ตอบผิด</span></div>
+          <div class="n-d">“พนักงานมีสิทธิลาพักร้อนได้<b>ปีละ 15 วันทำการ</b> และสามารถสะสมวันลาได้ไม่เกิน 20 วัน…”<br>
+            <span class="muted">(สรุปผิด และเพิ่มรายละเอียดที่ไม่มีในเอกสาร)</span></div></div>
+      </div>
+      <div class="note bad"><b>ผลลัพธ์:</b> คำตอบผิด แม้ Retrieval จะถูกต้อง และคำตอบยัง<b>ฟังดูน่าเชื่อถือ</b>
+        ทำให้ผู้ใช้ไม่ทันสังเกต — อันตรายกว่าการตอบว่า “ไม่ทราบ” เสียอีก</div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) ควรตรวจสอบ Retrieval หรือ Generation เป็นอันดับแรก?</summary><div>
+        <b>เฉลย: ตรวจ Retrieval ก่อนเสมอ</b> เพื่อ<b>ตัดตัวแปรออกไปทีละชั้น</b> —
+        ในโจทย์นี้เมื่อตรวจแล้วพบว่า Retriever คืน Chunk ที่ถูกต้อง
+        จึงสรุปได้ว่าปัญหา<b>อยู่ที่ Generation</b><br>
+        <span class="tag r">เจอในช่วง: ก่อน Generation</span></div></details>
+      <details class="acc"><summary>2) Prompt ควรกำหนดพฤติกรรมการใช้ Retrieved Context อย่างไร?</summary><div>
+        <b>เฉลย:</b> เขียน Prompt ให้บังคับพฤติกรรมชัดเจน เช่น
+        <ul>
+          <li>“<b>ตอบโดยใช้เฉพาะข้อมูลใน Context ที่ให้มาเท่านั้น</b>”</li>
+          <li>“<b>ห้ามเพิ่มข้อมูลที่ไม่ปรากฏใน Context</b>”</li>
+          <li>“ถ้า Context ไม่มีคำตอบ ให้ตอบว่า <b>‘ไม่พบข้อมูลในเอกสาร’</b>”</li>
+          <li>“<b>อ้างอิงหมายเลขแหล่งที่มา [1] [2]</b> ทุกครั้งที่กล่าวถึงข้อเท็จจริง”</li>
+        </ul>
+        ในโปรเจกต์บทที่ 4 prompt ทั้งหมดถูกเก็บไว้ที่ <code>src/prompt_templates.py</code><br>
+        <span class="tag r">เจอในช่วง: ก่อน Generation</span></div></details>
+      <details class="acc"><summary>3) หากประเมินว่าคำตอบยึดตาม Context จริงหรือไม่ ควรสนใจแนวคิดใด?</summary><div>
+        <b>เฉลย: Faithfulness / Grounded Generation</b> —
+        วัดว่าทุกข้อความในคำตอบ<b>สืบย้อนกลับไปหาข้อความใน Context ได้จริงหรือไม่</b><br>
+        ใน <code>eval_generation.py</code> ของบทที่ 4 วัด 3 ตัว: <b>faithfulness · correctness · relevance</b><br>
+        <span class="tag r">เจอในช่วง: Generation (Context → LLM)</span></div></details>
+
+      <div class="note bad"><b>เจอในช่วงโดยรวม:</b> … → Retrieval <span class="tag g">OK</span> →
+        Retrieved Context (Augmented Context) →
+        <b>Generation (Context → LLM → Answer) ← ปัญหาเกิดในช่วงนี้ แม้ Retrieval จะถูกต้องแล้ว</b></div>
+      <div id="pipe7"></div>
+      <div class="note key"><b>เปรียบเทียบกับโจทย์ที่ 1:</b> โจทย์ที่ 1 คือ LLM หลอน<b>เพราะไม่มี Context</b>
+        ส่วนโจทย์ที่ 7 คือ LLM หลอน<b>ทั้งที่มี Context ที่ถูกต้องแล้ว</b> — แก้ด้วย Prompt + วัด Faithfulness</div>
+    </div>
+
+    <!-- P8 -->
+    <h2 class="sec" id="p8"><span class="num">8</span>โจทย์ที่ 8: อ่าน Configuration แล้วทำนายพฤติกรรม</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">System Configuration</span> <span class="tag b">Hybrid</span>
+        <span class="tag b">Rerank</span> <span class="tag b">Memory</span> <span class="tag b">Sources</span></div>
+
+      <div class="grid g2">
+        <div>
+          <h4>Configuration ที่โจทย์ให้มา</h4>
+<pre><code>USE_HYBRID    = True
+USE_RERANK    = False
+USE_MEMORY    = True
+USE_LLM       = True
+SHOW_SOURCES  = False</code></pre>
+        </div>
+        <div>
+          <h4>การทำงานของระบบ (โดยสรุป)</h4>
+          <div class="flow" style="font-size:.9rem">
+            <div class="node"><div class="n-t">ผู้ใช้ถามต่อเนื่องหลาย Turn</div></div><div class="arrow">→</div>
+            <div class="node b"><div class="n-t">ค้นหา (Retrieval)</div></div><div class="arrow">→</div>
+            <div class="node g"><div class="n-t">จัดอันดับซ้ำ (Re-ranking)</div></div><div class="arrow">→</div>
+            <div class="node p"><div class="n-t">ใช้หน่วยความจำ (Memory)</div></div><div class="arrow">→</div>
+            <div class="node a"><div class="n-t">สร้างคำตอบ (LLM)</div></div><div class="arrow">→</div>
+            <div class="node t"><div class="n-t">แสดงแหล่งที่มา (Sources)</div></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) Retrieval จะใช้ Hybrid หรือวิธีเดียว?</summary><div>
+        <b>เฉลย: ใช้ Hybrid</b> เพราะ <code>USE_HYBRID = True</code><br>
+        หมายความว่าระบบจะค้นด้วย <b>BM25 (คำตรง) + Dense (ความหมาย)</b> แล้วรวมผลด้วย <b>RRF</b></div></details>
+      <details class="acc"><summary>2) ผลลัพธ์ที่ค้นคืนจะถูก Re-ranking หรือไม่?</summary><div>
+        <b>เฉลย: ไม่ถูก Re-ranking</b> เพราะ <code>USE_RERANK = False</code><br>
+        ระบบจะใช้ลำดับดิบที่ Retriever ให้มาเลย — <b>เสี่ยงเจอปัญหาแบบโจทย์ที่ 6</b>
+        (เอกสารที่ใช่อาจอยู่อันดับลึกและถูกตัดทิ้ง)</div></details>
+      <details class="acc"><summary>3) ระบบใช้บทสนทนาก่อนหน้าได้หรือไม่ และผู้ใช้จะเห็น Sources หรือไม่?</summary><div>
+        <b>เฉลย:</b>
+        <ul>
+          <li>✅ <b>ใช้ Memory ได้</b> — <code>USE_MEMORY = True</code> จึงตอบคำถามต่อเนื่อง (follow-up) ได้</li>
+          <li>❌ <b>ไม่แสดง Sources</b> — <code>SHOW_SOURCES = False</code> ผู้ใช้จะไม่เห็นแหล่งที่มา
+            จึง<b>ตรวจสอบความถูกต้องเองไม่ได้</b> (ลดความน่าเชื่อถือ)</li>
+        </ul></div></details>
+
+      <div class="note bad"><b>เจอในช่วง:</b> <b>System Configuration (ก่อนเริ่ม Retrieval)</b> —
+        Configuration ส่งผลต่อพฤติกรรมใน<b>ทุกช่วงถัดไป</b>ของระบบ</div>
+      <div id="pipe8"></div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB</span>ลองอ่าน Config อื่นแล้วทำนายเอง</div>
+        <p class="muted">สลับค่า flag แล้วอ่านคำทำนายที่ระบบสรุปให้ — ฝึกจนอ่าน config ปุ๊บตอบได้ปั๊บ</p>
+        <div class="ctrl" id="cfgCtrl"></div>
+        <div class="out" id="cfgOut"></div>
+      </div>
+    </div>
+
+    <!-- P9 -->
+    <h2 class="sec" id="p9"><span class="num">9</span>โจทย์ที่ 9: ปรับ Chunk Configuration และ Evaluation</h2>
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <span class="tag p">Configuration &amp; Evaluation</span> <span class="tag b">Chunk Size</span>
+        <span class="tag b">Overlap</span> <span class="tag b">k</span> <span class="tag b">Golden Set</span></div>
+
+      <div class="grid g2">
+        <div>
+          <h4>ระบบตั้งค่า (Configuration)</h4>
+<pre><code>CHUNK_SIZE     = 400
+CHUNK_OVERLAP  = 50
+EVAL_K_VALUES  = [1, 3, 5, 10]
+Golden Set     = 60 ตัวอย่าง</code></pre>
+        </div>
+        <div>
+          <h4>การประเมิน Retriever</h4>
+          <div class="flow" style="font-size:.9rem">
+            <div class="node b"><div class="n-t">Query จาก Golden Set</div><div class="n-d">60 ตัวอย่าง</div></div><div class="arrow">→</div>
+            <div class="node g"><div class="n-t">Retriever</div><div class="n-d">ค้นคืนหลายผลลัพธ์</div></div><div class="arrow">→</div>
+            <div class="node a"><div class="n-t">Top-1 / Top-3 / Top-5 / Top-10</div></div><div class="arrow">→</div>
+            <div class="node p"><div class="n-t">คำนวณตัวชี้วัด</div><div class="n-d">Recall@k · Hit@k · MRR@k</div></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>คำถาม 3 ข้อ พร้อมเฉลย</h3>
+      <details class="acc" open><summary>1) Chunk ถัดไปมีข้อมูลซ้ำจาก Chunk ก่อนหน้ากี่หน่วย?</summary><div>
+        <b>เฉลย: 50 หน่วย</b> (เท่ากับค่า <code>CHUNK_OVERLAP = 50</code>)
+        <div class="calc">
+          <div class="step"><span class="lbl">วิธีคิด</span></div>
+          <div class="step">ขั้นที่ 1 — CHUNK_SIZE = 400, CHUNK_OVERLAP = 50</div>
+          <div class="step">ขั้นที่ 2 — ข้อมูลที่ซ้ำระหว่าง Chunk ติดกัน = <b>CHUNK_OVERLAP = 50 หน่วย</b></div>
+          <div class="step">ขั้นที่ 3 — Step Size = 400 − 50 = <b>350</b> → หน้าต่างเลื่อนไปทีละ 350 หน่วย</div>
+          <div class="step">ขั้นที่ 4 — สัดส่วน Overlap = 50 / 400 = <b>12.5%</b> <span class="tag g">อยู่ในช่วงที่แนะนำ 10–30%</span></div>
+          <div class="step">ตำแหน่งจริง: Chunk 1 = 0–399 · Chunk 2 = 350–749 · Chunk 3 = 700–1099 …
+            (สังเกตว่า 350–399 คือส่วนที่ Chunk 1 กับ Chunk 2 มีร่วมกัน = 50 หน่วยพอดี)</div>
+        </div>
+        <span class="tag r">เจอในช่วง: Configuration (ตรวจสอบ Chunking)</span></div></details>
+      <details class="acc"><summary>2) ค่า k = 1, 3, 5, 10 หมายถึงการพิจารณาผล Retrieval แบบใด?</summary><div>
+        <b>เฉลย:</b>
+        <div class="table-wrap"><table>
+          <tr><th>k</th><th>ความหมาย</th></tr>
+          <tr><td>1</td><td>พิจารณาเฉพาะอันดับที่ 1</td></tr>
+          <tr><td>3</td><td>พิจารณา Top-3</td></tr>
+          <tr><td>5</td><td>พิจารณา Top-5</td></tr>
+          <tr><td>10</td><td>พิจารณา Top-10</td></tr>
+        </table></div>
+        การประเมินหลายค่า k พร้อมกันทำให้เห็นว่า “ถ้าดึงมากขึ้น จะเจอของที่ใช่เพิ่มขึ้นแค่ไหน”
+        และช่วยแยกแยะว่าปัญหาอยู่ที่ <b>Retrieval</b> (ไม่เจอเลยแม้ k=10) หรือ <b>Ranking</b> (เจอที่ k=10 แต่ไม่เจอที่ k=5)<br>
+        <span class="tag r">เจอในช่วง: Evaluation (กำหนด k ที่ใช้ประเมิน)</span></div></details>
+      <details class="acc"><summary>3) หาก Relevant Document ไม่ติด Top-5 แต่ติด Top-10 ควรตีความปัญหาอย่างไร?</summary><div>
+        <b>เฉลย:</b>
+        <ul>
+          <li>Retriever <b>พอจะหาเอกสารที่เกี่ยวข้องได้</b> (จึงติด Top-10) — <b>ไม่ใช่ปัญหาการค้นคืน</b></li>
+          <li>แต่ <b>ลำดับยังไม่ดีพอ</b> — เอกสารที่เกี่ยวข้องอยู่ลึกเกินไป</li>
+          <li><b>คุณภาพลำดับ (Ranking Quality) ยังต้องปรับปรุง</b></li>
+        </ul>
+        <b>แนวทางแก้:</b> เปิด Re-ranking (cross-encoder) · ลองใช้ Hybrid retrieval · ปรับ Chunk Size/Overlap แล้วประเมินซ้ำ<br>
+        <span class="tag r">เจอในช่วง: Evaluation (ประเมิน Ranking Quality)</span></div></details>
+
+      <div class="note bad"><b>เจอในช่วงโดยรวม (วงจรปรับปรุง):</b>
+        Configuration (กำหนดค่า Chunk / Overlap / k) → Retrieval (ทดสอบการค้นคืน) →
+        Evaluation (วัดผลด้วย Golden Set และ Metrics) → ปรับค่า (Chunk / Overlap / k) →
+        <b>ประเมินซ้ำ จนได้ Configuration ที่ดีที่สุด</b></div>
+      <div id="pipe9"></div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB</span>เครื่องคิดเลข Chunk Configuration</div>
+        <p class="muted">ลองเปลี่ยนค่าแล้วดูว่า Step Size, สัดส่วน Overlap และจำนวน Chunk เปลี่ยนอย่างไร</p>
+        <div class="ctrl">
+          <label>CHUNK_SIZE = <b id="ccS">400</b><input type="range" id="ccSize" min="100" max="1024" step="10" value="400" oninput="runCC()"></label>
+          <label>CHUNK_OVERLAP = <b id="ccO">50</b><input type="range" id="ccOv" min="0" max="300" step="5" value="50" oninput="runCC()"></label>
+          <label>ความยาวเอกสาร (หน่วย)<input type="number" id="ccLen" value="4000" step="100" style="width:110px" oninput="runCC()"></label>
+        </div>
+        <div class="calc" id="ccCalc"></div>
+      </div>
+    </div>
+
+    <!-- game -->
+    <h2 class="sec" id="game"><span class="num">★</span>เกมฝึกจับช่วงปัญหา</h2>
+    <div class="card">
+      <div class="lab">
+        <div class="lab-h"><span class="chip">GAME</span>อ่านอาการ แล้วเลือกช่วงที่เกิดปัญหา</div>
+        <p class="muted">นี่คือทักษะที่ข้อสอบชุดนี้วัดโดยตรง — ลองทำให้ได้เต็มก่อนเข้าห้องสอบ</p>
+        <div id="gameBox"></div>
+        <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" onclick="gradeGame()">ตรวจคำตอบ</button>
+          <button class="btn ghost" onclick="buildGame()">สุ่มข้อใหม่</button>
+        </div>
+        <div class="score" id="gameScore" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- summary -->
+    <h2 class="sec" id="sum"><span class="num">Σ</span>ตารางสรุปรวมทั้ง 9 โจทย์ <span class="tag r">อ่านก่อนเข้าห้องสอบ</span></h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>ชื่อโจทย์</th><th>อาการหลัก</th><th>เจอในช่วง</th><th>วิธีแก้</th></tr>
+        <tr><td>1</td><td>LLM ตอบข้อมูลที่ไม่มีจริง</td><td>สร้าง DOI/ผู้แต่งปลอม · ละเลยข้อมูลช่วงต้นของเอกสารยาว</td>
+            <td><b>LLM Generation</b> (Retrieved Context → LLM → Answer)</td><td>ใช้ RAG + Context Window ที่พอเพียง + citation</td></tr>
+        <tr><td>2</td><td>เข้าใจคำ แต่สับสนลำดับ</td><td>“สุนัขกัดคน” = “คนกัดสุนัข”</td>
+            <td><b>Position Encoding</b> (ในสถาปัตยกรรม Transformer)</td><td>Positional Encoding + Self-Attention</td></tr>
+        <tr><td>3</td><td>Knowledge Base สกปรก</td><td>เอกสารซ้ำ · ข้อความเสีย · รูปแบบมั่ว</td>
+            <td><b>Data Cleaning / Normalization</b> (Offline / Ingestion)</td><td>Deduplication + Cleaning + Normalization</td></tr>
+        <tr><td>4</td><td>Chunk ใหญ่ไป/เล็กไป</td><td>ชิ้นเดียวมีหลายหัวข้อ · ประโยคสัมพันธ์ถูกตัดแยก</td>
+            <td><b>Chunking</b> (Size / Overlap / Semantic Boundary)</td><td>ปรับ Chunk Size 300–800 + Overlap 10–30%</td></tr>
+        <tr><td>5</td><td>เจอเรื่องเดียวกัน แต่ผิดปี</td><td>ถาม “ล่าสุด” แต่ได้ฉบับปี 2567</td>
+            <td><b>Query Processing / Retrieval</b> (ก่อน Similarity Search)</td><td>Metadata Filtering (ปี, ประเภท, หน่วยงาน, เวอร์ชัน)</td></tr>
+        <tr><td>6</td><td>เอกสารถูก แต่ Ranking ผิด</td><td>Chunk ที่ใช่อยู่อันดับ 14 แต่ส่งแค่ Top-5</td>
+            <td><b>Top-k / Ranking / Re-ranking</b></td><td>เปิด Re-ranking (cross-encoder) หรือปรับ k</td></tr>
+        <tr><td>7</td><td>Retrieval ถูก แต่ LLM ตอบผิด</td><td>Chunk บอก 10 วัน แต่ LLM ตอบ 15 วัน</td>
+            <td><b>Generation</b> (Context → LLM → Answer)</td><td>ปรับ Prompt ให้ยึด Context + วัด Faithfulness</td></tr>
+        <tr><td>8</td><td>อ่าน Config ทำนายพฤติกรรม</td><td>Hybrid ✓ · Rerank ✗ · Memory ✓ · Sources ✗</td>
+            <td><b>System Configuration</b> (ก่อนเริ่ม Retrieval)</td><td>ตั้งค่า flag ให้ตรงกับความต้องการของระบบ</td></tr>
+        <tr><td>9</td><td>Chunk Config &amp; Evaluation</td><td>ไม่ติด Top-5 แต่ติด Top-10</td>
+            <td><b>Configuration &amp; Evaluation</b></td><td>ปรับ Chunk/Overlap/k แล้วประเมินซ้ำด้วย Golden Set</td></tr>
+      </table></div>
+      <div class="note key"><b>สังเกตแพทเทิร์นของข้อสอบ:</b> 9 โจทย์ไล่ตามลำดับของ Pipeline พอดี —
+        เริ่มที่ LLM พื้นฐาน (1–2) → เตรียมข้อมูล (3–4) → ค้นคืน (5–6) → สร้างคำตอบ (7) →
+        ตั้งค่าและวัดผล (8–9)</div>
+    </div>
+
+    <div class="pager">
+      <a href="ch4.html"><span class="lb">← ก่อนหน้า</span><span class="tt">บทที่ 4 · RAG Development I</span></a>
+      <a class="next" href="cheatsheet.html"><span class="lb">ถัดไป →</span><span class="tt">สรุป &amp; สูตรทั้งหมด</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">บทที่ 5 · RAG System Development II — สรุปจากสไลด์ LLM-05.pdf (เวอร์ชันมีคำอธิบาย “เจอในช่วง”)</footer>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------- pipeline strip renderer ---------- */
+var STAGES=['Raw Documents','Data Cleaning / Normalization','Chunking','Embedding','Vector Database',
+            'System Configuration','Query Processing','Metadata Filtering','Retrieval (Similarity Search)',
+            'Ranking / Re-ranking','Memory','LLM Generation','Sources (Display)','Generated Answer','Evaluation'];
+function renderPipe(id, hits, note){
+  var el=document.getElementById(id); if(!el) return;
+  el.innerHTML='<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">ตำแหน่งบนแผนภาพ (สีแดง = ช่วงที่เกิดปัญหา)</div>'+
+    STAGES.map(function(s,i){
+      var hit=hits.indexOf(i)>=0;
+      return '<span class="pipe-stage '+(hit?'hit':'')+'" style="'+(hit?'':'opacity:.45')+'">'+s+'</span>';
+    }).join('<span style="color:var(--ink-3)">›</span>')+
+    (note?'<div class="note warn" style="margin-top:10px">'+note+'</div>':'')+'</div>';
+}
+renderPipe('masterPipe',[],'');
+document.getElementById('masterPipe').innerHTML='<div>'+STAGES.map(function(s,i){
+  var cls = i<=4?'':(i<=12?'ok':'');
+  return '<span class="pipe-stage '+cls+'">'+(i+1)+'. '+s+'</span>';
+}).join('<span style="color:var(--ink-3)"> › </span>')+'</div>';
+
+renderPipe('pipe1',[11,13],'ปัญหาอยู่ที่ตัว LLM เอง — ไม่มีหลักฐานรองรับ (Hallucination) และ Context Window จำกัด');
+renderPipe('pipe2',[],'');
+document.getElementById('pipe2').innerHTML='<div style="margin-top:10px"><div class="muted" style="margin-bottom:6px">ตำแหน่งบน Pipeline ภายในของ Transformer</div>'+
+  ['User Query','Tokenization','Embedding','Self-Attention','Position Encoding','Retrieval (Similarity Search)']
+  .map(function(s,i){ return '<span class="pipe-stage '+(i===4?'hit':'')+'" style="'+(i===4?'':'opacity:.5')+'">'+s+'</span>'; })
+  .join('<span style="color:var(--ink-3)">›</span>')+
+  '<div class="note warn" style="margin-top:10px">Position Encoding คือส่วนที่รับผิดชอบเรื่อง “ลำดับ” — ถ้าขาดไป โมเดลจะมองประโยคเป็นแค่ “ถุงคำ” (bag of words)</div></div>';
+renderPipe('pipe3',[1],'อยู่ฝั่ง Offline / Ingestion — ถ้าไม่แก้ตรงนี้ ทุกขั้นตอนถัดไปพังตามหมด');
+renderPipe('pipe4',[2],'อยู่ที่ Chunking — ส่งผลโดยตรงต่อคุณภาพ Embedding และ Retrieval');
+renderPipe('pipe5',[6,7],'ปัญหาเกิด “ก่อน” Similarity Search — ต้องกรองด้วย Metadata ก่อนค้นด้วยความหมาย');
+renderPipe('pipe6',[9],'Retrieval ทำงานถูกแล้ว (เจอใน Top-20) แต่ Ranking จัดอันดับไม่ดีพอ');
+renderPipe('pipe7',[11],'Retrieval OK แล้ว ปัญหาอยู่ที่ Generation ล้วน ๆ — แก้ที่ Prompt และวัดด้วย Faithfulness');
+renderPipe('pipe8',[5],'Configuration อยู่ก่อนทุกอย่าง จึงส่งผลต่อพฤติกรรมในทุกช่วงถัดไปของระบบ');
+renderPipe('pipe9',[5,14],'เป็นวงจร: ตั้งค่า → ทดสอบค้นคืน → ประเมิน → ปรับค่า → ประเมินซ้ำ');
+
+/* ---------- config simulator (P8) ---------- */
+var FLAGS=[
+ {id:'USE_HYBRID', def:true, on:'ค้นแบบ Hybrid (BM25 + Dense รวมด้วย RRF)', off:'ค้นด้วย Dense อย่างเดียว'},
+ {id:'USE_RERANK', def:false, on:'จัดอันดับใหม่ด้วย Cross-Encoder (20 → 3)', off:'ไม่จัดอันดับใหม่ ใช้ลำดับดิบจาก Retriever'},
+ {id:'USE_MEMORY', def:true, on:'จำบทสนทนาก่อนหน้าได้ (6 turns) ตอบ follow-up ได้', off:'ไม่จำบทสนทนา ทุกคำถามเป็นเอกเทศ'},
+ {id:'USE_LLM', def:true, on:'เรียก LLM สร้างคำตอบ', off:'ไม่เรียก LLM เลย (non-LLM mode ไม่มี mock)'},
+ {id:'SHOW_SOURCES', def:false, on:'แสดงแหล่งที่มาให้ผู้ใช้เห็น ตรวจสอบได้', off:'ไม่แสดงแหล่งที่มา ผู้ใช้ตรวจสอบเองไม่ได้'}
+];
+(function(){
+  document.getElementById('cfgCtrl').innerHTML=FLAGS.map(function(f,i){
+    return '<label style="flex-direction:row;align-items:center;gap:6px;font-family:var(--mono);font-size:.85rem">'+
+      '<input type="checkbox" id="cf'+i+'" '+(f.def?'checked':'')+' onchange="runCfg()"> '+f.id+'</label>';
+  }).join('');
+  runCfg();
+})();
+function runCfg(){
+  var v=FLAGS.map(function(_,i){return document.getElementById('cf'+i).checked;});
+  var stages=[{n:'ผู้ใช้ถาม',on:true},
+    {n:v[0]?'Hybrid Retrieval':'Dense Retrieval',on:true},
+    {n:'Re-ranking',on:v[1]},{n:'Memory',on:v[2]},{n:'LLM Generation',on:v[3]},{n:'Sources',on:v[4]},{n:'คำตอบ',on:true}];
+  document.getElementById('cfgOut').innerHTML=
+    '<div style="font-weight:800;margin-bottom:6px">พฤติกรรมที่ทำนายได้</div>'+
+    '<div>'+stages.map(function(s){
+      return '<span class="pipe-stage '+(s.on?'ok':'')+'" style="'+(s.on?'':'opacity:.32;text-decoration:line-through')+'">'+(s.on?'✓':'✗')+' '+s.n+'</span>';
+    }).join('<span style="color:var(--ink-3)">→</span>')+'</div>'+
+    '<div class="note '+(v[1]?'ok':'warn')+'" style="margin-top:12px">'+
+      FLAGS.map(function(f,i){return '<b>'+f.id+' = '+(v[i]?'True':'False')+'</b> → '+(v[i]?f.on:f.off);}).join('<br>')+'</div>'+
+    (!v[1]?'<div class="note bad" style="margin-top:8px"><b>ความเสี่ยง:</b> ปิด Re-rank แล้วถ้าเอกสารที่ใช่อยู่อันดับลึก (เช่นอันดับ 14) จะถูกตัดทิ้ง — ตรงกับโจทย์ที่ 6</div>':'')+
+    (!v[4]?'<div class="note bad" style="margin-top:8px"><b>ความเสี่ยง:</b> ไม่แสดง Sources ผู้ใช้ตรวจสอบไม่ได้ว่าคำตอบมาจากไหน — ลดความน่าเชื่อถือและจับ Hallucination ไม่ได้</div>':'');
+}
+
+/* ---------- Chunk config calculator (P9) ---------- */
+function runCC(){
+  var size=parseInt(document.getElementById('ccSize').value,10);
+  var ov=parseInt(document.getElementById('ccOv').value,10);
+  var len=parseInt(document.getElementById('ccLen').value,10)||1000;
+  if(ov>=size) ov=size-10;
+  var step=size-ov, pct=ov/size*100, n=Math.ceil((len-ov)/step);
+  document.getElementById('ccS').textContent=size;
+  document.getElementById('ccO').textContent=ov;
+  var pos=[];
+  for(var i=0;i<Math.min(n,4);i++){ pos.push('Chunk '+(i+1)+' = '+(i*step)+'–'+(i*step+size-1)); }
+  document.getElementById('ccCalc').innerHTML=
+    '<div class="step"><span class="lbl">ผลการคำนวณ</span></div>'+
+    '<div class="step">ข้อมูลซ้ำระหว่าง Chunk ติดกัน = CHUNK_OVERLAP = <b>'+ov+' หน่วย</b></div>'+
+    '<div class="step">Step Size = '+size+' − '+ov+' = <b>'+step+'</b> → หน้าต่างเลื่อนไปทีละ '+step+' หน่วย</div>'+
+    '<div class="step">สัดส่วน Overlap = '+ov+' / '+size+' = <b>'+pct.toFixed(1)+'%</b> '+
+      (pct>=10&&pct<=30?'<span class="tag g">อยู่ในช่วงที่แนะนำ</span>':(pct<10?'<span class="tag a">น้อยไป เสี่ยง Boundary Problem</span>':'<span class="tag a">มากไป เปลือง Token และเก็บข้อมูลซ้ำเยอะ</span>'))+'</div>'+
+    '<div class="step">จำนวน Chunk ≈ ⌈('+len+' − '+ov+') / '+step+'⌉ = <b>'+n+' chunks</b></div>'+
+    '<div class="step">ข้อมูลที่ถูกเก็บซ้ำรวม ≈ ('+n+' − 1) × '+ov+' = <b>'+((n-1)*ov)+' หน่วย</b> ('+(len?(((n-1)*ov)/len*100).toFixed(1):'0')+'% ของเอกสารต้นฉบับ)</div>'+
+    '<div class="step"><span class="lbl">ตำแหน่งจริงของแต่ละ Chunk</span>'+pos.join(' · ')+(n>4?' …':'')+'</div>';
+}
+runCC();
+
+/* ---------- Game ---------- */
+var GAMEQ=[
+ {s:'ผู้ใช้ถามถึง “ระเบียบล่าสุด” แต่ระบบดึงฉบับปีเก่ามาให้ ทั้งที่ฉบับใหม่อยู่ในฐานข้อมูลแล้ว', a:'Query Processing / Metadata Filtering', why:'ต้องกรองด้วย Metadata (ปี) ก่อนทำ Similarity Search — โจทย์ที่ 5'},
+ {s:'เอกสารที่ตอบได้ตรงที่สุดอยู่ในผลค้นหาอันดับ 14 แต่ระบบส่งแค่ Top-5 ให้ LLM', a:'Ranking / Re-ranking', why:'ค้นเจอแล้วแต่เรียงไม่ดี — เปิด Re-ranking ช่วยดันขึ้นมา — โจทย์ที่ 6'},
+ {s:'Chunk ที่ค้นได้ระบุว่า “ลาพักร้อนปีละ 10 วัน” แต่ LLM ตอบว่า 15 วันและเพิ่มรายละเอียดที่ไม่มีในเอกสาร', a:'LLM Generation', why:'Retrieval ถูกแล้ว ปัญหาอยู่ที่ Generation — แก้ที่ Prompt และวัด Faithfulness — โจทย์ที่ 7'},
+ {s:'พบไฟล์เดียวกันถูกอัปโหลดซ้ำหลายรอบ และมีข้อความ Data---Processing_is@Fun!!! ปะปนอยู่', a:'Data Cleaning / Normalization', why:'เป็นปัญหาคุณภาพข้อมูลฝั่ง Ingestion — โจทย์ที่ 3'},
+ {s:'หนึ่งชิ้นข้อมูลรวมหลายหัวข้อไว้ด้วยกัน ทำให้ดึงมาแล้วมีเนื้อหาที่ไม่เกี่ยวข้องปนมามาก', a:'Chunking', why:'Chunk ใหญ่เกินไป ทำให้ Precision ลด — โจทย์ที่ 4'},
+ {s:'ระบบตอบคำถามต่อเนื่องไม่ได้ ถามว่า “แล้วข้อ 2 ล่ะ” แล้วระบบไม่รู้ว่าหมายถึงอะไร', a:'Memory', why:'ต้องเปิด USE_MEMORY เพื่อเก็บบทสนทนา 6 turns ล่าสุด'},
+ {s:'ระบบตอบถูกแต่ผู้ใช้ตรวจสอบไม่ได้ว่าคำตอบมาจากเอกสารไหน', a:'Sources (Display)', why:'SHOW_SOURCES = False — โจทย์ที่ 8'},
+ {s:'“สุนัขกัดคน” กับ “คนกัดสุนัข” ถูกแปลออกมาเหมือนกัน', a:'Position Encoding', why:'Self-Attention ไม่รู้ลำดับเอง ต้องพึ่ง Positional Encoding — โจทย์ที่ 2'},
+ {s:'เอกสารที่เกี่ยวข้องไม่ติด Top-5 แต่ติด Top-10 ทีมงานกำลังเทียบผลที่ k = 1, 3, 5, 10', a:'Evaluation', why:'เป็นการวัดคุณภาพ Ranking ด้วย Golden Set — โจทย์ที่ 9'},
+ {s:'ระบบสร้างชื่อบทความและ DOI ที่ดูสมจริง แต่ค้นหาจริงแล้วไม่มีอยู่', a:'LLM Generation', why:'Hallucination — แก้ด้วยการต่อ RAG ให้มีหลักฐานอ้างอิง — โจทย์ที่ 1'},
+ {s:'ทีมเปลี่ยนค่า USE_HYBRID จาก False เป็น True แล้วผลการค้นคืนเปลี่ยนไปทั้งระบบ', a:'System Configuration', why:'Configuration ส่งผลต่อทุกช่วงถัดไป — โจทย์ที่ 8'},
+ {s:'ส่งเอกสารยาวหลายหมื่นโทเค็นให้โมเดล แล้วโมเดลละเลยข้อมูลช่วงต้น', a:'LLM Generation', why:'ข้อจำกัดของ Context Window — โจทย์ที่ 1'}
+];
+var OPTS=['Data Cleaning / Normalization','Chunking','System Configuration','Query Processing / Metadata Filtering',
+          'Ranking / Re-ranking','Memory','LLM Generation','Sources (Display)','Position Encoding','Evaluation'];
+var gameSet=[];
+function buildGame(){
+  gameSet=GAMEQ.slice().sort(function(){return Math.random()-0.5;}).slice(0,6);
+  document.getElementById('gameBox').innerHTML=gameSet.map(function(q,i){
+    return '<div class="q" id="gq'+i+'"><div class="qt"><span class="qn">'+(i+1)+'</span>'+q.s+'</div>'+
+      '<select id="gs'+i+'" style="max-width:420px"><option value="">— เลือกช่วงที่เกิดปัญหา —</option>'+
+      OPTS.map(function(o){return '<option>'+o+'</option>';}).join('')+'</select>'+
+      '<div class="expl" id="ge'+i+'"></div></div>';
+  }).join('');
+  document.getElementById('gameScore').style.display='none';
+}
+function gradeGame(){
+  var score=0;
+  gameSet.forEach(function(q,i){
+    var sel=document.getElementById('gs'+i).value;
+    var ok=(sel===q.a);
+    if(ok) score++;
+    var e=document.getElementById('ge'+i);
+    e.className='expl show';
+    e.style.borderLeftColor=ok?'var(--green)':'var(--red)';
+    e.style.background=ok?'var(--green-soft)':'var(--red-soft)';
+    e.innerHTML=(ok?'✅ ถูกต้อง':'❌ คำตอบที่ถูกคือ <b>'+q.a+'</b>')+'<br>'+q.why;
+  });
+  var pct=Math.round(score/gameSet.length*100);
+  var el=document.getElementById('gameScore');
+  el.style.display='block';
+  el.innerHTML='ได้ '+score+' / '+gameSet.length+' ข้อ ('+pct+'%) — '+
+    (pct>=83?'🎯 จับช่วงปัญหาได้แม่นมาก พร้อมสอบ!':pct>=50?'👍 ใกล้แล้ว ทบทวนข้อที่ผิดอีกรอบ':'📚 กลับไปอ่านตารางสรุป 9 โจทย์ด้านล่างก่อน');
+}
+buildGame();
+</script>
+</body>
+</html>

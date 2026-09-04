@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ข้อสอบรวมทุกบท</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html">หน้าแรก</a>
+    <a href="ch1.html">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html">บทที่ 3</a>
+    <a href="ch4.html">บทที่ 4</a>
+    <a href="ch5.html">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html" class="active">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>ข้อสอบรวม</h4>
+    <a href="#setup">เลือกชุดข้อสอบ</a>
+    <a href="#exam">ทำข้อสอบ</a>
+    <a href="#result">ผลคะแนน</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>ข้อสอบรวมทุกบท</h1>
+      <p>คลังข้อสอบ <b>50 ข้อ</b> ครอบคลุมบทที่ 1–5 พร้อมเฉลยและคำอธิบายทุกข้อ
+         เลือกทำแบบสุ่มเสมือนสอบจริง หรือเจาะเฉพาะบทที่ยังไม่แม่นก็ได้</p>
+      <div class="pills"><span>50 ข้อ</span><span>เฉลยพร้อมคำอธิบาย</span><span>จับเวลาได้</span><span>สรุปคะแนนรายบท</span></div>
+    </div>
+
+    <h2 class="sec" id="setup"><span class="num">1</span>เลือกชุดข้อสอบ</h2>
+    <div class="card">
+      <div class="ctrl">
+        <label>ขอบเขต
+          <select id="scope">
+            <option value="all">ทุกบท (1–5)</option>
+            <option value="1">เฉพาะบทที่ 1 · LLM Foundations</option>
+            <option value="2">เฉพาะบทที่ 2 · Data Processing</option>
+            <option value="3">เฉพาะบทที่ 3 · RAG System</option>
+            <option value="4">เฉพาะบทที่ 4 · RAG Development I</option>
+            <option value="5">เฉพาะบทที่ 5 · โจทย์วิเคราะห์</option>
+          </select></label>
+        <label>จำนวนข้อ
+          <select id="count"><option>10</option><option selected>20</option><option>30</option><option value="999">ทั้งหมด</option></select></label>
+        <label>จับเวลา
+          <select id="timer"><option value="0">ไม่จับเวลา</option><option value="10">10 นาที</option><option value="20" selected>20 นาที</option><option value="30">30 นาที</option></select></label>
+        <button class="btn" onclick="startExam()">เริ่มทำข้อสอบ</button>
+      </div>
+      <div class="note"><b>คำแนะนำ:</b> รอบแรกลองทำแบบไม่จับเวลาเพื่อเช็กความเข้าใจ
+        แล้วรอบสองค่อยจับเวลา 20 นาที / 20 ข้อ เพื่อฝึกความเร็วให้เหมือนสอบจริง</div>
+    </div>
+
+    <div id="timerBar" style="display:none;position:sticky;top:62px;z-index:40" class="card tight">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <b style="font-size:1.15rem" id="clock">20:00</b>
+        <div class="bar" style="flex:1 1 220px"><i id="clockBar" style="width:100%"></i></div>
+        <span class="muted" id="progress"></span>
+      </div>
+    </div>
+
+    <h2 class="sec" id="exam"><span class="num">2</span>ทำข้อสอบ</h2>
+    <div class="quiz"><div id="qq"><div class="muted">กดปุ่ม “เริ่มทำข้อสอบ” ด้านบนเพื่อเริ่ม</div></div></div>
+
+    <h2 class="sec" id="result"><span class="num">3</span>ผลคะแนน</h2>
+    <div class="card" id="resultCard"><div class="muted">ยังไม่มีผลคะแนน — ทำข้อสอบให้เสร็จแล้วกด “ตรวจคำตอบ”</div></div>
+
+    <div class="pager">
+      <a href="cheatsheet.html"><span class="lb">← ก่อนหน้า</span><span class="tt">สรุป &amp; สูตรทั้งหมด</span></a>
+      <a class="next" href="index.html"><span class="lb">กลับไป →</span><span class="tt">หน้าแรก</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">คลังข้อสอบสร้างจากเนื้อหาสไลด์ LLM-01 ถึง LLM-05 · ใช้เพื่อทบทวนเท่านั้น ไม่ใช่ข้อสอบจริง</footer>
+
+<script src="assets/app.js"></script>
+<script>
+var BANK=[
+/* ===== บทที่ 1 ===== */
+{c:1,q:'LLM ถูกสร้างขึ้นด้วยเทคนิคการเรียนรู้เชิงลึกที่เรียกว่าอะไร?',
+ opts:['Convolutional Neural Network','Transformer','Support Vector Machine','Decision Tree'],a:1,
+ ex:'LLM สร้างบนสถาปัตยกรรม Transformer ซึ่งใช้กลไก Self-Attention และ Feed Forward Network'},
+{c:1,q:'เป้าหมายหลักของโมเดลภาษา (Language Model) คืออะไร?',
+ opts:['จัดหมวดหมู่เอกสาร','ทำนายคำถัดไปในลำดับคำ','แปลงภาพเป็นข้อความ','บีบอัดข้อมูล'],a:1,
+ ex:'โมเดลภาษาประมาณค่า P(w₁, w₂, …, wₙ) และทำนายคำที่มีแนวโน้มเป็นคำถัดไปมากที่สุด'},
+{c:1,q:'ข้อใดคือปัญหาของ NLP แบบดั้งเดิม (Traditional NLP)?',
+ opts:['ต้องออกแบบคุณลักษณะ (Features) ด้วยมือ และเจอปัญหา OOV บ่อย','ใช้ข้อมูลมหาศาลเกินความจำเป็น',
+       'ทำงานได้หลายงานพร้อมกันเกินไป','สร้างภาษาที่เป็นธรรมชาติเกินไป'],a:0,
+ ex:'Traditional NLP: พึ่งพาการออกแบบคุณลักษณะ, คำศัพท์จำกัด (OOV), เข้าใจบริบทได้ไม่ดี'},
+{c:1,q:'Neural Language Model แบบดั้งเดิม (เช่น Feedforward NN) มีข้อจำกัดสำคัญคืออะไร?',
+ opts:['ไม่สามารถแปลงคำเป็นเวกเตอร์ได้','ใช้หน้าต่างบริบทขนาดคงที่ ทำให้จับความสัมพันธ์ระยะยาวได้ยาก',
+       'ไม่มีชั้น Softmax','ประมวลผลได้เฉพาะภาษาอังกฤษ'],a:1,
+ ex:'Fixed-size context window เช่น w(t−3), w(t−2), w(t−1) → w(t) ทำให้ข้อมูลที่อยู่ไกลกว่านั้นถูกตัดทิ้ง'},
+{c:1,q:'ข้อใดคือ 3 สิ่งที่ Transformer แก้ปัญหาของ RNN ได้?',
+ opts:['ประมวลผลแบบขนาน, เข้าใจบริบทโดยรวม, จับความสัมพันธ์ระยะยาวได้ดี',
+       'ลดขนาดโมเดล, ลดข้อมูลฝึก, ลดค่าไฟ',
+       'เพิ่มคำศัพท์, ลด Token, เพิ่มความเร็วอินเทอร์เน็ต',
+       'แปลภาษาได้อย่างเดียว, สรุปความ, เขียนโค้ด'],a:0,
+ ex:'Transformer Solves 3 ข้อตามสไลด์: ประมวลผลแบบขนาน (Self-Attention), เข้าใจบริบทโดยรวม, จับความสัมพันธ์ระยะยาวได้ดีและลด Gradient Vanishing'},
+{c:1,q:'ใน Decoder ของ Transformer ชั้นใดที่ป้องกันไม่ให้โมเดลเห็นคำในอนาคต?',
+ opts:['Multi-Head Cross-Attention','Masked Multi-Head Self-Attention','Feed Forward Network','Positional Encoding'],a:1,
+ ex:'Masked Self-Attention ปิดบัง (mask) ตำแหน่งที่ยังไม่ถูกสร้าง เพื่อให้การสร้างคำตอบเป็นแบบทีละคำอย่างถูกต้อง'},
+{c:1,q:'BERT ใช้ส่วนใดของสถาปัตยกรรม Transformer และมีกี่ชั้นตามตัวอย่างในสไลด์?',
+ opts:['Decoder เท่านั้น · 6 ชั้น','Encoder เท่านั้น · 12 ชั้น','ทั้ง Encoder และ Decoder · 24 ชั้น','Cross-Attention เท่านั้น · 12 ชั้น'],a:1,
+ ex:'สไลด์ระบุ "BERT (ใช้เฉพาะ Encoder)" และวาด BERT Encoder 12 ชั้น'},
+{c:1,q:'ข้อใด<b>ไม่ใช่</b>เหตุผลที่ต้องใช้ Token?',
+ opts:['จัดการข้อความได้ทุกภาษา','ลดขนาด Vocabulary','รองรับคำที่ไม่เคยเห็น','เพิ่มจำนวนพารามิเตอร์ของโมเดล'],a:3,
+ ex:'4 เหตุผลตามสไลด์: จัดการทุกภาษา, ลดขนาด Vocabulary, ประมวลผลมีประสิทธิภาพ, รองรับ Unknown Words'},
+{c:1,q:'Subword Tokenization มีข้อดีอย่างไร?',
+ opts:['ทำให้ทุกคำมี 1 Token เสมอ','ลดปัญหาคำที่ไม่เคยเห็น (OOV) และรองรับหลายภาษาได้ดี',
+       'ทำให้โมเดลไม่ต้องใช้ Embedding','เพิ่มขนาด Vocabulary ให้ใหญ่ที่สุด'],a:1,
+ ex:'BPE / WordPiece / SentencePiece แบ่งคำเป็นส่วนย่อยตามความถี่ เช่น "ประเทศไทย" → ["ประ","เทศ","ไทย"]'},
+{c:1,q:'ในกระบวนการ Inference กลยุทธ์ Greedy ทำอะไร?',
+ opts:['สุ่มโทเค็นจากทุกตัวเท่า ๆ กัน','เลือกโทเค็นที่มีความน่าจะเป็นสูงสุดเสมอ',
+       'เลือกโทเค็นที่มีความน่าจะเป็นต่ำสุด','เลือกโทเค็นตามลำดับตัวอักษร'],a:1,
+ ex:'Greedy = เลือกค่าสูงสุดทุกครั้ง ผลลัพธ์จึงเหมือนเดิมทุกรอบ ต่างจาก Top-k / Top-p ที่มีการสุ่ม'},
+{c:1,q:'ตามสไลด์ GPT-3 มีพารามิเตอร์กี่ตัว?',
+ opts:['8B','70B','175B','1.7T+'],a:2,
+ ex:'GPT-3 = 175B · PaLM = 540B · Llama 3 = 8B/70B · GPT-4 = 1.7T+'},
+{c:1,q:'Scaling Law กล่าวว่าอะไร?',
+ opts:['ยิ่งโมเดลเล็ก ยิ่งแม่นยำ','ประสิทธิภาพเพิ่มขึ้นอย่างคาดการณ์ได้เมื่อเพิ่มขนาดโมเดล ข้อมูล และกำลังประมวลผล',
+       'จำนวน Token คงที่ไม่ว่าข้อความจะยาวแค่ไหน','ค่าใช้จ่ายลดลงเมื่อโมเดลใหญ่ขึ้น'],a:1,
+ ex:'โมเดลใหญ่ขึ้น + ข้อมูลมากขึ้น + คำนวณมากขึ้น = ประสิทธิภาพที่ดีขึ้น (เป็นคุณลักษณะเด่นข้อที่ 4 ของ LLMs)'},
+
+/* ===== บทที่ 2 ===== */
+{c:2,q:'ข้อความหลัก (Key Message) ของบทที่ 2 คืออะไร?',
+ opts:['Bigger Model → Better Answer','Better Data → Better LLM Response','More Tokens → More Accuracy','Faster GPU → Faster Answer'],a:1,
+ ex:'ทั้งบทเน้นว่าคุณภาพข้อมูลตั้งต้นส่งผลโดยตรงต่อคุณภาพคำตอบของ LLM'},
+{c:2,q:'ขั้นตอนใดใน Pipeline ทำหน้าที่ลบ HTML, โฆษณา, Header/Footer?',
+ opts:['Collection','Cleaning','Normalization','Chunking'],a:1,
+ ex:'Cleaning = ลบข้อมูลที่ไม่จำเป็น · Normalization = ปรับรูปแบบให้เป็นมาตรฐาน (ช่องว่าง ตัวพิมพ์ Unicode)'},
+{c:2,q:'ข้อมูลจาก API และไฟล์ Log จัดเป็นข้อมูลประเภทใด?',
+ opts:['Structured Data','Semi-Structured Data','Unstructured Data','Binary Data'],a:1,
+ ex:'Semi-Structured (JSON, XML, HTML) — มีคีย์/แท็กช่วยตีความ แต่ไม่เป็นตารางแน่นอน'},
+{c:2,q:'แหล่งข้อมูลใดมีข้อดีคือ "ข้อมูล Real-time เชื่อมต่ออัตโนมัติ" แต่มีข้อจำกัดคือ "ขึ้นกับผู้ให้บริการ มีค่าใช้จ่าย"?',
+ opts:['Internal Documents','Websites','APIs','Books & Publications'],a:2,
+ ex:'ตามตารางเปรียบเทียบแหล่งข้อมูลในสไลด์ Data Collection'},
+{c:2,q:'ตัวอย่าง <code>&lt;div&gt;, &lt;span&gt;, &lt;a href=…&gt;</code> เป็นปัญหาคุณภาพข้อมูลข้อใด?',
+ opts:['Noise','HTML Tags','Broken Text','Inconsistent Format'],a:1,
+ ex:'สไลด์แยกไว้ชัดเจนว่า HTML Tags เป็นปัญหาข้อที่ 5 ส่วน Noise คือโฆษณา/ข้อความแทรก/คำคม'},
+{c:2,q:'“วันที่หลายรูปแบบ, หัวข้อไม่เป็นมาตรฐาน” ตรงกับปัญหาคุณภาพข้อมูลข้อใด?',
+ opts:['Missing Content','Duplicate','Inconsistent Format','Irrelevant Information'],a:2,
+ ex:'Inconsistent Format = รูปแบบข้อมูลไม่สม่ำเสมอ ทำให้ประมวลผลยาก'},
+{c:2,q:'ขั้นตอน Unicode Normalization ทำอะไร?',
+ opts:['แบ่งข้อความเป็น chunk','แปลงอักขระที่มีหลายรูปแบบให้เป็นมาตรฐานเดียวกัน (เช่น NFC)',
+       'ลบเอกสารซ้ำ','เพิ่ม metadata ให้ข้อความ'],a:1,
+ ex:'ตัวอย่างในสไลด์: "café" ที่เขียนได้หลายรูปแบบ → ทำให้เป็นรูปแบบเดียวกัน'},
+{c:2,q:'วิธีตรวจจับ Exact Duplicate ที่นิยมใช้คืออะไร?',
+ opts:['เทียบ hash ของข้อความที่ normalize แล้ว','คำนวณ cosine similarity','ใช้ LLM อ่านเปรียบเทียบ','เทียบขนาดไฟล์'],a:0,
+ ex:'Exact Duplicate ใช้ hash (เช่น MD5) เทียบตรง ๆ · Near Duplicate ใช้ค่า similarity เทียบกับ threshold'},
+{c:2,q:'Chunk ขนาด 256 Tokens มีจุดเด่นและจุดด้อยอย่างไร?',
+ opts:['บริบทครอบคลุมมาก แต่ต้นทุนสูง','ละเอียดเจาะจงและต้นทุนต่ำ แต่บริบทครอบคลุมน้อย เสี่ยงตัดขาดบริบท',
+       'สมดุลที่สุดในทุกด้าน','ไม่สามารถใช้ Overlap ได้'],a:1,
+ ex:'256 Tokens: ★★★★★ ความละเอียด, ★☆☆ บริบทที่ครอบคลุม, ต้นทุน Token ต่ำ, เสี่ยงตัดขาดบริบท'},
+{c:2,q:'ถ้า Chunk Size = 600 และต้องการ Overlap 20% ควรตั้ง Overlap และ Step Size เท่าใด?',
+ opts:['Overlap 60, Step 540','Overlap 120, Step 480','Overlap 200, Step 400','Overlap 120, Step 720'],a:1,
+ ex:'Overlap = 20% × 600 = 120 · Step Size = Size − Overlap = 600 − 120 = 480'},
+{c:2,q:'“By Semantic / Meaning” เป็นแนวทาง Chunking ที่เหมาะกับงานใด?',
+ opts:['เอกสารเชิงธุรกิจที่มีตารางและหัวข้อย่อย','การค้นหาเชิงความหมาย','เอกสารทั่วไปที่แบ่งเป็นย่อหน้า','การแบ่งตามจำนวน Token คงที่'],a:1,
+ ex:'Fixed Size = ตามจำนวน token · By Paragraph = เอกสารทั่วไป · By Semantic = ค้นหาเชิงความหมาย · By Structure = เอกสารเชิงธุรกิจ'},
+{c:2,q:'ในตัวอย่างการใช้ Metadata กรองข้อมูล เงื่อนไขที่ระบบใช้คือข้อใด?',
+ opts:['Category = Security, Date ≥ 2023, Source = Internal Report','Author = John Smith, Page = 12–20',
+       'Category = HR, Date ≤ 2020','Source = Website, Language = Thai'],a:0,
+ ex:'ตัวอย่างในสไลด์ได้ผลลัพธ์ 3 ฉบับ: Cyber Risk Assessment Guide (2024), Security Policy Framework (2023), Internal Audit Report (2024)'},
+{c:2,q:'ขั้นตอนสุดท้ายก่อนนำข้อมูลไปสร้าง Embedding คืออะไร?',
+ opts:['Clean Text','Good Chunks','Metadata','Quality Validation'],a:3,
+ ex:'ลำดับคือ Clean Text → Normalized Text → Good Chunks → Metadata → Quality Validation → Ready for Embedding'},
+
+/* ===== บทที่ 3 ===== */
+{c:3,q:'ประโยชน์ข้อใดของ RAG ที่แก้ปัญหา "อัปเดตข้อมูลยาก" โดยตรง?',
+ opts:['ลดปัญหาการสร้างข้อมูลเท็จ','อัปเดตข้อมูลได้ง่ายโดยไม่ต้องฝึกโมเดลใหม่',
+       'อ้างอิงแหล่งที่มาได้','รองรับข้อมูลเฉพาะทางขององค์กร'],a:1,
+ ex:'RAG แยกฐานความรู้ออกจากตัวโมเดล จึงเพิ่ม/แก้เอกสารแล้วสร้าง index ใหม่ได้เลย ไม่ต้อง retrain'},
+{c:3,q:'ใน RAG Pipeline 5 ขั้น ขั้นที่ 3 คืออะไร?',
+ opts:['Chunking','Embedding','Retrieval','Generation'],a:1,
+ ex:'1. Document → 2. Chunking → 3. Embedding → 4. Retrieval → 5. Generation'},
+{c:3,q:'ทำไม Embedding Model ที่ใช้กับ chunks และ query ต้องเป็นตัวเดียวกัน?',
+ opts:['เพื่อประหยัดหน่วยความจำ','เพื่อให้เวกเตอร์อยู่ในสเปซเดียวกัน เปรียบเทียบความคล้ายได้ถูกต้อง',
+       'เพราะ FAISS รองรับโมเดลเดียว','เพื่อให้ได้จำนวน Token เท่ากัน'],a:1,
+ ex:'ถ้าใช้คนละโมเดล เวกเตอร์จะอยู่คนละ vector space ทำให้ค่า cosine similarity ไม่มีความหมาย'},
+{c:3,q:'ไฟล์ <code>embeddings.npy</code> มี shape เป็นอย่างไร?',
+ opts:['(embedding_dim, num_chunks)','(num_chunks, embedding_dim)','(num_pages, num_chunks)','(1, embedding_dim)'],a:1,
+ ex:'shape = (จำนวน chunk, มิติของเวกเตอร์) เช่น (1248, 384) และ dtype = float32'},
+{c:3,q:'Lab ใดสร้างไฟล์ <code>query_embedding.npy</code>?',
+ opts:['lab03_create_embeddings.py','lab04_create_vector_db.py','lab05_query_embedding.py','lab06_similarity_search.py'],a:2,
+ ex:'Lab05 แปลงคำถามของผู้ใช้เป็นเวกเตอร์ แล้ว Lab06 นำไปค้นใน document.index'},
+{c:3,q:'ถ้าค้นเจอ chunk_id = 12 จาก FAISS index ขั้นต่อไปต้องทำอะไร?',
+ opts:['ส่ง id ให้ LLM โดยตรง','ไปดึงข้อความและ metadata จาก chunk_store.json',
+       'สร้าง embedding ใหม่','เพิ่ม id ลงใน config.py'],a:1,
+ ex:'FAISS คืนแค่ id + คะแนน ต้องใช้ chunk_store.json แปลง id เป็นข้อความและ metadata ที่อ่านได้'},
+{c:3,q:'จากผลรัน main.py หากเปลี่ยนโมเดล Embedding เป็นตัวที่ให้เวกเตอร์ 768 มิติ ค่าใดจะเปลี่ยน?',
+ opts:['Total chunks','Total pages','Vector dim','Top-k'],a:2,
+ ex:'Vector dim ขึ้นกับโมเดล Embedding โดยตรง ส่วน Total chunks/pages ขึ้นกับเอกสารและการ chunking'},
+{c:3,q:'โฟลเดอร์ใดถูกระบุว่าเก็บ "ผลลัพธ์ที่ได้จากแต่ละ Lab"?',
+ opts:['data/','outputs/','vector_db/','src/'],a:1,
+ ex:'outputs/ เก็บ extracted_text.json, chunks.json, embeddings.npy, retrieval_results.json'},
+{c:3,q:'ในไฟล์ <code>retrieval_results.json</code> ฟิลด์ใดบอกว่าผลลัพธ์นั้นเกี่ยวข้องมากน้อยเพียงใด?',
+ opts:['chunk_id','rank และ score','metadata','top_k'],a:1,
+ ex:'rank = อันดับ, score = คะแนนความคล้าย เช่น 0.8921 เรียงจากมากไปน้อย'},
+{c:3,q:'เอกสารในโฟลเดอร์ data/ ที่ชื่อ <code>sample_questions.txt</code> มีรูปแบบอย่างไร?',
+ opts:['1 ไฟล์ = 1 คำถาม','แต่ละบรรทัดคือ 1 คำถาม','เก็บเป็น JSON array','เก็บคำถามและคำตอบคู่กัน'],a:1,
+ ex:'สไลด์ระบุว่า "แต่ละบรรทัดคือ 1 คำถาม" ใช้ทดสอบ Retrieval และตรวจสอบคุณภาพ Top-k'},
+
+/* ===== บทที่ 4 ===== */
+{c:4,q:'ในแผนภาพ RAG เชิงวิชาการ สัญลักษณ์ <code>q</code> หมายถึงอะไร?',
+ opts:['user query','query embedding (normalized)','top-k documents','generated answer'],a:1,
+ ex:'x = user query, q = query embedding, d₁…d_k = top-k retrieved documents, y = generated answer'},
+{c:4,q:'ฝั่ง Ingestion (Offline) ประกอบด้วยขั้นตอนใดตามลำดับ?',
+ opts:['Raw Documents → Chunking → Document Embeddings → Vector Database',
+       'User Query → Query Embedding → Similarity Search → LLM',
+       'Raw Documents → Embedding → Chunking → Re-ranking',
+       'Vector Database → Chunking → Raw Documents'],a:0,
+ ex:'Ingestion ทำครั้งเดียวตอนสร้างฐานความรู้ ส่วน Retrieval & Generation ทำทุกครั้งที่ผู้ใช้ถาม'},
+{c:4,q:'BM25 เหมาะกับการค้นหาแบบใดมากที่สุด?',
+ opts:['คำพ้องความหมายและการถามด้วยภาษาพูด','คำ/รหัส/ชื่อเฉพาะที่ต้องตรงกันเป๊ะ',
+       'การสรุปเนื้อหายาว','การแปลภาษา'],a:1,
+ ex:'BM25 = sparse / exact-token search เก่งเรื่องคำที่ตรงกัน ส่วน Dense เก่งเรื่องความหมาย'},
+{c:4,q:'ถ้าเอกสาร A ได้อันดับ 2 จาก BM25 และอันดับ 4 จาก Dense (k = 60) ค่า RRF เท่ากับเท่าใด?',
+ opts:['0.015625','0.031754','0.062500','0.166667'],a:1,
+ ex:'RRF = 1/(60+2) + 1/(60+4) = 0.016129 + 0.015625 = <b>0.031754</b>'},
+{c:4,q:'Cross-Encoder ต่างจาก Bi-Encoder อย่างไร?',
+ opts:['Cross-Encoder เร็วกว่าแต่แม่นน้อยกว่า','Cross-Encoder ใส่คำถามและเอกสารเข้าโมเดลด้วยกัน แม่นกว่าแต่ช้ากว่า',
+       'Cross-Encoder ใช้แทน Embedding Model ได้','ทั้งสองแบบทำงานเหมือนกันทุกประการ'],a:1,
+ ex:'Bi-Encoder เข้ารหัสแยกกัน (เร็ว ใช้ค้นจากหลักล้าน) · Cross-Encoder ใส่คู่กัน (แม่น ใช้กับ 20 ชิ้นตอน rerank)'},
+{c:4,q:'ในระบบตามสไลด์ hybrid_retriever คืนผลลัพธ์กี่ chunk และ reranker ลดเหลือเท่าไร?',
+ opts:['Top 10 → 5','Top 20 → 3','Top 5 → 1','Top 50 → 10'],a:1,
+ ex:'hybrid_retriever: BM25 + dense → RRF, Top 20 chunks · rerankers: cross-encoder 20 → 3'},
+{c:4,q:'โมดูลใดทำหน้าที่เป็น Orchestrator ที่ต่อทุกขั้นตอนเข้าด้วยกัน?',
+ opts:['generator.py','rag_pipeline.py','hybrid_retriever.py','config.py'],a:1,
+ ex:'สไลด์ระบุ rag_pipeline.py — "Orchestrator — wires every stage" และเป็นที่ที่เก็บ conversation ด้วย'},
+{c:4,q:'ไฟล์ <code>metrics.py</code> อยู่ในโฟลเดอร์ใด และคำนวณอะไรบ้าง?',
+ opts:['src/ — คำนวณ embedding','evaluation/ — คำนวณ Hit@k, Recall@k, Precision@k, MRR, nDCG',
+       'labs/ — คำนวณ chunk size','outputs/ — เก็บผลคะแนน'],a:1,
+ ex:'evaluation/metrics.py คำนวณตัวชี้วัดทั้งหมดพร้อม self-test'},
+{c:4,q:'Golden Set ถูกสร้างมาจากอะไร และมี query variants แบบใดบ้าง?',
+ opts:['สร้างจาก chunk_store · verbatim, natural, partial, slang','สร้างจากอินเทอร์เน็ต · easy, medium, hard',
+       'สร้างจาก LLM · true, false','สร้างจากผู้ใช้จริง · short, long'],a:0,
+ ex:'สร้างจาก chunk_store (แต่ระวัง data leakage) แบ่งเป็น verbatim 54, natural 54, partial 30, slang 2'},
+{c:4,q:'nDCG ต่างจาก Recall อย่างไร?',
+ opts:['nDCG สนใจเฉพาะจำนวนที่เจอ ส่วน Recall สนใจลำดับ','nDCG ให้น้ำหนักกับลำดับ (อันดับต้นสำคัญกว่า) ส่วน Recall สนใจแค่ว่าเจอครบไหม',
+       'ทั้งสองเหมือนกัน','nDCG ใช้ได้เฉพาะกับ BM25'],a:1,
+ ex:'DCG@k = Σ rel_i / log₂(i+1) ทำให้ของที่อยู่อันดับต้นได้คะแนนมากกว่า แล้วหารด้วย IDCG เพื่อ normalize'},
+{c:4,q:'ถ้าเอกสารที่เกี่ยวข้องชิ้นแรกอยู่อันดับ 4 ค่า Reciprocal Rank เท่ากับเท่าใด?',
+ opts:['4.00','1.00','0.25','0.00'],a:2,
+ ex:'RR = 1 / อันดับของชิ้นแรกที่เกี่ยวข้อง = 1/4 = 0.25 (ถ้ามีหลายคำถามให้เอามาเฉลี่ยเป็น MRR)'},
+
+/* ===== บทที่ 5 ===== */
+{c:5,q:'ระบบสร้างชื่อบทความและ DOI ที่ดูสมจริงแต่ไม่มีอยู่จริง — ปัญหานี้เกิดในช่วงใด?',
+ opts:['Chunking','Data Cleaning','LLM Generation','Vector Database'],a:2,
+ ex:'โจทย์ที่ 1 — Hallucination เกิดที่ช่วง Retrieved Context → LLM → Generated Answer แก้ด้วยการต่อ RAG ให้มีหลักฐานอ้างอิง'},
+{c:5,q:'“สุนัขกัดคน” กับ “คนกัดสุนัข” ถูกแปลเหมือนกัน — ส่วนใดของ Transformer รับผิดชอบเรื่องนี้?',
+ opts:['Self-Attention','Feed Forward Network','Position Encoding','Softmax Layer'],a:2,
+ ex:'โจทย์ที่ 2 — Positional Encoding ให้ข้อมูลลำดับ ถ้าขาดไปโมเดลจะมองประโยคเป็นแค่ถุงคำ'},
+{c:5,q:'พบเอกสารซ้ำหลายสำเนาและข้อความ <code>Data---Processing\\_is\\@Important!!!</code> ก่อนสร้าง Embedding — เกิดในช่วงใด?',
+ opts:['Data Cleaning / Normalization (Offline / Ingestion)','Ranking / Re-ranking','LLM Generation','Evaluation'],a:0,
+ ex:'โจทย์ที่ 3 — เป็นปัญหา Data Quality (Duplicate, Noise, Broken Text, Normalization) ส่งผลกระทบต่อทุกขั้นตอนถัดไป'},
+{c:5,q:'Chunk หนึ่งชิ้นมีหลายหัวข้อรวมกัน ทำให้ดึงมาแล้วมีข้อมูลไม่เกี่ยวข้องปนมามาก — สาเหตุคืออะไร?',
+ opts:['Chunk เล็กเกินไป','Chunk ใหญ่เกินไป','Overlap มากเกินไป','ไม่มี Metadata'],a:1,
+ ex:'โจทย์ที่ 4 — Chunk ใหญ่เกินไปทำให้บริบทกว้าง Precision ลด · Chunk เล็กเกินไปทำให้ประโยคที่สัมพันธ์กันถูกตัดแยก'},
+{c:5,q:'ถาม “ระเบียบล่าสุด” แต่ระบบดึงฉบับปี 2567 มาให้ ทั้งที่มีฉบับปี 2569 อยู่ — ควรแก้อย่างไร?',
+ opts:['เพิ่ม Chunk Size','เพิ่ม Metadata Filtering (กรองปี/ประเภท/หน่วยงาน) ก่อน Similarity Search',
+       'เปลี่ยน LLM เป็นรุ่นใหม่','ลดค่า Temperature'],a:1,
+ ex:'โจทย์ที่ 5 — Similarity Search วัดแค่ความใกล้เคียงทางความหมาย ไม่เข้าใจคำว่า "ล่าสุด" เชิงเวลา ต้องกรองด้วย Metadata'},
+{c:5,q:'Similarity Search คืน Top-20 แต่ chunk ที่ตอบตรงที่สุดอยู่อันดับ 14 และระบบส่งแค่ Top-5 — ปัญหาหลักอยู่ที่ไหน?',
+ opts:['Retrieval','Ranking','Generation','Chunking'],a:1,
+ ex:'โจทย์ที่ 6 — Retrieval ทำงานถูกแล้ว (เจอใน Top-20) และ LLM ยังไม่เห็นข้อมูลด้วยซ้ำ ปัญหาจึงอยู่ที่ Ranking แก้ด้วย Re-ranking'},
+{c:5,q:'Chunk ที่ค้นได้ระบุ 10 วัน แต่ LLM ตอบ 15 วันและเพิ่มรายละเอียดเอง — ควรวัดด้วยแนวคิดใด?',
+ opts:['Recall@k','Faithfulness / Grounded Generation','Precision@k','Token Cost'],a:1,
+ ex:'โจทย์ที่ 7 — Faithfulness วัดว่าคำตอบยึดตาม Context จริงหรือไม่ แก้ด้วย Prompt ที่บังคับให้ตอบจาก Context เท่านั้น'},
+{c:5,q:'จาก config: USE_HYBRID=True, USE_RERANK=False, USE_MEMORY=True, SHOW_SOURCES=False ข้อใดถูกต้อง?',
+ opts:['ค้นแบบ Hybrid · ไม่ Re-rank · ใช้บทสนทนาก่อนหน้าได้ · ไม่แสดงแหล่งที่มา',
+       'ค้นแบบ Dense · Re-rank · ไม่ใช้ Memory · แสดงแหล่งที่มา',
+       'ค้นแบบ Hybrid · Re-rank · ใช้ Memory · แสดงแหล่งที่มา',
+       'ไม่เรียก LLM เลย'],a:0,
+ ex:'โจทย์ที่ 8 — อ่าน flag ทีละตัว: Hybrid ✓ / Rerank ✗ / Memory ✓ / Sources ✗'},
+{c:5,q:'CHUNK_SIZE = 400 และ CHUNK_OVERLAP = 50 → Chunk ถัดไปมีข้อมูลซ้ำจาก Chunk ก่อนหน้ากี่หน่วย และ Step Size เท่าใด?',
+ opts:['50 หน่วย · Step 350','400 หน่วย · Step 400','50 หน่วย · Step 450','350 หน่วย · Step 50'],a:0,
+ ex:'โจทย์ที่ 9 ข้อ 1 — ข้อมูลซ้ำ = CHUNK_OVERLAP = 50 · Step Size = 400 − 50 = 350 · สัดส่วน overlap = 12.5%'},
+{c:5,q:'Relevant Document ไม่ติด Top-5 แต่ติด Top-10 ควรตีความว่าอย่างไร?',
+ opts:['Retriever หาไม่เจอเลย ต้องสร้าง index ใหม่','Retriever หาเจอได้ แต่คุณภาพลำดับ (Ranking) ยังไม่ดีพอ',
+       'LLM ตอบผิด ต้องแก้ Prompt','ข้อมูลใน Knowledge Base ผิด'],a:1,
+ ex:'โจทย์ที่ 9 ข้อ 3 — เอกสารที่เกี่ยวข้องอยู่ลึกเกินไป ต้องปรับ Ranking เช่นเปิด Re-ranking หรือใช้ Hybrid'},
+{c:5,q:'ระบบตอบคำถามต่อเนื่องไม่ได้ ถามว่า “แล้วข้อ 2 ล่ะ” แล้วไม่เข้าใจ — ควรเปิดอะไร?',
+ opts:['USE_HYBRID','USE_RERANK','USE_MEMORY','USE_QUERY_TRANSFORM'],a:2,
+ ex:'Memory เก็บบทสนทนา 6 turns ล่าสุด ทำให้ตอบ follow-up questions ได้'},
+{c:5,q:'เทคนิคการวิเคราะห์ปัญหาแบบไล่ทีละชั้นที่ควรใช้ในข้อสอบชุดนี้คือข้อใด?',
+ opts:['เดาจากคำที่ปรากฏในโจทย์','ถามว่า ① ค้นเจอไหม ② เจอแล้วเรียงถูกไหม ③ เรียงถูกแล้วตอบถูกไหม',
+       'ตอบว่าเป็นปัญหาที่ LLM เสมอ','ตอบว่าเป็นปัญหาที่ Chunking เสมอ'],a:1,
+ ex:'ไม่เจอเลย = Retrieval/Embedding/Chunking · เจอแต่อยู่ลึก = Ranking · Context ถูกแต่ตอบผิด = Generation'}
+];
+
+var cur=[], tId=null, tLeft=0, tTotal=0;
+function startExam(){
+  var scope=document.getElementById('scope').value;
+  var n=parseInt(document.getElementById('count').value,10);
+  var pool=BANK.filter(function(q){ return scope==='all'||String(q.c)===scope; });
+  pool=pool.slice().sort(function(){return Math.random()-0.5;});
+  cur=pool.slice(0,Math.min(n,pool.length));
+  var html=cur.map(function(q,i){
+    return '<div class="q" id="eq'+i+'"><div class="qt"><span class="qn">'+(i+1)+'</span>'+
+      '<span class="tag b" style="margin-right:8px">บทที่ '+q.c+'</span>'+q.q+'</div>'+
+      q.opts.map(function(o,j){
+        return '<label class="opt" data-i="'+i+'" data-j="'+j+'"><input type="radio" name="eq'+i+'" value="'+j+'">'+o+'</label>';
+      }).join('')+
+      '<div class="expl" id="ee'+i+'"><b>เฉลย:</b> '+q.opts[q.a]+'<br>'+q.ex+'</div></div>';
+  }).join('');
+  html+='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">'+
+    '<button class="btn" onclick="gradeExam()">ตรวจคำตอบ</button>'+
+    '<button class="btn ghost" onclick="startExam()">สุ่มชุดใหม่</button></div>';
+  document.getElementById('qq').innerHTML=html;
+  document.getElementById('resultCard').innerHTML='<div class="muted">ยังไม่มีผลคะแนน — ทำข้อสอบให้เสร็จแล้วกด “ตรวจคำตอบ”</div>';
+  document.getElementById('exam').scrollIntoView({behavior:'smooth'});
+
+  var mins=parseInt(document.getElementById('timer').value,10);
+  if(tId){clearInterval(tId); tId=null;}
+  if(mins>0){
+    tTotal=mins*60; tLeft=tTotal;
+    document.getElementById('timerBar').style.display='block';
+    tick();
+    tId=setInterval(function(){ tLeft--; tick(); if(tLeft<=0){ clearInterval(tId); tId=null; gradeExam(); } },1000);
+  } else {
+    document.getElementById('timerBar').style.display='none';
+  }
+}
+function tick(){
+  var m=Math.floor(tLeft/60), s=tLeft%60;
+  document.getElementById('clock').textContent=(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+  document.getElementById('clockBar').style.width=(tLeft/tTotal*100)+'%';
+  var done=cur.filter(function(_,i){return document.querySelector('input[name="eq'+i+'"]:checked');}).length;
+  document.getElementById('progress').textContent='ตอบแล้ว '+done+' / '+cur.length+' ข้อ';
+}
+function gradeExam(){
+  if(tId){clearInterval(tId); tId=null;}
+  var score=0, byCh={};
+  cur.forEach(function(q,i){
+    byCh[q.c]=byCh[q.c]||{ok:0,all:0};
+    byCh[q.c].all++;
+    var sel=document.querySelector('input[name="eq'+i+'"]:checked');
+    document.querySelectorAll('.opt[data-i="'+i+'"]').forEach(function(l){l.classList.remove('correct','wrong');});
+    if(sel){
+      var j=+sel.value;
+      if(j===q.a){ score++; byCh[q.c].ok++; document.querySelector('.opt[data-i="'+i+'"][data-j="'+j+'"]').classList.add('correct'); }
+      else{
+        document.querySelector('.opt[data-i="'+i+'"][data-j="'+j+'"]').classList.add('wrong');
+        document.querySelector('.opt[data-i="'+i+'"][data-j="'+q.a+'"]').classList.add('correct');
+      }
+    } else {
+      document.querySelector('.opt[data-i="'+i+'"][data-j="'+q.a+'"]').classList.add('correct');
+    }
+    document.getElementById('ee'+i).classList.add('show');
+  });
+  var pct=Math.round(score/cur.length*100);
+  var msg=pct>=80?'🎉 เยี่ยมมาก พร้อมสอบแล้ว!':pct>=60?'👍 ดีแล้ว ทบทวนบทที่คะแนนน้อยอีกนิด':'📚 ควรกลับไปอ่านเนื้อหาแล้วลองใหม่';
+  var rows=Object.keys(byCh).sort().map(function(c){
+    var b=byCh[c], p=Math.round(b.ok/b.all*100);
+    return '<tr><td>บทที่ '+c+'</td><td>'+b.ok+' / '+b.all+'</td><td>'+p+'%</td>'+
+      '<td><div class="bar" style="min-width:120px"><i style="width:'+p+'%"></i></div></td>'+
+      '<td>'+(p>=80?'<span class="tag g">แม่นแล้ว</span>':p>=50?'<span class="tag a">ทบทวนอีกนิด</span>':'<span class="tag r">ต้องอ่านใหม่</span>')+'</td></tr>';
+  }).join('');
+  var links={1:'ch1.html',2:'ch2.html',3:'ch3.html',4:'ch4.html',5:'ch5.html'};
+  var weak=Object.keys(byCh).filter(function(c){return byCh[c].ok/byCh[c].all<0.8;});
+  document.getElementById('resultCard').innerHTML=
+    '<div class="score" style="margin-top:0">ได้ '+score+' / '+cur.length+' ข้อ ('+pct+'%) — '+msg+'</div>'+
+    '<div class="table-wrap" style="margin-top:14px"><table><tr><th>บท</th><th>คะแนน</th><th>%</th><th></th><th>สถานะ</th></tr>'+rows+'</table></div>'+
+    (weak.length?'<div class="note warn" style="margin-top:12px"><b>แนะนำให้กลับไปทบทวน:</b> '+
+      weak.map(function(c){return '<a href="'+links[c]+'">บทที่ '+c+'</a>';}).join(' · ')+'</div>'
+     :'<div class="note ok" style="margin-top:12px">ทำได้ดีทุกบท! ลองเพิ่มจำนวนข้อหรือจับเวลาให้สั้นลงเพื่อฝึกความเร็ว</div>');
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+document.addEventListener('change',function(e){ if(tId) tick(); });
+</script>
+</body>
+</html>

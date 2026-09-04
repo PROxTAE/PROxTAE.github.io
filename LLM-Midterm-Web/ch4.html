@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4 · RAG System Development I</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html">หน้าแรก</a>
+    <a href="ch1.html">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html">บทที่ 3</a>
+    <a href="ch4.html" class="active">บทที่ 4</a>
+    <a href="ch5.html">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>บทที่ 4 · RAG Development I</h4>
+    <a href="#s1">1. แผนภาพ RAG เชิงวิชาการ</a>
+    <a href="#s2">2. สถาปัตยกรรม 3 เฟส</a>
+    <a href="#s3">3. เฟส BUILD</a>
+    <a href="#s4">4. เฟส QUERY</a>
+    <a href="#s5">5. Config Flags &amp; ตัวจำลอง</a>
+    <a href="#s6">6. Hybrid Retrieval &amp; RRF</a>
+    <a href="#s7">7. Re-ranking</a>
+    <a href="#s8">8. เฟส EVALUATION</a>
+    <a href="#s9">9. ตัวชี้วัด &amp; วิธีคำนวณ</a>
+    <a href="#s10">10. โครงสร้างโปรเจกต์เต็ม</a>
+    <a href="#s11">11. แบบทดสอบ</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>บทที่ 4 · RAG System Development I</h1>
+      <p>ยกระดับจาก RAG พื้นฐานในบทที่ 3 ไปสู่ระบบจริงที่มี <b>3 เฟส: BUILD → QUERY → EVALUATION</b>
+         พร้อมของเพิ่ม เช่น Hybrid Retrieval, Re-ranking, Memory และการวัดผลด้วย Golden Set</p>
+      <div class="pills"><span>Ingestion vs Online</span><span>BM25 + Dense + RRF</span><span>Cross-Encoder Rerank</span><span>Hit@k · MRR · nDCG</span></div>
+    </div>
+
+    <!-- 1 -->
+    <h2 class="sec" id="s1"><span class="num">1</span>แผนภาพ RAG เชิงวิชาการ <span class="tag r">ภาพนี้ออกสอบแน่</span></h2>
+    <div class="card">
+      <p class="lead">แบ่งเป็น 2 ฝั่งชัดเจน: <b>① Ingestion (Offline)</b> ทำครั้งเดียวตอนสร้าง และ
+        <b>② Retrieval &amp; Generation (Online)</b> ทำทุกครั้งที่ผู้ใช้ถาม</p>
+
+      <h3>① Ingestion (Offline)</h3>
+      <div class="flow">
+        <div class="node"><div class="n-t">Raw Documents</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">Chunking</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">Document Embeddings</div>
+          <div class="n-d"><code>[0.21,-0.31,…]</code><br><code>[-0.11,0.73,…]</code><br><code>[0.05,-0.14,…]</code></div></div>
+        <div class="arrow">→</div>
+        <div class="node p"><div class="n-t">Vector Database</div><div class="n-d">Vector Index</div></div>
+      </div>
+
+      <h3>② Retrieval &amp; Generation (Online)</h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">User Query (x)</div></div><div class="arrow">→</div>
+        <div class="node b"><div class="n-t">Query Embedding (q)</div><div class="n-d">Normalized · <code>[0.12, -0.37, …]</code></div></div>
+      </div>
+      <div class="flow">
+        <div class="node" style="border-style:dashed"><div class="n-t">Metadata Filtering</div>
+          <div class="n-d"><span class="tag">Optional</span> Filter by source, date, category, etc.</div></div>
+        <div class="arrow">→</div>
+        <div class="node g"><div class="n-t">Similarity Search</div><div class="n-d">Exact Nearest Neighbor — ค้นในดัชนีเวกเตอร์</div></div>
+        <div class="arrow">→</div>
+        <div class="node a"><div class="n-t">Top-k Retrieved Documents</div><div class="n-d">d₁, d₂, …, d<sub>k</sub></div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="border-style:dashed"><div class="n-t">Re-ranking</div>
+          <div class="n-d"><span class="tag">Optional</span> Improve relevance and remove noise</div></div>
+        <div class="arrow">→</div>
+        <div class="node p"><div class="n-t">LLM with Augmented Context</div></div>
+        <div class="arrow">→</div>
+        <div class="node t"><div class="n-t">Generated Answer (y)</div></div>
+      </div>
+
+      <div class="note key"><b>สัญลักษณ์ที่ต้องจำ:</b>
+        <code>x</code> = user query · <code>q</code> = query embedding (normalized) ·
+        <code>d₁ … d_k</code> = top-k retrieved documents · <code>y</code> = generated answer<br>
+        <b>ขั้นที่เป็น Optional มี 2 ขั้น:</b> Metadata Filtering (ก่อนค้น) และ Re-ranking (หลังค้น)</div>
+    </div>
+
+    <!-- 2 -->
+    <h2 class="sec" id="s2"><span class="num">2</span>สถาปัตยกรรมระบบจริง — 3 เฟส</h2>
+    <div class="card">
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)">① BUILD</div>
+          <div class="muted"><b>Prepare dataset</b><br>คำสั่ง: <code>python build_index.py</code><br>
+            สร้างดัชนีทั้งหมดจาก Knowledge Base — ทำครั้งเดียว (หรือเมื่อข้อมูลเปลี่ยน)</div></div>
+        <div class="tile" style="border-color:var(--green)">
+          <div class="t-h" style="color:var(--green)">② QUERY</div>
+          <div class="muted"><b>Answer questions</b><br>คำสั่ง: <code>python main.py</code><br>
+            รับคำถามผู้ใช้ → ค้นคืน → (rerank) → สร้างคำตอบพร้อม citation</div></div>
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)">③ EVALUATION</div>
+          <div class="muted"><b>Measure and improve</b><br>ใช้ Golden Set วัดคุณภาพทั้ง Retrieval และ Generation
+            <br><span class="tag p">No data leakage</span></div></div>
+      </div>
+
+      <h3>ป้ายสีในแผนภาพ (Legend) <span class="tag a">ข้อสอบอาจถามว่าอะไรเปิด/ปิดโดยค่าเริ่มต้น</span></h3>
+      <div class="table-wrap"><table>
+        <tr><th>สี/รูปแบบ</th><th>ความหมาย</th><th>ตัวอย่าง</th></tr>
+        <tr><td><span class="tag a">ส้ม</span></td><td><b>Always ON</b> — ทำงานเสมอ</td><td>document_loader, text_splitter, embedding_model, vector_store, hybrid_retriever, generator</td></tr>
+        <tr><td><span class="tag g">เขียว</span></td><td><b>Configurable</b> — เปิดผ่าน config.py</td><td>memory, index_meta</td></tr>
+        <tr><td><span class="tag">เส้นประ</span></td><td><b>Disabled by default</b> — ปิดไว้โดยค่าเริ่มต้น</td><td>query_transform (rewrite/multi/HyDE), rerankers (cross-encoder)</td></tr>
+        <tr><td><span class="tag b">น้ำเงิน</span></td><td>Data / Resources</td><td>data/, vector_db/, golden_set.json</td></tr>
+        <tr><td><span class="tag p">ม่วง</span></td><td>Outputs / Reports</td><td>outputs/eval_retrieval.json, outputs/eval_generation.json</td></tr>
+      </table></div>
+    </div>
+
+    <!-- 3 -->
+    <h2 class="sec" id="s3"><span class="num">3</span>เฟส BUILD — <code>python build_index.py</code></h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">Knowledge Base</div><div class="n-d"><code>data/sex_q_a.txt</code><br><b>391 Q&amp;A</b></div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">document_loader</div><div class="n-d">Parse files from Q&amp;A<br><b>391 records</b></div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">text_splitter</div><div class="n-d">Split text into chunks<br><b>541 chunks</b></div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">embedding_model</div><div class="n-d">MiniLM multilingual<br><b>541 × 384</b></div></div>
+      </div>
+      <div class="flow">
+        <div class="node p"><div class="n-t">vector_store</div><div class="n-d">FAISS index (dense)</div></div>
+        <div class="node p"><div class="n-t">build_bm25</div><div class="n-d">Built in hybrid_retriever (sparse)</div></div>
+        <div class="arrow">→</div>
+        <div class="node t"><div class="n-t">vector_db/</div>
+          <div class="n-d"><code>document.index</code><br><code>bm25_index.pkl</code><br><code>chunk_store.json</code></div></div>
+      </div>
+      <div class="flow">
+        <div class="node g"><div class="n-t">index_meta.py</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">vector_db/index_meta.json</div>
+          <div class="n-d">Save dataset info: CHUNK_SIZE และ metadata — ใช้ตรวจว่า index ตรงกับข้อมูลปัจจุบันหรือไม่</div></div>
+      </div>
+
+      <div class="calc">
+        <div class="step"><span class="lbl">ตัวเลขที่ต้องจำจากเฟส BUILD</span></div>
+        <div class="step">Knowledge Base: <b>391 Q&amp;A pairs</b> (8 หมวดหมู่) → หลัง Chunking ได้ <b>541 chunks</b></div>
+        <div class="step">อัตราส่วนการแตกชิ้น = 541 / 391 ≈ <b>1.38 chunk ต่อ 1 Q&amp;A</b> (บาง Q&amp;A ยาวจึงถูกแบ่งมากกว่า 1 ชิ้น)</div>
+        <div class="step">Embedding Matrix shape = <b>(541, 384)</b> → มี 541 × 384 = <b>207,744</b> ค่า</div>
+        <div class="step"><span class="lbl">ระบบสร้างดัชนี 2 แบบพร้อมกัน</span>
+          <b>Dense (FAISS)</b> = ค้นตามความหมาย · <b>Sparse (BM25)</b> = ค้นตามคำที่ตรงกันเป๊ะ — จึงเป็นที่มาของ Hybrid</div>
+      </div>
+      <div class="note warn"><b>สำคัญ:</b> ถ้าแก้ไฟล์ <code>data/sex_q_a.txt</code> <b>ต้องรัน <code>build_index.py</code> ใหม่</b>
+        ไม่งั้น index จะเก่า (stale) — นี่คือหน้าที่ของ <code>index_meta.json</code> ที่เก็บ “ลายนิ้วมือ” ของชุดข้อมูลไว้ตรวจสอบ</div>
+    </div>
+
+    <!-- 4 -->
+    <h2 class="sec" id="s4"><span class="num">4</span>เฟส QUERY — <code>python main.py</code></h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">User Question</div></div><div class="arrow">→</div>
+        <div class="node" style="border-style:dashed"><div class="n-t">query_transform</div>
+          <div class="n-d">Rewrite · multi · HyDE<br><span class="tag r">OFF by default</span></div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">hybrid_retriever</div>
+          <div class="n-d">BM25 + dense → RRF<br><b>Top 20 chunks</b></div></div><div class="arrow">→</div>
+        <div class="node" style="border-style:dashed"><div class="n-t">rerankers</div>
+          <div class="n-d">cross-encoder: <b>20 → 3</b><br><span class="tag r">OFF by default</span></div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">generator</div>
+          <div class="n-d">Generate answer via OpenAI<br>(ollama · openai · gemini)</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">Answer</div>
+          <div class="n-d">Return response + citations <code>[1] [2]</code> ตรวจสอบได้</div></div>
+      </div>
+
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--green)">
+          <div class="t-h" style="color:var(--green)">memory · last 6 turns</div>
+          <div class="muted">เก็บประวัติการสนทนา (เช่น “previous answer”) บันทึกอยู่ใน <code>src/rag_pipeline.py</code>
+            ใช้สำหรับคำถามต่อเนื่อง (follow-up questions)<br>
+            <b>เก็บย้อนหลัง 6 turns</b></div></div>
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)">main.py loads index_meta</div>
+          <div class="muted">ตรวจสอบชุดข้อมูล และสร้าง index ใหม่ถ้าจำเป็น (Check dataset and build new index if needed)</div></div>
+      </div>
+
+      <h3>โมดูลที่เกี่ยวข้องในเฟส QUERY</h3>
+      <div class="table-wrap"><table>
+        <tr><th>โมดูล</th><th>หน้าที่</th><th>ค่าเริ่มต้น</th></tr>
+        <tr><td><code>query_transform.py</code></td><td>rewrite · multi-query · HyDE — ปรับ/ขยายคำถามให้ค้นเจอง่ายขึ้น</td><td><span class="tag r">ปิด</span></td></tr>
+        <tr><td><code>hybrid_retriever.py</code></td><td>BM25 + dense + RRF fusion — ค้นคืนแบบผสม คืน Top 20</td><td><span class="tag g">เปิด</span></td></tr>
+        <tr><td><code>rerankers.py</code></td><td>Cross-encoder reranking — จัดอันดับใหม่ 20 → 3</td><td><span class="tag r">ปิด</span></td></tr>
+        <tr><td><code>prompt_templates.py</code></td><td>รวม prompt ทั้งหมดไว้ที่เดียว (All prompts in one place)</td><td><span class="tag g">เปิด</span></td></tr>
+        <tr><td><code>generator.py</code></td><td>LLM answer generation (ollama / openai / gemini)</td><td><span class="tag g">เปิด</span></td></tr>
+        <tr><td><code>memory.py</code></td><td>Conversation history — เก็บ 6 turns ล่าสุด</td><td><span class="tag a">ปรับได้</span></td></tr>
+        <tr><td><code>rag_pipeline.py</code></td><td><b>Orchestrator</b> — ต่อทุกขั้นตอนเข้าด้วยกัน (wires every stage)</td><td><span class="tag g">เปิด</span></td></tr>
+      </table></div>
+    </div>
+
+    <!-- 5 -->
+    <h2 class="sec" id="s5"><span class="num">5</span>Config Flags — อ่านค่าแล้วทำนายพฤติกรรม</h2>
+    <div class="card">
+      <p class="lead">Flag ทั้งหมดอยู่ใน <code>config.py</code>:
+        <code>USE_HYBRID</code> · <code>USE_RERANK</code> · <code>USE_QUERY_TRANSFORM</code> ·
+        <code>USE_MEMORY</code> · <code>USE_LLM</code> · <code>SHOW_DEBUG</code></p>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 1</span>ตัวจำลอง Configuration</div>
+        <p class="muted">เปิด/ปิด flag แล้วดูว่าเส้นทางการทำงานของระบบเปลี่ยนไปอย่างไร —
+          ทักษะนี้ตรงกับ <a href="ch5.html#p8">โจทย์ที่ 8 ในบทที่ 5</a> เป๊ะ ๆ</p>
+        <div class="ctrl" id="cfgCtrl"></div>
+        <div class="out" id="cfgOut"></div>
+        <div class="calc" id="cfgCalc"></div>
+      </div>
+
+      <div class="note warn"><b>ข้อสังเกตสำคัญจากสไลด์:</b> ถ้า <code>USE_LLM = False</code> → <b>ระบบไม่เรียก LLM เลย</b>
+        (non-LLM mode, ไม่มีการ mock คำตอบ) และการประเมิน <code>eval_generation</code> จะ<b>ไม่ใช้ LLM เป็นผู้ตัดสิน (no LLM judge)</b></div>
+    </div>
+
+    <!-- 6 -->
+    <h2 class="sec" id="s6"><span class="num">6</span>Hybrid Retrieval — BM25 + Dense + RRF</h2>
+    <div class="card">
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--amber)">
+          <div class="t-h" style="color:var(--amber)">BM25 (Sparse)</div>
+          <div class="muted">ค้นจาก <b>คำที่ตรงกันเป๊ะ</b> (exact-token search) เก็บใน <code>bm25_index.pkl</code><br>
+            <span class="tag g">เก่ง:</span> ชื่อเฉพาะ รหัส ตัวเลข คำศัพท์เทคนิค<br>
+            <span class="tag r">ไม่เก่ง:</span> คำพ้องความหมาย การถามด้วยคำอื่น</div></div>
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)">Dense (Vector)</div>
+          <div class="muted">ค้นจาก <b>ความหมาย</b> (semantic search) เก็บใน <code>document.index</code> (FAISS)<br>
+            <span class="tag g">เก่ง:</span> คำพ้อง ถามคนละคำแต่ความหมายเดียวกัน<br>
+            <span class="tag r">ไม่เก่ง:</span> รหัส/ตัวเลขที่ต้องตรงเป๊ะ</div></div>
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)">RRF (Fusion)</div>
+          <div class="muted">Reciprocal Rank Fusion — รวมผลจากทั้งสองวิธี โดยใช้ <b>อันดับ (rank)</b> ไม่ใช่คะแนนดิบ
+            จึงรวมผลจากระบบที่สเกลคะแนนต่างกันได้</div></div>
+      </div>
+
+      <div class="formula">RRF(d) = Σ<sub>ระบบ i</sub> &nbsp; 1 / ( k + rank<sub>i</sub>(d) ) &nbsp;&nbsp; โดยทั่วไปใช้ k = 60</div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 2</span>คำนวณ RRF ทีละขั้น</div>
+        <p class="muted">สมมติ BM25 และ Dense ให้อันดับเอกสารต่างกัน ลองดูว่า RRF รวมผลแล้วได้อันดับใหม่อย่างไร
+          (แก้ตัวเลขอันดับได้)</p>
+        <div id="rrfRows"></div>
+        <div class="ctrl"><label>ค่า k = <b id="rrfKL">60</b>
+          <input type="range" id="rrfK" min="1" max="100" value="60" oninput="runRRF()"></label></div>
+        <div class="out" id="rrfOut"></div>
+        <div class="calc" id="rrfCalc"></div>
+      </div>
+      <div class="note key"><b>ทำไมต้อง Hybrid?</b> คำถามจริงของผู้ใช้มีทั้งแบบ “ถามด้วยคำในเอกสารเป๊ะ ๆ” (BM25 เก่ง)
+        และ “ถามด้วยภาษาพูดของตัวเอง” (Dense เก่ง) — การรวมสองอย่างจึงครอบคลุมกว่าใช้อย่างเดียว
+        ในสไลด์เฟส EVALUATION จึงเปรียบเทียบ 4 configs: <b>dense → bm25 → hybrid → hybrid+rerank</b></div>
+    </div>
+
+    <!-- 7 -->
+    <h2 class="sec" id="s7"><span class="num">7</span>Re-ranking — Cross-Encoder</h2>
+    <div class="card">
+      <p class="lead">Retriever คืนมา 20 ชิ้นแต่เรียงลำดับยังไม่ดีพอ → Re-ranker อ่านคู่ (คำถาม, เอกสาร) ทีละคู่แบบละเอียด
+        แล้วจัดอันดับใหม่ เหลือ <b>3 ชิ้นที่ดีที่สุด</b> ส่งให้ LLM</p>
+      <div class="grid g2">
+        <div class="tile"><div class="t-h">Bi-Encoder (ที่ใช้ตอน Retrieval)</div>
+          <div class="muted">เข้ารหัสคำถามและเอกสาร<b>แยกกัน</b> แล้วเทียบเวกเตอร์ → <b>เร็วมาก</b> ค้นจากหลักล้านชิ้นได้
+            แต่แม่นยำน้อยกว่า</div></div>
+        <div class="tile"><div class="t-h">Cross-Encoder (ที่ใช้ตอน Re-ranking)</div>
+          <div class="muted">ใส่คำถาม+เอกสาร<b>เข้าไปด้วยกัน</b>ในโมเดลเดียว → <b>แม่นยำกว่ามาก</b>
+            แต่ช้า จึงใช้ได้เฉพาะกับผลลัพธ์จำนวนน้อย (เช่น 20 ชิ้น)</div></div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 3</span>เห็นผลของ Re-ranking</div>
+        <p class="muted">สถานการณ์จากบทที่ 5 โจทย์ที่ 6: <b>Chunk ที่ตอบได้ตรงที่สุดอยู่อันดับ 14</b> —
+          ถ้าส่งแค่ Top-5 ให้ LLM จะพลาด กดปุ่มดูว่า Re-ranking ช่วยอย่างไร</p>
+        <div class="ctrl">
+          <label>ส่งให้ LLM Top-<b id="rrKL">5</b><input type="range" id="rrK" min="3" max="20" value="5" oninput="drawRerank()"></label>
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="rrOn" onchange="drawRerank()"> เปิด Re-ranking (USE_RERANK = True)</label>
+        </div>
+        <div class="out" id="rrOut"></div>
+        <div class="calc" id="rrCalc"></div>
+      </div>
+    </div>
+
+    <!-- 8 -->
+    <h2 class="sec" id="s8"><span class="num">8</span>เฟส EVALUATION — วัดผลและปรับปรุง</h2>
+    <div class="card">
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)"><code>golden_set.json</code></div>
+          <div class="muted"><b>54 questions · 140 answers</b> · สร้างจาก <code>chunk_store</code><br>
+            แบ่งเป็น 4 รูปแบบคำถาม (query variants):
+            <ul style="margin:6px 0">
+              <li><b>verbatim 54</b> — ถามด้วยถ้อยคำเดียวกับในเอกสารเป๊ะ ๆ</li>
+              <li><b>natural 54</b> — ถามด้วยภาษาธรรมชาติของผู้ใช้</li>
+              <li><b>partial 30</b> — ถามแบบไม่ครบถ้วน</li>
+              <li><b>slang 2</b> — ถามด้วยภาษาพูด/สแลง</li>
+            </ul>
+            <span class="tag p">No data leakage</span> — คำถามประเมินต้องไม่รั่วเข้าไปในข้อมูลฝึก</div></div>
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)">ไฟล์ประเมิน 3 ตัว</div>
+          <div class="muted">
+            <b><code>eval_retrieval.py</code></b> — วัด Hit@k · MRR · nDCG · Recall
+            → รายงาน <code>outputs/eval_retrieval.json</code><br><br>
+            <b><code>eval_generation.py</code></b> — วัด faithfulness · correctness · relevance
+            → รายงาน <code>outputs/eval_generation.json</code><br><br>
+            <b><code>metrics.py</code></b> — คำนวณตัวชี้วัด (Hit@k / MRR / nDCG) + self-test</div></div>
+      </div>
+
+      <h3>เปรียบเทียบ 4 Configurations</h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">dense</div><div class="n-d">baseline ใช้เวกเตอร์อย่างเดียว</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">bm25</div><div class="n-d">ใช้คำตรงอย่างเดียว</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">hybrid</div><div class="n-d">รวมสองแบบด้วย RRF</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">hybrid + rerank</div><div class="n-d">เพิ่ม cross-encoder จัดอันดับใหม่</div></div>
+      </div>
+
+      <h3>ตัวชี้วัดฝั่ง Generation 3 ตัว</h3>
+      <div class="grid g3">
+        <div class="tile"><div class="t-h">Faithfulness</div>
+          <div class="muted">คำตอบ<b>ยึดตาม Context ที่ค้นมาได้จริงหรือไม่</b> — ถ้าแต่งเพิ่มเองแปลว่า faithfulness ต่ำ
+            (ตรงกับ<a href="ch5.html#p7">โจทย์ที่ 7 บทที่ 5</a>)</div></div>
+        <div class="tile"><div class="t-h">Correctness</div>
+          <div class="muted">คำตอบ<b>ถูกต้อง</b>ตามข้อเท็จจริงหรือไม่</div></div>
+        <div class="tile"><div class="t-h">Relevance</div>
+          <div class="muted">คำตอบ<b>ตรงกับคำถาม</b>ที่ผู้ใช้ถามหรือไม่</div></div>
+      </div>
+    </div>
+
+    <!-- 9 -->
+    <h2 class="sec" id="s9"><span class="num">9</span>ตัวชี้วัด Retrieval &amp; วิธีคำนวณ <span class="tag r">คำนวณออกสอบ</span></h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <tr><th>ตัวชี้วัด</th><th>สูตร</th><th>ตอบคำถามว่า</th></tr>
+        <tr><td><b>Hit@k</b></td><td>1 ถ้ามีเอกสารที่เกี่ยวข้องอย่างน้อย 1 ชิ้นใน Top-k, ไม่งั้น 0<br>(เฉลี่ยข้ามทุกคำถาม)</td>
+            <td>“เจออย่างน้อย 1 ชิ้นไหม?”</td></tr>
+        <tr><td><b>Recall@k</b></td><td>(จำนวนเอกสารที่เกี่ยวข้องที่อยู่ใน Top-k) / (จำนวนเอกสารที่เกี่ยวข้องทั้งหมด)</td>
+            <td>“เจอครบแค่ไหน?”</td></tr>
+        <tr><td><b>Precision@k</b></td><td>(จำนวนเอกสารที่เกี่ยวข้องใน Top-k) / k</td>
+            <td>“ที่ดึงมา สะอาดแค่ไหน?”</td></tr>
+        <tr><td><b>MRR</b></td><td>เฉลี่ยของ 1 / (อันดับของเอกสารที่เกี่ยวข้อง<b>ชิ้นแรก</b>)</td>
+            <td>“เจอของที่ใช่<b>เร็ว</b>แค่ไหน?”</td></tr>
+        <tr><td><b>nDCG@k</b></td><td>DCG@k / IDCG@k &nbsp;โดย DCG = Σ rel<sub>i</sub> / log₂(i+1)</td>
+            <td>“เรียงลำดับดีแค่ไหน (ให้น้ำหนักอันดับต้นมากกว่า)?”</td></tr>
+      </table></div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 4</span>เครื่องคิดเลขตัวชี้วัด Retrieval</div>
+        <p class="muted">คลิกที่ผลลัพธ์แต่ละอันดับเพื่อสลับว่าเป็นเอกสาร <b>ที่เกี่ยวข้อง (✔)</b> หรือ <b>ไม่เกี่ยวข้อง (✘)</b>
+          แล้วดูตัวชี้วัดพร้อมวิธีคิดทีละขั้น</p>
+        <div id="mtRank" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div>
+        <div class="ctrl">
+          <label>k = <b id="mtKL">5</b><input type="range" id="mtK" min="1" max="10" value="5" oninput="runMetrics()"></label>
+          <label>จำนวนเอกสารที่เกี่ยวข้องทั้งหมดในฐานข้อมูล
+            <input type="number" id="mtTotal" value="3" min="1" max="10" style="width:80px" oninput="runMetrics()"></label>
+        </div>
+        <div class="out" id="mtOut"></div>
+        <div class="calc" id="mtCalc"></div>
+      </div>
+
+      <div class="note key"><b>เชื่อมกับบทที่ 5 โจทย์ที่ 9:</b> ค่า <code>EVAL_K_VALUES = [1, 3, 5, 10]</code> หมายถึงประเมินที่
+        k = 1 (ดูเฉพาะอันดับ 1), 3, 5 และ 10 — ถ้าเอกสารที่ใช่<b>ไม่ติด Top-5 แต่ติด Top-10</b> แปลว่า
+        <b>Retriever หาเจอ แต่ Ranking ยังไม่ดีพอ</b> → วิธีแก้คือเปิด Re-ranking</div>
+    </div>
+
+    <!-- 10 -->
+    <h2 class="sec" id="s10"><span class="num">10</span>โครงสร้างโปรเจกต์เวอร์ชันเต็ม</h2>
+    <div class="card">
+      <p class="lead">เทียบกับบทที่ 3 มีของเพิ่มมา 3 กลุ่ม: <b>ไฟล์ใน vector_db/ (bm25 + index_meta)</b>,
+        <b>โมดูลใหม่ใน src/</b> และ <b>โฟลเดอร์ evaluation/ ทั้งโฟลเดอร์</b></p>
+<pre><code>RAG-Project/
+├── data/                          # Source documents
+│   ├── sex_q_a.txt                # Knowledge base — 391 Q&amp;A pairs, 8 categories
+│   │                              #   ← แก้ไฟล์นี้เมื่อไร ต้องรัน build_index.py ใหม่
+│   └── golden_set.json            # Evaluation set — 54 items × 4 query variants
+│
+├── outputs/                       # Generated by each lab (gitignored)
+│   ├── extracted_text.json        # Parsed Q&amp;A pairs with line numbers
+│   ├── chunks.json                # 541 text chunks with metadata
+│   ├── embeddings.npy             # Embedding vectors
+│   ├── retrieval_results.json     # Top-k retrieval results
+│   ├── eval_retrieval.json        # Retrieval scores per configuration
+│   └── eval_generation.json       # Answer quality scores
+│
+├── vector_db/                     # Vector database (gitignored)
+│   ├── document.index             # FAISS index — dense · semantic search
+│   ├── bm25_index.pkl             # BM25 index — exact-token search
+│   ├── chunk_store.json           # Chunks + metadata, aligned with FAISS order
+│   └── index_meta.json            # Fingerprint of the dataset this index was built from
+│
+├── labs/                          # Step-by-step lab scripts (lab01–lab07)
+│
+├── src/                           # Reusable core modules
+│   ├── __init__.py
+│   ├── document_loader.py         # File loading and text extraction
+│   ├── text_splitter.py           # Text chunking
+│   ├── embedding_model.py         # Embedding model (cached)
+│   ├── vector_store.py            # FAISS vector database
+│   ├── index_meta.py              # Detect when the index is stale vs the dataset
+│   ├── retriever.py               # Dense-only retrieval (baseline)
+│   ├── hybrid_retriever.py        # BM25 + dense + RRF fusion
+│   ├── rerankers.py               # Cross-encoder reranking
+│   ├── query_transform.py         # rewrite · multi-query · HyDE
+│   ├── prompt_templates.py        # All prompts in one place
+│   ├── generator.py               # LLM answer generation
+│   ├── memory.py                  # Conversation history
+│   └── rag_pipeline.py            # Orchestrator — wires every stage
+│
+├── evaluation/                    # Evaluation harness
+│   ├── __init__.py
+│   ├── metrics.py                 # Hit@k, Recall@k, Precision@k, MRR, nDCG
+│   ├── build_golden_set.py        # Generate the evaluation set
+│   ├── eval_retrieval.py          # Compare retrieval configurations
+│   └── eval_generation.py         # Score answer quality
+│
+├── config.py                      # Project configuration — all settings here
+├── requirements.txt               # Required Python packages
+├── build_index.py                 # Build all indexes in one command
+└── main.py                        # Run the RAG system</code></pre>
+
+      <h3>สิ่งที่เพิ่มขึ้นจากบทที่ 3</h3>
+      <div class="table-wrap"><table>
+        <tr><th>ที่อยู่</th><th>ของใหม่</th><th>ทำไมต้องมี</th></tr>
+        <tr><td><code>data/</code></td><td><code>golden_set.json</code></td><td>ชุดคำถามมาตรฐานสำหรับวัดผล 54 items × 4 variants</td></tr>
+        <tr><td><code>vector_db/</code></td><td><code>bm25_index.pkl</code></td><td>ดัชนีค้นตามคำตรง เพื่อทำ Hybrid</td></tr>
+        <tr><td><code>vector_db/</code></td><td><code>index_meta.json</code></td><td>ตรวจว่า index ตรงกับชุดข้อมูลปัจจุบันหรือไม่ (stale detection)</td></tr>
+        <tr><td><code>src/</code></td><td><code>hybrid_retriever.py</code>, <code>rerankers.py</code>, <code>query_transform.py</code>,
+            <code>prompt_templates.py</code>, <code>generator.py</code>, <code>memory.py</code>, <code>rag_pipeline.py</code>, <code>index_meta.py</code></td>
+            <td>เพิ่มความสามารถฝั่ง Query และรวมทุกอย่างเข้าด้วยกัน</td></tr>
+        <tr><td><code>evaluation/</code></td><td>ทั้งโฟลเดอร์</td><td>วัดผล Retrieval และ Generation อย่างเป็นระบบ</td></tr>
+        <tr><td>root</td><td><code>build_index.py</code></td><td>สร้างดัชนีทั้งหมดด้วยคำสั่งเดียว แยกออกจาก <code>main.py</code></td></tr>
+      </table></div>
+      <div class="note warn"><b>จำให้แม่น:</b> ในบทที่ 3 <code>main.py</code> ทำทั้ง build และ query แต่ในบทที่ 4
+        <b>แยกเป็น <code>build_index.py</code> (BUILD) กับ <code>main.py</code> (QUERY)</b> ชัดเจน</div>
+    </div>
+
+    <!-- 11 -->
+    <div class="quiz">
+      <h3 style="margin-top:0" id="s11">📝 แบบทดสอบท้ายบทที่ 4 (12 ข้อ)</h3>
+      <div id="q4"></div>
+    </div>
+
+    <div class="pager">
+      <a href="ch3.html"><span class="lb">← ก่อนหน้า</span><span class="tt">บทที่ 3 · RAG System</span></a>
+      <a class="next" href="ch5.html"><span class="lb">บทถัดไป →</span><span class="tt">บทที่ 5 · โจทย์วิเคราะห์ 9 ข้อ</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">บทที่ 4 · RAG System Development I — สรุปจากสไลด์ LLM-04.pdf</footer>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------- LAB 1: config simulator ---------- */
+var FLAGS=[
+ {id:'USE_HYBRID', def:true,  on:'ใช้ Hybrid Retrieval (BM25 + Dense รวมด้วย RRF) คืน Top 20',
+   off:'ใช้ Dense retrieval อย่างเดียว (baseline) — จับคำพ้องได้ แต่พลาดคำ/รหัสที่ต้องตรงเป๊ะ'},
+ {id:'USE_RERANK', def:false, on:'เปิด Cross-Encoder Re-ranking จัดอันดับใหม่ 20 → 3 ก่อนส่งให้ LLM',
+   off:'ไม่จัดอันดับใหม่ — ใช้ลำดับที่ Retriever ให้มาเลย เสี่ยงเอกสารที่ใช่อยู่อันดับลึก'},
+ {id:'USE_QUERY_TRANSFORM', def:false, on:'ปรับ/ขยายคำถามก่อนค้น (rewrite · multi-query · HyDE)',
+   off:'ค้นด้วยคำถามดิบของผู้ใช้ตรง ๆ'},
+ {id:'USE_MEMORY', def:true, on:'จำบทสนทนา 6 turns ล่าสุด ตอบคำถามต่อเนื่องได้ (follow-up)',
+   off:'ทุกคำถามเป็นเอกเทศ ไม่รู้จักบริบทก่อนหน้า'},
+ {id:'USE_LLM', def:true, on:'เรียก LLM สร้างคำตอบ (ollama / openai / gemini)',
+   off:'<b>ไม่เรียก LLM เลย</b> (non-LLM mode, ไม่มีการ mock) → คืนเฉพาะ chunk ที่ค้นได้ และ eval_generation จะไม่ใช้ LLM judge'},
+ {id:'SHOW_SOURCES', def:true, on:'แสดงแหล่งที่มา (citations [1] [2]) ให้ผู้ใช้เห็น ตรวจสอบได้',
+   off:'ไม่แสดงแหล่งที่มา — ผู้ใช้ตรวจสอบความถูกต้องเองไม่ได้'}
+];
+(function(){
+  document.getElementById('cfgCtrl').innerHTML=FLAGS.map(function(f,i){
+    return '<label style="flex-direction:row;align-items:center;gap:6px;font-family:var(--mono);font-size:.85rem">'+
+      '<input type="checkbox" id="cf'+i+'" '+(f.def?'checked':'')+' onchange="runCfg()"> '+f.id+'</label>';
+  }).join('');
+  runCfg();
+})();
+function runCfg(){
+  var v=FLAGS.map(function(_,i){return document.getElementById('cf'+i).checked;});
+  var code=FLAGS.map(function(f,i){
+    return '<span style="color:var(--ink-3)">'+f.id.padEnd(20)+'</span>= <b style="color:'+(v[i]?'var(--green)':'var(--red)')+'">'+(v[i]?'True':'False')+'</b>';
+  }).join('<br>');
+
+  var stages=[];
+  stages.push({n:'User Question', on:true});
+  stages.push({n:'Query Transform', on:v[2]});
+  stages.push({n:v[0]?'Hybrid Retrieval (BM25+Dense→RRF)':'Dense Retrieval only', on:true});
+  stages.push({n:'Re-ranking (20→3)', on:v[1]});
+  stages.push({n:'Memory (6 turns)', on:v[3]});
+  stages.push({n:'LLM Generation', on:v[4]});
+  stages.push({n:'Show Sources', on:v[5]});
+  stages.push({n:'Answer', on:true});
+
+  document.getElementById('cfgOut').innerHTML=
+    '<div style="font-family:var(--mono);font-size:.86rem;background:var(--bg-soft);padding:10px 12px;border-radius:9px;white-space:pre-line"># config.py<br>'+code+'</div>'+
+    '<div style="margin-top:12px;font-weight:800">เส้นทางการทำงานจริงของระบบ</div>'+
+    '<div style="margin-top:6px">'+stages.map(function(s){
+      return '<span class="pipe-stage '+(s.on?'ok':'')+'" style="'+(s.on?'':'opacity:.35;text-decoration:line-through')+'">'+
+        (s.on?'✓':'✗')+' '+s.n+'</span>';}).join('<span style="color:var(--ink-3)"> → </span>')+'</div>';
+
+  document.getElementById('cfgCalc').innerHTML=
+    '<div class="step"><span class="lbl">อ่านค่าแล้วทำนายพฤติกรรม (แบบเดียวกับข้อสอบ)</span></div>'+
+    FLAGS.map(function(f,i){
+      return '<div class="step"><b>'+f.id+' = '+(v[i]?'True':'False')+'</b> → '+(v[i]?f.on:f.off)+'</div>';
+    }).join('')+
+    '<div class="step"><span class="lbl">สรุปเป็นประโยคเดียว</span>ระบบนี้จะ'+
+      (v[2]?'ปรับคำถามก่อน แล้ว':'')+
+      (v[0]?'ค้นแบบ Hybrid':'ค้นแบบ Dense อย่างเดียว')+
+      (v[1]?' แล้วจัดอันดับใหม่ด้วย Cross-Encoder':' โดยไม่จัดอันดับใหม่')+
+      (v[3]?' ใช้บทสนทนาก่อนหน้าได้':' ไม่ใช้บทสนทนาก่อนหน้า')+
+      (v[4]?' และให้ LLM สร้างคำตอบ':' และไม่เรียก LLM เลย')+
+      (v[5]?' พร้อมแสดงแหล่งที่มาให้ผู้ใช้เห็น':' โดยผู้ใช้จะไม่เห็นแหล่งที่มา')+'</div>';
+}
+
+/* ---------- LAB 2: RRF ---------- */
+var RRFDOC=[{id:'A', bm:1, de:5},{id:'B', bm:4, de:1},{id:'C', bm:2, de:3},{id:'D', bm:6, de:2},{id:'E', bm:3, de:8}];
+(function(){
+  document.getElementById('rrfRows').innerHTML='<div class="table-wrap"><table><tr><th>เอกสาร</th><th>อันดับจาก BM25</th><th>อันดับจาก Dense</th></tr>'+
+    RRFDOC.map(function(d,i){
+      return '<tr><td><b>'+d.id+'</b></td>'+
+        '<td><input type="number" id="rb'+i+'" value="'+d.bm+'" min="1" max="20" style="width:70px" oninput="runRRF()"></td>'+
+        '<td><input type="number" id="rd'+i+'" value="'+d.de+'" min="1" max="20" style="width:70px" oninput="runRRF()"></td></tr>';
+    }).join('')+'</table></div>';
+  runRRF();
+})();
+function runRRF(){
+  var k=parseInt(document.getElementById('rrfK').value,10);
+  document.getElementById('rrfKL').textContent=k;
+  var rows=RRFDOC.map(function(d,i){
+    var bm=parseInt(document.getElementById('rb'+i).value,10)||1;
+    var de=parseInt(document.getElementById('rd'+i).value,10)||1;
+    return {id:d.id, bm:bm, de:de, s:1/(k+bm)+1/(k+de)};
+  }).sort(function(a,b){return b.s-a.s;});
+  document.getElementById('rrfOut').innerHTML=
+    '<div style="font-weight:800;margin-bottom:6px">อันดับใหม่หลังรวมด้วย RRF</div><div class="table-wrap"><table>'+
+    '<tr><th>อันดับใหม่</th><th>เอกสาร</th><th>BM25 rank</th><th>Dense rank</th><th>RRF score</th></tr>'+
+    rows.map(function(r,i){
+      return '<tr><td><b>'+(i+1)+'</b></td><td><b>'+r.id+'</b></td><td>'+r.bm+'</td><td>'+r.de+'</td><td>'+r.s.toFixed(6)+'</td></tr>';
+    }).join('')+'</table></div>';
+  var t=rows[0];
+  document.getElementById('rrfCalc').innerHTML=
+    '<div class="step"><span class="lbl">สูตร</span>RRF(d) = 1/(k + rank<sub>BM25</sub>) + 1/(k + rank<sub>Dense</sub>) &nbsp; โดย k = '+k+'</div>'+
+    rows.map(function(r){
+      return '<div class="step">เอกสาร '+r.id+': 1/('+k+'+'+r.bm+') + 1/('+k+'+'+r.de+') = '+
+        (1/(k+r.bm)).toFixed(6)+' + '+(1/(k+r.de)).toFixed(6)+' = <b>'+r.s.toFixed(6)+'</b></div>';
+    }).join('')+
+    '<div class="step"><span class="lbl">ผลลัพธ์</span>เอกสาร <b>'+t.id+'</b> ได้อันดับ 1 เพราะติดอันดับดีใน<b>ทั้งสองระบบ</b> '+
+      '(BM25 อันดับ '+t.bm+', Dense อันดับ '+t.de+')</div>'+
+    '<div class="step"><span class="lbl">ทำไมต้องมีค่า k</span>k ทำหน้าที่ลดอิทธิพลของอันดับต้น ๆ ไม่ให้ครอบงำผลรวมมากเกินไป — '+
+      'k น้อย = ให้ความสำคัญกับอันดับ 1 สูงมาก · k มาก (เช่น 60) = อันดับ 1 กับอันดับ 5 ต่างกันไม่มาก จึงรวมผลได้นุ่มนวลกว่า '+
+      '(ลองลาก k ดูว่าอันดับสลับกันไหม)</div>'+
+    '<div class="step"><span class="lbl">จุดเด่นของ RRF</span>ใช้เพียง "อันดับ" ไม่ใช้ "คะแนนดิบ" จึงรวมผลจากระบบที่สเกลคะแนนต่างกันโดยสิ้นเชิง (BM25 กับ cosine) ได้เลย</div>';
+}
+
+/* ---------- LAB 3: rerank demo ---------- */
+var RRDOCS=[];
+(function(){
+  for(var i=1;i<=20;i++){
+    RRDOCS.push({r:i, gold:(i===14), t:(i===14?'ข้อความที่ตอบคำถามได้ตรงที่สุด (Gold)':'ข้อความที่มีคำศัพท์คล้าย Query แต่บริบทไม่ตรง')});
+  }
+  drawRerank();
+})();
+function drawRerank(){
+  var k=parseInt(document.getElementById('rrK').value,10);
+  var on=document.getElementById('rrOn').checked;
+  document.getElementById('rrKL').textContent=k;
+  var list=RRDOCS.map(function(d){return {r:d.r,gold:d.gold,t:d.t};});
+  if(on){ list.sort(function(a,b){ return (b.gold?1:0)-(a.gold?1:0); }); }
+  var goldPos=list.findIndex(function(d){return d.gold;})+1;
+  var hit=goldPos<=k;
+  var html='<div style="display:flex;flex-wrap:wrap;gap:5px">';
+  list.forEach(function(d,i){
+    var inTop=(i+1)<=k;
+    html+='<span class="pipe-stage '+(d.gold?(inTop?'ok':'hit'):'')+'" style="'+(inTop?'':'opacity:.3')+'">'+
+      (i+1)+(d.gold?' ★ GOLD':'')+'</span>';
+  });
+  html+='</div>';
+  html+='<div class="note '+(hit?'ok':'bad')+'" style="margin-top:12px">'+
+    (on?'<b>เปิด Re-ranking:</b> Cross-encoder อ่านคู่ (คำถาม, เอกสาร) ทั้ง 20 ชิ้นแบบละเอียด แล้วดัน Gold ขึ้นมาอันดับ <b>'+goldPos+'</b>'
+       :'<b>ปิด Re-ranking:</b> ใช้ลำดับดิบจาก Retriever — Gold ยังอยู่อันดับ <b>'+goldPos+'</b>')+
+    '<br>ส่งให้ LLM แค่ Top-'+k+' → '+(hit?'✅ <b>LLM ได้รับข้อมูลที่ถูกต้อง</b>':'❌ <b>LLM พลาดข้อมูลสำคัญ → ตอบผิดหรือหลอน</b>')+'</div>';
+  document.getElementById('rrOut').innerHTML=html;
+
+  document.getElementById('rrCalc').innerHTML=
+    '<div class="step"><span class="lbl">วิเคราะห์แบบข้อสอบ</span></div>'+
+    '<div class="step">ขั้นที่ 1 — Gold document อยู่อันดับ <b>'+goldPos+'</b> · ส่งให้ LLM Top-<b>'+k+'</b></div>'+
+    '<div class="step">ขั้นที่ 2 — Hit@'+k+' = '+(hit?'<b>1</b> (เจอ)':'<b>0</b> (ไม่เจอ)')+
+      ' · MRR = 1/'+goldPos+' = <b>'+(1/goldPos).toFixed(4)+'</b></div>'+
+    '<div class="step">ขั้นที่ 3 — ปัญหานี้อยู่ที่ <b>Ranking</b> ไม่ใช่ Retrieval (เพราะ Retriever หาเจอแล้ว อยู่ใน Top-20) '+
+      'และไม่ใช่ Generation (เพราะ LLM ยังไม่ได้เห็นข้อมูลด้วยซ้ำ)</div>'+
+    '<div class="step"><span class="lbl">ทางเลือกในการแก้ 2 ทาง</span>'+
+      '① <b>เพิ่ม k</b> — ได้ Context ครบขึ้น แต่ Cost สูงขึ้นและมี noise ปน<br>'+
+      '② <b>เปิด Re-ranking</b> — ดันของที่ใช่ขึ้นบน โดยไม่ต้องเพิ่ม k (วิธีที่ดีกว่า)</div>';
+}
+
+/* ---------- LAB 4: metrics ---------- */
+var REL=[false,true,false,false,true,false,false,false,true,false];
+function toggleRel(i){ REL[i]=!REL[i]; runMetrics(); }
+function runMetrics(){
+  var k=parseInt(document.getElementById('mtK').value,10);
+  var total=parseInt(document.getElementById('mtTotal').value,10)||1;
+  document.getElementById('mtKL').textContent=k;
+  document.getElementById('mtRank').innerHTML=REL.map(function(r,i){
+    return '<button class="pipe-stage '+(r?'ok':'hit')+'" style="cursor:pointer;'+((i+1)<=k?'':'opacity:.3')+'" onclick="toggleRel('+i+')">'+
+      'อันดับ '+(i+1)+' '+(r?'✔':'✘')+'</button>';
+  }).join('');
+
+  var topk=REL.slice(0,k);
+  var relInK=topk.filter(Boolean).length;
+  var hit=relInK>0?1:0;
+  var recall=relInK/total;
+  var prec=relInK/k;
+  var firstRel=REL.findIndex(Boolean)+1;
+  var mrr=firstRel>0?1/firstRel:0;
+  var dcg=0, dsteps=[];
+  for(var i=0;i<k;i++){
+    var rel=REL[i]?1:0, g=rel/Math.log2(i+2);
+    dcg+=g;
+    if(rel) dsteps.push('อันดับ '+(i+1)+': 1 / log₂('+(i+2)+') = 1 / '+Math.log2(i+2).toFixed(4)+' = '+g.toFixed(4));
+  }
+  var ideal=Math.min(total,k), idcg=0, isteps=[];
+  for(var i=0;i<ideal;i++){ var g2=1/Math.log2(i+2); idcg+=g2; isteps.push('ตำแหน่ง '+(i+1)+': 1 / log₂('+(i+2)+') = '+g2.toFixed(4)); }
+  var ndcg=idcg?dcg/idcg:0;
+
+  document.getElementById('mtOut').innerHTML=
+    '<div class="grid g3">'+
+    '<div class="tile"><div class="t-h">Hit@'+k+'</div><div style="font-size:1.5rem;font-weight:800;color:'+(hit?'var(--green)':'var(--red)')+'">'+hit+'</div><div class="muted">เจอของที่เกี่ยวข้องอย่างน้อย 1 ชิ้นใน Top-'+k+' หรือไม่</div></div>'+
+    '<div class="tile"><div class="t-h">Recall@'+k+'</div><div style="font-size:1.5rem;font-weight:800">'+recall.toFixed(4)+'</div><div class="muted">'+relInK+' / '+total+' ของที่เกี่ยวข้องทั้งหมด</div></div>'+
+    '<div class="tile"><div class="t-h">Precision@'+k+'</div><div style="font-size:1.5rem;font-weight:800">'+prec.toFixed(4)+'</div><div class="muted">'+relInK+' / '+k+' ที่ดึงมา</div></div>'+
+    '<div class="tile"><div class="t-h">MRR</div><div style="font-size:1.5rem;font-weight:800">'+mrr.toFixed(4)+'</div><div class="muted">ของที่เกี่ยวข้องชิ้นแรกอยู่อันดับ '+(firstRel||'—')+'</div></div>'+
+    '<div class="tile"><div class="t-h">DCG@'+k+'</div><div style="font-size:1.5rem;font-weight:800">'+dcg.toFixed(4)+'</div><div class="muted">ให้น้ำหนักอันดับต้นมากกว่า</div></div>'+
+    '<div class="tile"><div class="t-h">nDCG@'+k+'</div><div style="font-size:1.5rem;font-weight:800;color:var(--purple)">'+ndcg.toFixed(4)+'</div><div class="muted">DCG / IDCG (1.0 = เรียงดีที่สุด)</div></div>'+
+    '</div>';
+
+  document.getElementById('mtCalc').innerHTML=
+    '<div class="step"><span class="lbl">Hit@k</span>มีของที่เกี่ยวข้องใน Top-'+k+' จำนวน '+relInK+' ชิ้น → Hit@'+k+' = <b>'+hit+'</b></div>'+
+    '<div class="step"><span class="lbl">Recall@k</span>= (ของที่เกี่ยวข้องใน Top-k) / (ของที่เกี่ยวข้องทั้งหมด) = '+relInK+' / '+total+' = <b>'+recall.toFixed(4)+'</b></div>'+
+    '<div class="step"><span class="lbl">Precision@k</span>= (ของที่เกี่ยวข้องใน Top-k) / k = '+relInK+' / '+k+' = <b>'+prec.toFixed(4)+'</b></div>'+
+    '<div class="step"><span class="lbl">MRR (Mean Reciprocal Rank)</span>'+
+      (firstRel?'ของที่เกี่ยวข้อง<b>ชิ้นแรก</b>อยู่อันดับ '+firstRel+' → RR = 1/'+firstRel+' = <b>'+mrr.toFixed(4)+'</b><br><span class="muted">(ถ้ามีหลายคำถาม ให้เอา RR ของแต่ละคำถามมาเฉลี่ยกัน = MRR)</span>'
+                :'ไม่พบของที่เกี่ยวข้องเลย → RR = <b>0</b>')+'</div>'+
+    '<div class="step"><span class="lbl">DCG@k = Σ rel<sub>i</sub> / log₂(i+1)</span>'+
+      (dsteps.length?dsteps.join('<br>')+'<br>รวม DCG = <b>'+dcg.toFixed(4)+'</b>':'ไม่มีของที่เกี่ยวข้องใน Top-k → DCG = <b>0</b>')+'</div>'+
+    '<div class="step"><span class="lbl">IDCG@k (กรณีเรียงดีที่สุด: ของที่เกี่ยวข้องทั้ง '+ideal+' ชิ้นอยู่บนสุด)</span>'+
+      isteps.join('<br>')+'<br>รวม IDCG = <b>'+idcg.toFixed(4)+'</b></div>'+
+    '<div class="step"><span class="lbl">nDCG@k</span>= DCG / IDCG = '+dcg.toFixed(4)+' / '+idcg.toFixed(4)+' = <b>'+ndcg.toFixed(4)+'</b> '+
+      (ndcg>0.9?'<span class="tag g">เรียงลำดับดีมาก</span>':ndcg>0.5?'<span class="tag a">เรียงพอใช้ ควรเปิด Re-ranking</span>':'<span class="tag r">เรียงแย่ ต้องปรับ Ranking</span>')+'</div>';
+}
+runMetrics();
+
+/* ---------- Quiz ---------- */
+buildQuiz('q4',[
+ {q:'ในแผนภาพ RAG ขั้นตอนใดถูกระบุว่าเป็น <b>Optional</b>?',
+  opts:['Chunking และ Embedding','Metadata Filtering และ Re-ranking','Query Embedding และ Similarity Search','LLM และ Generated Answer'],
+  a:1, ex:'ทั้งสองขั้นเป็น Optional: Metadata Filtering อยู่ก่อน Similarity Search ส่วน Re-ranking อยู่หลัง Top-k ก่อนส่งให้ LLM'},
+ {q:'คำสั่งใดใช้สำหรับเฟส BUILD และคำสั่งใดใช้สำหรับเฟส QUERY?',
+  opts:['main.py สำหรับ BUILD และ build_index.py สำหรับ QUERY',
+        'build_index.py สำหรับ BUILD และ main.py สำหรับ QUERY',
+        'ใช้ main.py ทั้งสองเฟส','ใช้ eval_retrieval.py ทั้งสองเฟส'],
+  a:1, ex:'python build_index.py = เตรียม dataset สร้าง index ทั้งหมด · python main.py = รับคำถามและตอบ'},
+ {q:'จากสไลด์ Knowledge Base มี 391 Q&amp;A แล้วหลัง Chunking ได้กี่ chunk?',
+  opts:['391 chunks','541 chunks','1,248 chunks','54 chunks'],
+  a:1, ex:'391 Q&amp;A records → 541 chunks (embedding matrix ขนาด 541 × 384) ส่วน 54 คือจำนวนคำถามใน golden_set'},
+ {q:'ไฟล์ <code>index_meta.json</code> มีไว้ทำอะไร?',
+  opts:['เก็บผลการประเมิน Retrieval','เก็บ prompt ทั้งหมดของระบบ',
+        'เก็บ fingerprint ของชุดข้อมูลที่ใช้สร้าง index เพื่อตรวจว่า index เก่าหรือไม่','เก็บประวัติการสนทนา'],
+  a:2, ex:'index_meta.json บันทึกข้อมูล dataset เช่น CHUNK_SIZE และ metadata ทำให้ main.py ตรวจได้ว่าต้อง build index ใหม่หรือไม่'},
+ {q:'Hybrid Retrieval ในระบบนี้ประกอบด้วยอะไร และรวมผลด้วยวิธีใด?',
+  opts:['BM25 + Dense รวมด้วย RRF','Dense + Cross-encoder รวมด้วยการเฉลี่ยคะแนน',
+        'BM25 + HyDE รวมด้วยการถ่วงน้ำหนัก','Dense + Memory รวมด้วย Softmax'],
+  a:0, ex:'hybrid_retriever.py = BM25 (exact-token) + dense (semantic) แล้วรวมด้วย Reciprocal Rank Fusion คืน Top 20 chunks'},
+ {q:'ข้อดีสำคัญของ RRF คืออะไร?',
+  opts:['คำนวณเร็วกว่าการเรียงคะแนนธรรมดา','ใช้เพียง "อันดับ" ไม่ใช้ "คะแนนดิบ" จึงรวมผลจากระบบที่สเกลคะแนนต่างกันได้',
+        'ทำให้ไม่ต้องใช้ Embedding Model','ลดจำนวน Token ที่ส่งให้ LLM'],
+  a:1, ex:'BM25 กับ cosine similarity มีสเกลคะแนนคนละแบบ เทียบกันตรง ๆ ไม่ได้ RRF จึงใช้อันดับแทน: RRF(d) = Σ 1/(k + rank)'},
+ {q:'ตามค่าเริ่มต้นของระบบ flag ใดถูก<b>ปิด</b>ไว้?',
+  opts:['USE_HYBRID และ USE_MEMORY','USE_QUERY_TRANSFORM และ USE_RERANK','USE_LLM และ USE_HYBRID','SHOW_DEBUG และ USE_MEMORY'],
+  a:1, ex:'ในแผนภาพ query_transform (rewrite/multi/HyDE) และ rerankers (cross-encoder) ถูกวาดด้วยเส้นประ = Disabled by default'},
+ {q:'ถ้าตั้ง USE_LLM = False จะเกิดอะไรขึ้น?',
+  opts:['ระบบจะสร้างคำตอบปลอม (mock) มาแทน','ระบบไม่เรียก LLM เลย และ eval_generation จะไม่ใช้ LLM judge',
+        'ระบบจะสลับไปใช้ Gemini อัตโนมัติ','ระบบจะหยุดทำงานทันที'],
+  a:1, ex:'สไลด์ระบุชัดว่า "No LLM is called (non-LLM mode, no mock)" และ eval_generation ทำงานแบบ no LLM judge'},
+ {q:'Golden Set ในระบบนี้มีขนาดเท่าใด และแบ่งเป็นกี่รูปแบบคำถาม?',
+  opts:['391 questions · 8 categories','54 questions · 140 answers · 4 variants (verbatim, natural, partial, slang)',
+        '541 questions · 384 variants','60 questions · 4 ค่า k'],
+  a:1, ex:'golden_set.json = 54 questions · 140 answers · verbatim 54 / natural 54 / partial 30 / slang 2 สร้างจาก chunk_store โดยไม่ให้เกิด data leakage'},
+ {q:'MRR วัดอะไร?',
+  opts:['สัดส่วนของเอกสารที่เกี่ยวข้องที่ดึงมาได้ทั้งหมด','ค่าเฉลี่ยของ 1 หารด้วยอันดับของเอกสารที่เกี่ยวข้อง<b>ชิ้นแรก</b>',
+        'จำนวนเอกสารที่ไม่เกี่ยวข้องใน Top-k','ความยาวเฉลี่ยของคำตอบ'],
+  a:1, ex:'MRR = Mean Reciprocal Rank — ถ้าเอกสารที่ใช่อยู่อันดับ 1 ได้ 1.0, อันดับ 2 ได้ 0.5, อันดับ 4 ได้ 0.25 — บอกว่า "เจอของที่ใช่เร็วแค่ไหน"'},
+ {q:'ถ้าใน Top-5 อันดับที่ 2 และ 5 เป็นเอกสารที่เกี่ยวข้อง และมีเอกสารที่เกี่ยวข้องทั้งหมด 4 ชิ้น ค่า Recall@5 เท่ากับเท่าใด?',
+  opts:['0.40','0.50','0.80','1.00'],
+  a:1, ex:'Recall@5 = (เอกสารที่เกี่ยวข้องซึ่งอยู่ใน Top-5) / (เอกสารที่เกี่ยวข้องทั้งหมด) = 2 / 4 = <b>0.50</b> — อย่าสับสนกับ Precision@5 ซึ่ง = 2 / 5 = 0.40'},
+ {q:'ตัวชี้วัด faithfulness ในฝั่ง Generation ใช้ตรวจสอบอะไร?',
+  opts:['คำตอบยาวพอหรือไม่','คำตอบยึดตาม Context ที่ค้นมาได้จริงหรือไม่ (ไม่แต่งเพิ่มเอง)',
+        'ค้นเจอเอกสารครบหรือไม่','ระบบตอบเร็วแค่ไหน'],
+  a:1, ex:'faithfulness = คำตอบ grounded อยู่กับ context หรือไม่ · correctness = ถูกต้องตามข้อเท็จจริง · relevance = ตรงกับคำถาม'}
+]);
+</script>
+</body>
+</html>

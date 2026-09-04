@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 1 · LLM Foundations</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html">หน้าแรก</a>
+    <a href="ch1.html" class="active">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html">บทที่ 3</a>
+    <a href="ch4.html">บทที่ 4</a>
+    <a href="ch5.html">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>บทที่ 1 · LLM Foundations</h4>
+    <a href="#s1">1. LLM คืออะไร</a>
+    <a href="#s2">2. วัตถุประสงค์การเรียนรู้</a>
+    <a href="#s3">3. วิวัฒนาการของ NLP</a>
+    <a href="#s4">4. Language Model คืออะไร</a>
+    <a href="#s5">5. ทำไมต้องใช้ LLM</a>
+    <a href="#s6">6. Neural Language Model</a>
+    <a href="#s7">7. Why Transformer?</a>
+    <a href="#s8">8. Transformer Architecture</a>
+    <a href="#s9">9. Token In → Token Out</a>
+    <a href="#s10">10. คุณลักษณะเด่นของ LLMs</a>
+    <a href="#s11">11. LLM Training Pipeline</a>
+    <a href="#s12">12. Inference Pipeline</a>
+    <a href="#s13">13. การใช้งาน 8 ด้าน</a>
+    <a href="#s14">14. ข้อจำกัด 8 ข้อ</a>
+    <a href="#s15">15. สรุป &amp; แบบทดสอบ</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>บทที่ 1 · LLM Foundations</h1>
+      <p>รากฐานของโมเดลภาษาขนาดใหญ่ — ตั้งแต่ NLP ยุคกฎมือ จนถึง Transformer, การฝึกโมเดล และการอนุมาน
+         ถ้าเข้าใจบทนี้ บทที่ 2–5 จะง่ายขึ้นทันที เพราะทุกอย่างต่อยอดจากตรงนี้</p>
+      <div class="pills"><span>Tokenization</span><span>Self-Attention</span><span>Pretraining &amp; Fine-tuning</span><span>Inference &amp; Sampling</span></div>
+    </div>
+
+    <!-- ===================== 1 ===================== -->
+    <h2 class="sec" id="s1"><span class="num">1</span>แบบจำลองภาษาขนาดใหญ่ (LLM) คืออะไร?</h2>
+    <div class="card">
+      <div class="note key"><b>นิยามที่ต้องท่องได้:</b> LLM คือ <b>โมเดลปัญญาประดิษฐ์ที่ได้รับการฝึกจากข้อมูลข้อความจำนวนมหาศาล
+        เพื่อทำความเข้าใจและสร้างภาษาที่คล้ายกับมนุษย์</b> โดยสร้างด้วยเทคนิคการเรียนรู้เชิงลึกที่เรียกว่า <b>Transformer</b></div>
+
+      <h3>LLM ทำอะไรได้บ้าง</h3>
+      <ul>
+        <li>เข้าใจความหมายของข้อความได้ลึกซึ้ง</li>
+        <li>สร้างข้อความที่ต่อเนื่องและเป็นธรรมชาติ</li>
+        <li>ตอบคำถามและสนทนาโต้ตอบกับมนุษย์</li>
+        <li>สรุป แปล เขียน และทำงานอื่น ๆ ได้อีกมากมาย</li>
+      </ul>
+
+      <h3>คุณสมบัติเด่น 5 ข้อ</h3>
+      <div class="grid g3">
+        <div class="tile"><div class="t-h"><span class="t-n">1</span>ขนาดใหญ่</div><div class="muted">ฝึกจากข้อมูลมหาศาล นับพันล้านถึงล้านล้านคำ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">2</span>หลากหลายความสามารถ</div><div class="muted">แชท เขียนโค้ด สรุปความ แปลภาษา ฯลฯ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">3</span>เข้าใจบริบท</div><div class="muted">เข้าใจบริบท ความหมาย น้ำหนักของคำ และเจตนาของผู้ใช้</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">4</span>ยิ่งข้อมูลมาก ยิ่งดี</div><div class="muted">ข้อมูลและการประมวลผลที่เพิ่มขึ้น ช่วยให้ประสิทธิภาพดียิ่งขึ้น</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">5</span>ทำงานได้แม้ตัวอย่างน้อย</div><div class="muted">ทำงานได้ดีแม้มีตัวอย่างฝึกน้อย (Few-shot)</div></div>
+      </div>
+
+      <h3>LLM ทำงานอย่างไร — 4 ขั้น</h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">1. รับข้อมูลเพื่อฝึก</div><div class="n-d">Training Data — ข้อความจำนวนมากจากหนังสือ บทความ เว็บไซต์ โค้ด</div></div>
+        <div class="arrow">→</div>
+        <div class="node g"><div class="n-t">2. เรียนรู้รูปแบบ</div><div class="n-d">Training Process — เรียนรู้ไวยากรณ์ ข้อเท็จจริง การให้เหตุผล โดย<b>ทำนายคำถัดไป</b></div></div>
+        <div class="arrow">→</div>
+        <div class="node t"><div class="n-t">3. เข้าใจภาษา</div><div class="n-d">Understanding — สร้างความเข้าใจเชิงลึกของภาษา บริบท และความสัมพันธ์ระหว่างคำ</div></div>
+        <div class="arrow">→</div>
+        <div class="node p"><div class="n-t">4. สร้างคำตอบ</div><div class="n-d">Generation — เมื่อได้รับคำสั่ง โมเดลทำนายและสร้างคำตอบที่เหมาะสมกับบริบทที่สุด</div></div>
+      </div>
+
+      <div class="grid g2">
+        <div>
+          <h4>ตัวอย่างโมเดล LLMs</h4>
+          <div class="table-wrap"><table>
+            <tr><th>โมเดล</th><th>ผู้พัฒนา</th></tr>
+            <tr><td>GPT-4 / GPT-4o</td><td>OpenAI</td></tr>
+            <tr><td>Llama 3</td><td>Meta</td></tr>
+            <tr><td>Gemini</td><td>Google</td></tr>
+            <tr><td>Mistral AI</td><td>Mistral AI</td></tr>
+            <tr><td>Claude</td><td>Anthropic</td></tr>
+            <tr><td>DeepSeek</td><td>DeepSeek AI</td></tr>
+          </table></div>
+        </div>
+        <div>
+          <h4>การใช้งานที่พบบ่อย</h4>
+          <ul>
+            <li>แชทบอทและผู้ช่วยเสมือน</li>
+            <li>สรุปเนื้อหา</li>
+            <li>สร้างเนื้อหา</li>
+            <li>แปลภาษา</li>
+            <li>เขียนโค้ดและดีบั๊ก</li>
+            <li>วิเคราะห์ข้อมูลและแนวโน้ม</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note"><b>สรุปท้ายสไลด์:</b> LLM ไม่ได้มีแค่ขนาดที่ใหญ่เท่านั้น แต่ยังมีความสามารถในการ<b>เรียนรู้รูปแบบของภาษา</b>
+        เพื่อช่วยเหลือ สื่อสาร และสร้างสรรค์สิ่งต่าง ๆ ให้กับผู้ใช้อย่างมีประสิทธิภาพ</div>
+    </div>
+
+    <!-- ===================== 2 ===================== -->
+    <h2 class="sec" id="s2"><span class="num">2</span>วัตถุประสงค์การเรียนรู้ (7 ข้อ)</h2>
+    <div class="card">
+      <p class="lead">เมื่อสิ้นสุดบทเรียนนี้ คุณจะสามารถ…</p>
+      <div class="grid g2">
+        <div class="tile"><div class="t-h"><span class="t-n">1</span>อธิบายแนวคิดของ LLM</div>
+          <div class="muted">นิยามว่าโมเดลภาษาขนาดใหญ่คืออะไร ทำงานอย่างไร และทำไมจึงมีพลังในการเข้าใจและสร้างภาษาที่คล้ายมนุษย์</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">2</span>อธิบายสถาปัตยกรรมของ Transformer</div>
+          <div class="muted">องค์ประกอบสำคัญของ Transformer และกลไก Attention — <code>อินพุต (Embedding) → บล็อก Transformer → ความน่าจะเป็นของผลลัพธ์</code> ทำซ้ำ ×N</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">3</span>เข้าใจการแปลงข้อความเป็นโทเค็น</div>
+          <div class="muted">“ฉันรัก NLP!” → <code>[ฉัน][รัก][NLP][!]</code> → IDs <code>101, 2293, 5621, 999</code></div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">4</span>อธิบายกระบวนการฝึกโมเดล</div>
+          <div class="muted">ข้อมูลข้อความขนาดใหญ่ → การฝึกโมเดล → พารามิเตอร์ที่เรียนรู้แล้ว</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">5</span>เข้าใจกระบวนการอนุมาน (Inference)</div>
+          <div class="muted">คำสั่ง (Prompt) → LLM → ข้อความผลลัพธ์</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">6</span>เปรียบเทียบ LLM กับ ML แบบดั้งเดิม</div>
+          <div class="muted">Traditional ML: ออกแบบฟีเจอร์เอง · งานเฉพาะเจาะจง · ใช้ข้อมูลน้อยกว่า<br>
+            LLM: เรียนรู้ตัวแทนข้อมูลเอง · รองรับหลายงาน (Multi-task) · ใช้ข้อมูลมหาศาล</div></div>
+        <div class="tile" style="grid-column:span 2"><div class="t-h"><span class="t-n">7</span>ระบุข้อจำกัดของ LLMs</div>
+          <div class="muted">การหลอน (Hallucination) · อคติ (Bias) · ต้นทุนการประมวลผลสูง · ความเป็นส่วนตัวของข้อมูล · ขาดความสามารถในการอธิบาย</div></div>
+      </div>
+    </div>
+
+    <!-- ===================== 3 ===================== -->
+    <h2 class="sec" id="s3"><span class="num">3</span>วิวัฒนาการของ NLP — ไทม์ไลน์ 9 ยุค</h2>
+    <div class="card">
+      <p class="lead">ข้อสอบชอบถามลำดับและปีสำคัญ ให้จำ 3 หมุดหมาย: <b>2014 Attention</b> → <b>2017 Transformer</b> → <b>2018–ปัจจุบัน LLM</b></p>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 1</span>ไทม์ไลน์แบบกดดูได้</div>
+        <p class="muted">คลิกที่จุดบนไทม์ไลน์ เพื่อดูรายละเอียดของแต่ละยุค</p>
+        <div id="tlBtns" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div>
+        <div class="out" id="tlOut"></div>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>ยุค</th><th>คำอธิบาย</th><th>ช่วงเวลา</th></tr>
+        <tr><td>1</td><td><b>NLP แบบอิงกฎ</b></td><td>ใช้กฎที่เขียนด้วยมือและความเชี่ยวชาญทางภาษาศาสตร์ในการประมวลผลภาษา</td><td>ทศวรรษ 1950s – 1970s</td></tr>
+        <tr><td>2</td><td><b>NLP เชิงสถิติ</b></td><td>ใช้แบบจำลองทางสถิติและความน่าจะเป็นในการวิเคราะห์ข้อมูลและสร้างภาษา</td><td>ทศวรรษ 1980s – 1990s</td></tr>
+        <tr><td>3</td><td><b>การเรียนรู้ของเครื่อง</b></td><td>อัลกอริทึม ML ช่วยให้โมเดลเรียนรู้รูปแบบและความสัมพันธ์จากข้อมูล</td><td>ทศวรรษ 1990s – 2000s</td></tr>
+        <tr><td>4</td><td><b>การฝังคำ (Word Embedding)</b></td><td>แทนคำด้วยเวกเตอร์ความหนาแน่นสูง เพื่อจับความหมายและความสัมพันธ์เชิงความหมาย</td><td>ทศวรรษ 2000s</td></tr>
+        <tr><td>5</td><td><b>เครือข่ายประสาทวนซ้ำ (RNN)</b></td><td>จัดการข้อมูลลำดับ โดยคำนึงถึงบริบทและความสัมพันธ์ของข้อมูล</td><td>ทศวรรษ 2000s – 2010s</td></tr>
+        <tr><td>6</td><td><b>LSTM</b></td><td>พัฒนา RNN ให้จดจำข้อมูลระยะยาวได้ดีขึ้น แก้ปัญหาการลืมข้อมูล</td><td>ทศวรรษ 2010s</td></tr>
+        <tr><td>7</td><td><b>กลไกความสนใจ (Attention)</b></td><td>ช่วยให้โมเดลโฟกัสไปยังส่วนสำคัญของข้อมูลอินพุตได้อย่างมีประสิทธิภาพ</td><td><b>ปี 2014</b></td></tr>
+        <tr><td>8</td><td><b>Transformer</b></td><td>สถาปัตยกรรม Transformer เปลี่ยนแปลงวงการ NLP</td><td><b>ปี 2017</b></td></tr>
+        <tr><td>9</td><td><b>โมเดลภาษาขนาดใหญ่ (LLM)</b></td><td>ใช้ Transformer + ข้อมูลมหาศาล + พลังประมวลผลสูง เข้าใจภาษาได้ลึกและสร้างข้อความได้น่าทึ่ง</td><td><b>ปี 2018 – ปัจจุบัน</b></td></tr>
+      </table></div>
+      <div class="note"><b>สรุป:</b> NLP ได้พัฒนาอย่างต่อเนื่องจากกฎง่าย ๆ สู่โมเดลอัจฉริยะขนาดใหญ่ เพื่อเข้าใจ วิเคราะห์ และสร้างภาษามนุษย์ได้อย่างมีประสิทธิภาพ</div>
+    </div>
+
+    <!-- ===================== 4 ===================== -->
+    <h2 class="sec" id="s4"><span class="num">4</span>โมเดลภาษา (Language Model) คืออะไร?</h2>
+    <div class="card">
+      <div class="grid g3">
+        <div class="tile" style="grid-column:span 2">
+          <div class="t-h"><span class="t-n">1</span>นิยาม</div>
+          <p>โมเดลภาษาคือ <b>แบบจำลองทางคณิตศาสตร์ที่ประมาณค่าความน่าจะเป็นของลำดับคำ</b></p>
+          <div class="formula">P(w₁, w₂, …, w<sub>n</sub>)</div>
+          <div class="muted">คือ ความน่าจะเป็นของคำเรียงกันเป็นลำดับ w₁, w₂, …, w<sub>n</sub></div>
+        </div>
+        <div class="tile"><div class="t-h">ตัวอย่างความน่าจะเป็นคำถัดไป</div>
+          <div class="kv"><span>the</span><b>0.05</b></div>
+          <div class="kv"><span>cat</span><b>0.12</b></div>
+          <div class="kv"><span>sat</span><b>0.08</b></div>
+          <div class="kv"><span>…</span><b>…</b></div>
+        </div>
+      </div>
+
+      <h3>เป้าหมาย: ทำนายคำถัดไป</h3>
+      <p>เมื่อกำหนดลำดับคำบางส่วนให้ โมเดลจะทำนายคำที่มีแนวโน้มจะเป็นคำถัดไปมากที่สุด</p>
+      <div class="flow">
+        <div class="node g"><div class="n-t">w₁</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">w₂</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">…</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">w<sub>n−1</sub></div></div><div class="arrow">→</div>
+        <div class="node" style="border-style:dashed;border-color:var(--green)"><div class="n-t">w<sub>n</sub></div><div class="n-d">คำถัดไป</div></div>
+      </div>
+
+      <h3>ตัวอย่างจากสไลด์</h3>
+      <div class="flow">
+        <div class="node p"><div class="n-t">ฉัน</div></div>
+        <div class="node p"><div class="n-t">ชอบ</div></div>
+        <div class="node p"><div class="n-t">การ</div></div>
+        <div class="node p"><div class="n-t">เรียนรู้</div></div>
+        <div class="arrow">→</div>
+        <div class="node" style="border-color:var(--purple)"><div class="n-t">สิ่งใหม่ ๆ</div><div class="n-d">คำที่คาดว่าจะมาถึง</div></div>
+      </div>
+    </div>
+
+    <!-- ===================== 5 ===================== -->
+    <h2 class="sec" id="s5"><span class="num">5</span>ทำไมต้องใช้โมเดลภาษาขนาดใหญ่ (LLMs)?</h2>
+    <div class="card">
+      <p class="lead">เปรียบเทียบ <b>NLP แบบดั้งเดิม</b> กับ <b>LLMs</b> — ข้อสอบชอบให้จับคู่ข้อเสียของฝั่งซ้ายกับข้อดีของฝั่งขวา</p>
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--red)">
+          <div class="t-h" style="color:var(--red)">NLP แบบดั้งเดิม (Traditional NLP)</div>
+          <ul>
+            <li><b>พึ่งพาการออกแบบคุณลักษณะ</b> — ต้องออกแบบ Features ด้วยมือ และอาศัยความเชี่ยวชาญเฉพาะด้าน</li>
+            <li><b>คำศัพท์จำกัด</b> — เจอคำที่ไม่เคยเห็น (OOV: Out-Of-Vocabulary) บ่อย</li>
+            <li><b>เข้าใจบริบทได้ไม่ดี</b> — จับความสัมพันธ์ระยะยาวและบริบทซับซ้อนได้ยาก</li>
+          </ul>
+        </div>
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)">โมเดลภาษาขนาดใหญ่ (LLMs)</div>
+          <ul>
+            <li><b>เข้าใจบริบทลึกและกว้าง</b> — เรียนรู้ความสัมพันธ์ระยะยาว เข้าใจความหมายเชิงลึก</li>
+            <li><b>สร้างภาษาที่เป็นธรรมชาติ</b> — ข้อความสอดคล้อง ลื่นไหล ใกล้เคียงภาษามนุษย์</li>
+            <li><b>เรียนรู้จากตัวอย่างเพียงไม่กี่ตัวอย่าง</b> — Few-shot Learning</li>
+            <li><b>ทำงานได้โดยไม่ต้องระบุงานเฉพาะ</b> — ไม่ต้องออกแบบฟีเจอร์เฉพาะสำหรับแต่ละงาน</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note ok"><b>สรุป:</b> LLMs ใช้ข้อมูลจำนวนมหาศาลและสถาปัตยกรรมขั้นสูงในการเรียนรู้ภาษา
+        จึงเข้าใจ สร้างสรรค์ และปรับตัวได้ดีกว่า NLP แบบดั้งเดิมอย่างมาก</div>
+    </div>
+
+    <!-- ===================== 6 ===================== -->
+    <h2 class="sec" id="s6"><span class="num">6</span>Neural Language Model (โมเดลภาษาแบบนิวรอล)</h2>
+    <div class="card">
+      <p class="lead">โมเดลที่ใช้โครงข่ายประสาทเทียมในการเรียนรู้และสร้างภาษาจากข้อมูลจำนวนมหาศาล — <b>เป็นขั้นก่อนหน้า Transformer</b></p>
+      <div class="grid g2">
+        <div>
+          <h4>สถาปัตยกรรม 3 ชั้น</h4>
+          <div class="flow" style="flex-direction:column">
+            <div class="node b" style="text-align:left"><div class="n-t">1. ชั้นฝังคำ (Embedding Layer)</div>
+              <div class="n-d">แปลงคำแต่ละคำให้เป็นเวกเตอร์ความหนาแน่นสูง (Dense Vector) เช่น ฉัน → [ ][ ][ ][ ][ ]</div></div>
+            <div class="arrow">↓</div>
+            <div class="node g" style="text-align:left"><div class="n-t">2. ชั้นประมวลผล (Hidden Layer)</div>
+              <div class="n-d">ประมวลผลลำดับคำและจับรูปแบบความสัมพันธ์ในข้อมูล</div></div>
+            <div class="arrow">↓</div>
+            <div class="node p" style="text-align:left"><div class="n-t">3. ชั้นผลลัพธ์ (Softmax Output Layer)</div>
+              <div class="n-d">ทำนายความน่าจะเป็นของคำทั้งหมดในคำศัพท์ (Vocabulary)</div></div>
+          </div>
+          <div class="note tight"><b>เป้าหมาย (Goal):</b> ทำนายคำถัดไป w<sub>t</sub> จากคำก่อนหน้า w₁, w₂, …, w<sub>t−1</sub><br>
+            <b>วัตถุประสงค์ (Objective):</b> เพิ่มความน่าจะเป็นของคำที่ถูกต้องให้มากที่สุด</div>
+        </div>
+        <div>
+          <h4 style="color:var(--green)">ข้อดี (Advantages)</h4>
+          <ul>
+            <li><b>เข้าใจบริบทได้ดีขึ้น</b> — เรียนรู้การแทนค่าข้อมูลอย่างต่อเนื่อง และใช้ข้อมูลเชิงสถิติร่วมกันระหว่างคำและบริบท</li>
+            <li><b>เรียนรู้รูปแบบที่ซับซ้อน</b> — จับความสัมพันธ์ที่ไม่เชิงเส้น และคุณลักษณะทางภาษาที่ซับซ้อนได้ดีกว่าโมเดลแบบ n-gram</li>
+          </ul>
+          <h4 style="color:var(--red)">ปัญหา (Problems)</h4>
+          <div class="note bad"><b>บริบทจำกัด</b> — โมเดลนิวรอลแบบดั้งเดิม (เช่น Feedforward NN) ใช้ <b>หน้าต่างบริบทขนาดคงที่
+            (Fixed-size context window)</b> ทำให้จับความสัมพันธ์ระยะยาวได้ยาก
+            <div class="flow" style="margin-top:10px">
+              <div class="node r"><div class="n-t">w<sub>t−3</sub></div></div>
+              <div class="node r"><div class="n-t">w<sub>t−2</sub></div></div>
+              <div class="node r"><div class="n-t">w<sub>t−1</sub></div></div>
+              <div class="arrow">→</div>
+              <div class="node" style="border-style:dashed;border-color:var(--red)"><div class="n-t">w<sub>t</sub></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== 7 ===================== -->
+    <h2 class="sec" id="s7"><span class="num">7</span>Why Transformer? — Transformer แก้ข้อจำกัดของ RNN</h2>
+    <div class="card">
+      <p class="lead">หัวข้อนี้ <b>ออกสอบแน่นอน</b> — ต้องจำได้ว่า RNN มีปัญหา 4 อย่าง และ Transformer แก้ได้ 3 อย่างหลักด้วย Self-Attention</p>
+
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--red)">
+          <div class="t-h" style="color:var(--red)">Problems with RNN (ปัญหาของ RNN)</div>
+          <ol>
+            <li><b>ประมวลผลแบบลำดับ</b> — ต้องประมวลผลทีละขั้นตอน ไม่สามารถทำงานพร้อมกันได้</li>
+            <li><b>ช้าในการเรียนรู้</b> — ข้อมูลที่อยู่ไกลกันต้องใช้เวลานานในการส่งผ่าน ทำให้การฝึกและการอ้างอิงช้าลง</li>
+            <li><b>ปัญหา Gradient Vanishing</b> — การเรียนรู้ความสัมพันธ์ระยะยาวเป็นเรื่องยาก เนื่องจากค่ากราเดียนต์หายไป</li>
+            <li><b>จดจำบริบทได้จำกัด</b> — ยากต่อการจับความสัมพันธ์ในบริบทระยะยาวมาก ๆ</li>
+          </ol>
+        </div>
+        <div class="tile" style="border-color:var(--green)">
+          <div class="t-h" style="color:var(--green)">Transformer Solves (Transformer แก้ได้)</div>
+          <ol>
+            <li><b>ประมวลผลแบบขนาน</b> — ประมวลผลทุกคำพร้อมกันด้วยกลไก Self-Attention ทำให้ฝึกโมเดลและอ้างอิงได้เร็วขึ้นมาก</li>
+            <li><b>เข้าใจบริบทโดยรวม</b> — แต่ละคำเชื่อมโยงกับคำอื่นทั้งหมด ทำให้เข้าใจความหมายและบริบทได้ดีขึ้นอย่างมีนัยสำคัญ</li>
+            <li><b>จับความสัมพันธ์ระยะยาวได้ดี</b> — เข้าถึงคำที่อยู่ไกลกันในประโยคได้อย่างมีประสิทธิภาพ และลดปัญหา Gradient Vanishing</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 2</span>เปรียบเทียบการไหลของข้อมูล: RNN vs Transformer</div>
+        <p class="muted">คลิกที่คำใดก็ได้ เพื่อดูว่าคำนั้น "มองเห็น" คำอื่นได้อย่างไรในแต่ละสถาปัตยกรรม —
+          ประโยคตัวอย่างจากสไลด์: <b>แมว ซึ่ง หิว มาก วิ่ง ไล่ จับ หนู</b></p>
+        <div id="attnWords" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div>
+        <div class="grid g2">
+          <div>
+            <h4 style="color:var(--red);margin-top:4px">RNN — ส่งต่อทีละสเต็ป</h4>
+            <svg id="rnnSvg" viewBox="0 0 520 130" class="diagram" style="border-color:var(--red)"></svg>
+            <div class="muted" id="rnnMsg" style="margin-top:6px"></div>
+          </div>
+          <div>
+            <h4 style="color:var(--green);margin-top:4px">Transformer — Self-Attention เชื่อมทุกคู่พร้อมกัน</h4>
+            <svg id="trfSvg" viewBox="0 0 520 130" class="diagram" style="border-color:var(--green)"></svg>
+            <div class="muted" id="trfMsg" style="margin-top:6px"></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>ตัวอย่างการแปลภาษาจริง (Machine Translation อังกฤษ → ไทย)</h3>
+      <div class="table-wrap"><table>
+        <tr><th>Input (อังกฤษ)</th><th>ผลลัพธ์จาก RNN</th><th>ผลลัพธ์จาก Transformer</th></tr>
+        <tr>
+          <td>The cat , which was very hungry , chased the mouse .</td>
+          <td>แมว ที่ หิว มาก วิ่ง ไล่ จับ หนู .<br><span class="tag r">ความแม่นยำน้อย / ไม่เป็นธรรมชาติ</span></td>
+          <td>แมว ซึ่ง หิว มาก วิ่ง ไล่ หนู .<br><span class="tag g">ความแม่นยำสูงขึ้น / เป็นธรรมชาติกว่า</span></td>
+        </tr>
+      </table></div>
+      <div class="note ok"><b>ผลลัพธ์ที่ดีขึ้น:</b> แปลได้แม่นยำกว่า · ลื่นไหลและเป็นธรรมชาติ · เข้าใจประโยคยาวได้ดี</div>
+      <div class="note key"><b>Key Takeaway:</b> Transformers ใช้กลไก <b>Self-Attention</b> เพื่อประมวลผลทุกตำแหน่งพร้อมกัน
+        เข้าใจบริบทโดยรวม และจัดการกับความสัมพันธ์ระยะยาวได้อย่างมีประสิทธิภาพ — แก้ปัญหาหลักของ RNNs ได้อย่างตรงจุด</div>
+    </div>
+
+    <!-- ===================== 8 ===================== -->
+    <h2 class="sec" id="s8"><span class="num">8</span>Transformer Architecture</h2>
+    <div class="card">
+      <p class="lead">โมเดล Transformer ใช้โครงสร้างแบบ <b>Encoder–Decoder</b> พร้อมกลไก <b>Self-Attention</b></p>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 3</span>เดินทีละขั้นในสถาปัตยกรรม Transformer</div>
+        <p class="muted">กดปุ่ม "ขั้นถัดไป" เพื่อไล่ดูการทำงาน 6 ขั้น พร้อมไฮไลต์ตำแหน่งบนแผนภาพ</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+          <button class="btn sm ghost" onclick="trStep(-1)">← ขั้นก่อนหน้า</button>
+          <button class="btn sm" onclick="trStep(1)">ขั้นถัดไป →</button>
+          <button class="btn sm ghost" onclick="trGo(0)">เริ่มใหม่</button>
+        </div>
+        <svg id="trSvg" viewBox="0 0 900 380" class="diagram"></svg>
+        <div class="out" id="trOut"></div>
+      </div>
+
+      <h3>ภาพรวมการทำงาน 6 ขั้น</h3>
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>ขั้นตอน</th><th>คำอธิบาย</th></tr>
+        <tr><td>1</td><td><b>รับข้อความเข้า (Input)</b></td><td>คำในประโยคถูกแปลงเป็นโทเค็นและป้อนเข้าโมเดล</td></tr>
+        <tr><td>2</td><td><b>สร้างเวกเตอร์คำ (Embedding)</b></td><td>แปลงโทเค็นเป็นเวกเตอร์ตัวเลขที่คอมพิวเตอร์เข้าใจ</td></tr>
+        <tr><td>3</td><td><b>เพิ่มตำแหน่งของคำ (Positional Encoding)</b></td><td>เพิ่มข้อมูลตำแหน่งของคำให้กับเวกเตอร์คำ — <span class="tag a">ถ้าไม่มีขั้นนี้ โมเดลจะสับสนลำดับคำ</span></td></tr>
+        <tr><td>4</td><td><b>เข้ารหัส (Encoder)</b></td><td>ดึงข้อมูลบริบทจากข้อความเข้ามาเป็นตัวแทนเชิงลึก</td></tr>
+        <tr><td>5</td><td><b>ถอดรหัส (Decoder)</b></td><td>สร้างผลลัพธ์ทีละคำ โดยอาศัยข้อมูลจาก Encoder และคำที่สร้างไปแล้ว</td></tr>
+        <tr><td>6</td><td><b>ผลลัพธ์ (Output)</b></td><td>สร้างคำตอบเป็นลำดับจนจบประโยค</td></tr>
+      </table></div>
+
+      <div class="grid g2">
+        <div>
+          <h4>ฝั่ง Encoder Stack (ทำซ้ำ N ครั้ง)</h4>
+          <div class="flow" style="flex-direction:column">
+            <div class="node" style="text-align:left"><div class="n-t">โทเค็นนำเข้า (Input Tokens)</div><div class="n-d">ฉัน · ชอบ · เรียน · มาก · &lt;eos&gt;</div></div>
+            <div class="arrow">↓</div>
+            <div class="node g" style="text-align:left"><div class="n-t">Embedding</div></div>
+            <div class="arrow">↓ ⊕</div>
+            <div class="node a" style="text-align:left"><div class="n-t">Positional Encoding</div></div>
+            <div class="arrow">↓</div>
+            <div class="node b" style="text-align:left"><div class="n-t">Multi-Head Self-Attention</div></div>
+            <div class="arrow">↓</div>
+            <div class="node" style="text-align:left"><div class="n-t">Add &amp; Norm</div></div>
+            <div class="arrow">↓</div>
+            <div class="node t" style="text-align:left"><div class="n-t">Feed Forward Network</div></div>
+            <div class="arrow">↓</div>
+            <div class="node" style="text-align:left"><div class="n-t">Add &amp; Norm</div><div class="n-d">→ ส่งออกไปให้ Decoder ใช้ใน Cross-Attention</div></div>
+          </div>
+        </div>
+        <div>
+          <h4>ฝั่ง Decoder</h4>
+          <div class="flow" style="flex-direction:column">
+            <div class="node" style="text-align:left"><div class="n-t">โทเค็นผลลัพธ์ (Output Tokens)</div><div class="n-d">&lt;sos&gt; · ฉัน · ชอบ · เรียน · มาก</div></div>
+            <div class="arrow">↓</div>
+            <div class="node g" style="text-align:left"><div class="n-t">Embedding ⊕ Positional Encoding</div></div>
+            <div class="arrow">↓</div>
+            <div class="node r" style="text-align:left"><div class="n-t">Masked Multi-Head Self-Attention</div><div class="n-d">ปิดไม่ให้เห็นคำในอนาคต</div></div>
+            <div class="arrow">↓</div>
+            <div class="node b" style="text-align:left"><div class="n-t">Multi-Head Cross-Attention</div><div class="n-d">รับข้อมูลจาก Encoder</div></div>
+            <div class="arrow">↓</div>
+            <div class="node t" style="text-align:left"><div class="n-t">Feed Forward Network → Add &amp; Norm</div></div>
+            <div class="arrow">↓</div>
+            <div class="node p" style="text-align:left"><div class="n-t">Linear → Softmax</div><div class="n-d">ได้ความน่าจะเป็นของคำถัดไป (Output Probabilities)</div></div>
+          </div>
+        </div>
+      </div>
+
+      <h3>ตัวอย่างโมเดลจริง: BERT (ใช้เฉพาะ Encoder)</h3>
+      <div class="note">
+        ข้อความนำเข้า: <b>“แมว น่ารัก มาก”</b><br>
+        <code>[CLS], โทเค็น 1, โทเค็น 2, …, โทเค็น N</code> → <code>E[CLS], E₁, E₂, …, E<sub>n</sub></code>
+        → <b>BERT Encoder (12 ชั้น)</b> → ผลลัพธ์ <code>C, T₁, T₂, …, T<sub>n</sub></code>
+      </div>
+      <h3>ตัวอย่างการใช้งานจริง: แปลภาษา</h3>
+      <div class="note ok">
+        ข้อความนำเข้า (อังกฤษ): <b>“I love machine learning.”</b> → ผลลัพธ์ (ไทย): <b>“ฉันรักการเรียนรู้ของเครื่อง”</b><br>
+        <span class="muted">หลักการ: โมเดลอ่านข้อความทั้งหมดในครั้งเดียว (ด้วย Self-Attention) และสร้างคำตอบทีละคำจนจบประโยค</span>
+      </div>
+    </div>
+
+    <!-- ===================== 9 ===================== -->
+    <h2 class="sec" id="s9"><span class="num">9</span>TOKEN IN → TOKEN OUT (การทำงานของ LLM)</h2>
+    <div class="card">
+      <p class="lead">จากข้อความ → โทเค็น → โมเดล → ผลลัพธ์ — <b>9 ขั้นตอนนี้เป็นหัวใจของบทที่ 1</b></p>
+
+      <div class="note key"><b>Token คืออะไร?</b> Token คือหน่วยย่อยของข้อความที่โมเดลใช้ในการประมวลผล —
+        LLM <b>ไม่ได้เข้าใจคำหรือประโยคโดยตรง</b> แต่เข้าใจจากลำดับของโทเค็น</div>
+
+      <h3>ทำไมต้องใช้ Token? (4 เหตุผล)</h3>
+      <div class="grid g4">
+        <div class="tile"><div class="t-h"><span class="t-n">1</span>ทุกภาษา</div><div class="muted">จัดการข้อความได้ทุกภาษา</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">2</span>ลด Vocabulary</div><div class="muted">ลดขนาดคลังคำศัพท์</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">3</span>ประสิทธิภาพ</div><div class="muted">ประมวลผลได้มีประสิทธิภาพ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">4</span>คำใหม่</div><div class="muted">รองรับคำที่ไม่เคยเห็น (Unknown Words)</div></div>
+      </div>
+
+      <h3>9 ขั้นตอน — ตัวอย่าง “ChatGPT is amazing!”</h3>
+      <div class="table-wrap"><table>
+        <tr><th>ช่วง</th><th>#</th><th>ขั้นตอน</th><th>ตัวอย่างผลลัพธ์</th></tr>
+        <tr><td rowspan="5"><span class="tag b">TOKEN IN</span></td><td>1</td><td>TEXT INPUT</td><td>“ChatGPT is amazing!”</td></tr>
+        <tr><td>2</td><td>TOKENIZATION</td><td><code>[Chat] [GPT] [is] [amazing] [!]</code></td></tr>
+        <tr><td>3</td><td>TOKEN IDS</td><td><code>1543, 6207, 318, 7329, 13</code></td></tr>
+        <tr><td>4</td><td>EMBEDDING</td><td><code>[0.21, -0.11, 0.37, …]</code> ต่อ 1 โทเค็น</td></tr>
+        <tr><td>5</td><td>LLM</td><td>ประมวลผลลำดับโทเค็นและทำนายโทเค็นถัดไป (Next Token Prediction)</td></tr>
+        <tr><td rowspan="4"><span class="tag p">TOKEN OUT</span></td><td>6</td><td>NEXT TOKEN PREDICTION</td>
+          <td>Great 0.28 · It 0.18 · That 0.15 · This 0.10 · Really 0.08 · …</td></tr>
+        <tr><td>7</td><td>TOKEN ID</td><td><code>1987</code></td></tr>
+        <tr><td>8</td><td>DECODE</td><td>“Great”</td></tr>
+        <tr><td>9</td><td>OUTPUT TEXT</td><td>“ChatGPT is amazing! <b>Great</b> …”</td></tr>
+      </table></div>
+      <div class="note warn"><b>วนซ้ำ:</b> นำโทเค็นที่ได้กลับเข้าโมเดล (ย้อนกลับไปขั้นที่ 4) เพื่อทำนายโทเค็นถัดไป
+        <b>จนกว่าจะได้ข้อความครบถ้วน</b> (เจอ EOS หรือถึงความยาวสูงสุด)</div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 4</span>เครื่องนับ Token &amp; ประมาณค่าใช้จ่าย</div>
+        <p class="muted">พิมพ์ข้อความอะไรก็ได้ (ไทย/อังกฤษ) แล้วดูว่าถูกแบ่งเป็นกี่โทเค็น แต่ละโทเค็นมี ID อะไร และคิดเป็นเงินเท่าไร
+          <br><span class="tag a">หมายเหตุ</span> เป็น Tokenizer จำลองเพื่อการเรียนรู้ แนวคิดเดียวกับ BPE/SentencePiece จริง</p>
+        <textarea id="tkIn">สวัสดีครับ วันนี้อากาศดีมาก ไปกินข้าวกันไหม?</textarea>
+        <div class="ctrl">
+          <label>ราคาต่อ 1,000 Token (USD)
+            <input type="number" id="tkPrice" value="0.002" step="0.001" min="0" style="width:120px">
+          </label>
+          <label>Context Limit (Token)
+            <select id="tkCtx"><option>4096</option><option selected>8192</option><option>32768</option><option>128000</option></select>
+          </label>
+          <button class="btn" onclick="runTok()">แบ่งโทเค็น</button>
+        </div>
+        <div class="out">
+          <div style="font-weight:800;margin-bottom:6px">ผลการแบ่งโทเค็น (ชี้ที่โทเค็นเพื่อดู Token ID)</div>
+          <div id="tkOut"></div>
+          <div id="tkStat" style="margin-top:12px"></div>
+        </div>
+        <div class="calc" id="tkCalc"></div>
+      </div>
+
+      <h3>ประเภทของ Token</h3>
+      <div class="table-wrap"><table>
+        <tr><th>ประเภท</th><th>ตัวอย่างจากคำว่า “Chat GPT is amazing !”</th></tr>
+        <tr><td><b>Word</b></td><td><span class="tok c0">Chat GPT</span> <span class="tok c1">is</span> <span class="tok c2">amazing</span></td></tr>
+        <tr><td><b>Subword</b> <span class="tag g">นิยมใช้ที่สุด</span></td>
+            <td><span class="tok c0">Chat</span> <span class="tok c1">GPT</span> <span class="tok c2">is</span> <span class="tok c3">amaz</span> <span class="tok c4">ing</span> <span class="tok c5">!</span></td></tr>
+        <tr><td><b>Character</b></td><td><span class="tok c0">C</span><span class="tok c1">h</span><span class="tok c2">a</span><span class="tok c3">t</span><span class="tok c4">G</span><span class="tok c5">P</span><span class="tok c0">T</span> …</td></tr>
+        <tr><td><b>Special</b></td><td><code>&lt;BOS&gt;</code> <code>&lt;EOS&gt;</code> <code>&lt;PAD&gt;</code></td></tr>
+      </table></div>
+
+      <h3>4 ค่าสำคัญที่เกี่ยวกับ Token</h3>
+      <div class="grid g4">
+        <div class="tile"><div class="t-h">Vocab Size</div><div class="muted">ขนาดของคลังโทเค็น (เช่น 50K, 100K+)</div></div>
+        <div class="tile"><div class="t-h">Context Length</div><div class="muted">จำนวนโทเค็นสูงสุดที่โมเดลรับเข้าได้ (เช่น 4K, 8K, 32K)</div></div>
+        <div class="tile"><div class="t-h">Cost per Token</div><div class="muted">ค่าใช้จ่ายคิดตามจำนวนโทเค็น (Input/Output)</div></div>
+        <div class="tile"><div class="t-h">Token Limit</div><div class="muted">ข้อจำกัดจำนวนโทเค็นต่อการเรียกใช้งาน (API Limit)</div></div>
+      </div>
+      <div class="note ok"><b>สรุปสั้น ๆ 5 ข้อ:</b> ① ข้อความ → โทเค็น (Token In) ② โทเค็น → ID → เวกเตอร์ (Embedding)
+        ③ LLM ประมวลผลและทำนายโทเค็นถัดไป ④ โทเค็นที่ทำนายได้ → แปลงกลับเป็นข้อความ (Token Out) ⑤ ทำซ้ำจนได้ข้อความที่สมบูรณ์</div>
+    </div>
+
+    <!-- ===================== 10 ===================== -->
+    <h2 class="sec" id="s10"><span class="num">10</span>คุณลักษณะเด่นของ LLMs (5 ข้อ)</h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">ข้อมูลเข้า (Input)</div><div class="n-d">“เมืองหลวงของประเทศไทยคืออะไร?”</div></div>
+        <div class="arrow">→</div>
+        <div class="node p" style="flex:2 1 320px"><div class="n-t">LLM (Transformer)</div>
+          <div class="n-d">Token Embedding → บล็อก Transformer 1 → 2 → … → N → Output Head &nbsp;<b>(× L ชั้น)</b></div></div>
+        <div class="arrow">→</div>
+        <div class="node g"><div class="n-t">ผลลัพธ์ (Output)</div><div class="n-d">“กรุงเทพมหานคร คือเมืองหลวงของประเทศไทย”</div></div>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>คุณลักษณะ</th><th>คำอธิบาย</th><th>ตัวอย่าง</th></tr>
+        <tr><td>1</td><td><b>ข้อมูลขนาดใหญ่</b></td><td>ฝึกจากข้อความมหาศาลจากอินเทอร์เน็ต หนังสือ บทความ โค้ด</td><td>Common Crawl, Wikipedia, หนังสือ, บทความข่าว</td></tr>
+        <tr><td>2</td><td><b>พารามิเตอร์มหาศาล</b></td><td>พารามิเตอร์จำนวนมากช่วยให้เรียนรู้รูปแบบทางภาษาที่ซับซ้อน</td>
+            <td>GPT-3 = <b>175B</b> · PaLM = <b>540B</b> · Llama 3 = <b>8B / 70B</b> · GPT-4 = <b>1.7T+</b></td></tr>
+        <tr><td>3</td><td><b>สถาปัตยกรรม Transformer</b></td><td>มีกลไก Self-Attention เข้าใจบริบทและความสัมพันธ์ของคำ</td>
+            <td>Self-Attention + Feed Forward + LayerNorm + Residual Connection</td></tr>
+        <tr><td>4</td><td><b>การสเกล (Scaling Law)</b></td><td>ประสิทธิภาพเพิ่มขึ้นอย่างคาดการณ์ได้ เมื่อเพิ่มขนาดโมเดล ข้อมูลฝึก และกำลังประมวลผล</td>
+            <td>โมเดลใหญ่ขึ้น + ข้อมูลมากขึ้น + คำนวณมากขึ้น = ประสิทธิภาพที่ดีขึ้น</td></tr>
+        <tr><td>5</td><td><b>ศักยภาพที่หลากหลาย</b></td><td>ตอบคำถาม เขียน เขียนโค้ด ให้เหตุผล สรุป (Zero-shot / Few-shot)</td>
+            <td>สนทนา · เขียนข้อความ · เขียนโค้ด · ให้เหตุผล · สรุปความ</td></tr>
+      </table></div>
+      <div class="note key" style="text-align:center;font-size:1.02rem">
+        <b>ข้อมูลขนาดใหญ่ + พารามิเตอร์มหาศาล + สถาปัตยกรรม Transformer + การสเกล = LLMs ที่ทรงพลัง</b></div>
+    </div>
+
+    <!-- ===================== 11 ===================== -->
+    <h2 class="sec" id="s11"><span class="num">11</span>LLM Training Pipeline</h2>
+    <div class="card">
+      <p class="lead">จากข้อมูลมหาศาล สู่โมเดลเฉพาะทางที่มีประโยชน์ — <b>3 เฟส: Training Data → Pretraining → Fine-tuning</b></p>
+
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)"><span class="t-n">1</span>ข้อมูลสำหรับการฝึก (Training Data)</div>
+          <ul style="margin:6px 0">
+            <li><b>หนังสือ</b> — ตำรา นิยาย สารคดี</li>
+            <li><b>วิกิพีเดีย</b> — สารานุกรม ฐานความรู้</li>
+            <li><b>เว็บไซต์</b> — บล็อก ข่าว กระทู้ ฟอรั่ม</li>
+            <li><b>โค้ด (GitHub)</b> — โค้ดโอเพนซอร์ส</li>
+            <li><b>งานวิจัย</b> — บทความวิจัย วารสาร</li>
+            <li><b>เอกสารทางเทคนิค</b> — API ไลบรารี คู่มือ</li>
+            <li><b>บทสนทนา</b> — แชตบอท ถาม-ตอบ รีวิว</li>
+          </ul>
+          <div class="note tight" style="margin:6px 0 0">ขนาด: <b>ล้านล้านคำ (Trillions of words)</b> หรือ <b>หลายพันล้านโทเคน (Billions of tokens)</b></div>
+        </div>
+
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)"><span class="t-n">2</span>การฝึกเบื้องต้น (Pretraining)</div>
+          <p><b>เป้าหมาย: ทำนายโทเคนถัดไป</b></p>
+          <div class="muted" style="font-family:var(--mono);font-size:.82rem">
+            input : แมว ชอบ นอน บน พรม นุ่ม<br>target: ชอบ นอน บน พรม นุ่ม <b>.</b><br>(เลื่อนไป 1 ตำแหน่ง)
+          </div>
+          <p style="margin-top:10px"><b>ฟังก์ชันสูญเสีย (Loss): Cross Entropy Loss</b></p>
+          <div class="formula" style="font-size:.94rem">ℒ = − (1/N) Σ log P( x<sub>i</sub><sup>(true)</sup> | x<sub>&lt;i</sub> )</div>
+          <div class="muted">โดยที่ x<sub>i</sub><sup>(true)</sup> คือ โทเคนถัดไปที่ถูกต้อง</div>
+          <div class="note tight" style="margin-top:8px">ผลลัพธ์: <b>Foundation Model</b> ที่เรียนรู้รูปแบบทั่วไป โครงสร้างภาษา ข้อเท็จจริง การให้เหตุผล</div>
+        </div>
+
+        <div class="tile" style="border-color:var(--green)">
+          <div class="t-h" style="color:var(--green)"><span class="t-n">3</span>การปรับแต่งโมเดล (Fine-tuning)</div>
+          <p class="muted">ปรับโมเดลที่ผ่านการฝึกเบื้องต้นแล้ว ให้เหมาะกับงาน/โดเมน/คำสั่งเฉพาะของผู้ใช้</p>
+          <table style="font-size:.86rem">
+            <tr><th>วิธี</th><th>ข้อมูลที่ใช้</th></tr>
+            <tr><td><b>Instruction Tuning</b><br><span class="muted">สอนให้เข้าใจคำสั่งและตอบอย่างเป็นประโยชน์</span></td><td>คู่คำสั่ง → คำตอบ</td></tr>
+            <tr><td><b>Domain Tuning</b><br><span class="muted">ปรับให้เชี่ยวชาญโดเมนเฉพาะ</span></td><td>คอร์ปัสเฉพาะโดเมน</td></tr>
+            <tr><td><b>Task Tuning</b><br><span class="muted">ปรับให้เหมาะกับงานเฉพาะเจาะจง</span></td><td>ข้อมูลติดป้าย (Labelled Data)</td></tr>
+          </table>
+          <div class="muted" style="margin-top:8px"><b>ตัวอย่างการใช้งาน:</b> การแพทย์ (ตอบคำถามทางการแพทย์, อ่านบันทึกผู้ป่วย) ·
+            กฎหมาย (สรุปเอกสาร, ร่างสัญญา, วิเคราะห์คดี) · การเงิน (รายงานการเงิน, วิเคราะห์ตลาด, ประเมินความเสี่ยง)</div>
+        </div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 5</span>คำนวณ Cross-Entropy Loss ทีละขั้น</div>
+        <p class="muted">โมเดลทำนายความน่าจะเป็นของ "โทเคนที่ถูกต้อง" ในแต่ละตำแหน่ง ลากสไลเดอร์เพื่อดูว่า Loss เปลี่ยนอย่างไร —
+          <b>ทำนายมั่นใจและถูก → Loss ต่ำ</b> · <b>ทำนายผิด → Loss สูง</b></p>
+        <div id="ceRows"></div>
+        <div class="calc" id="ceCalc"></div>
+      </div>
+
+      <div class="note ok"><b>สรุปแถบล่างของสไลด์:</b> ข้อมูลจำนวนมหาศาลจากหลากหลายแหล่ง →
+        การฝึกเบื้องต้นช่วยให้โมเดลเรียนรู้ความรู้และรูปแบบทั่วไป →
+        การปรับแต่งโมเดลให้เหมาะกับงาน ช่วยให้โมเดลมีประโยชน์ในด้านเฉพาะทาง</div>
+    </div>
+
+    <!-- ===================== 12 ===================== -->
+    <h2 class="sec" id="s12"><span class="num">12</span>Inference Pipeline — จาก Prompt ถึงข้อความที่สร้างขึ้น</h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">1. Prompt</div><div class="n-d">คุณป้อนข้อความหรือคำสั่งเพื่อบอกโมเดลว่าต้องการอะไร</div></div>
+        <div class="arrow">→</div>
+        <div class="node g"><div class="n-t">2. Tokenizer</div><div class="n-d">แปลงข้อความเป็นโทเค็น (ตัวแทนตัวเลข) ที่โมเดลเข้าใจ</div></div>
+        <div class="arrow">→</div>
+        <div class="node p"><div class="n-t">3. LLM</div><div class="n-d">ประมวลผลรหัสโทเค็นและทำนายความน่าจะเป็นของโทเค็นถัดไป</div></div>
+        <div class="arrow">→</div>
+        <div class="node a"><div class="n-t">4. Sampling</div><div class="n-d">เลือกโทเค็นถัดไปจากการกระจายความน่าจะเป็น</div></div>
+        <div class="arrow">→</div>
+        <div class="node t"><div class="n-t">5. Generated Text</div><div class="n-d">แปลงโทเค็นกลับเป็นข้อความที่อ่านเข้าใจได้</div></div>
+      </div>
+
+      <div class="grid g2">
+        <div>
+          <h4>รายละเอียดแต่ละขั้น</h4>
+          <div class="table-wrap"><table>
+            <tr><th>ขั้น</th><th>ประเด็นสำคัญ</th></tr>
+            <tr><td><b>1. Prompt</b></td><td>คำถาม · คำสั่ง · บริบท + งาน · การสนทนา</td></tr>
+            <tr><td><b>2. Tokenizer</b></td><td>แบ่งคำเป็นโทเค็นย่อย (BPE/WordPiece) · เพิ่มโทเค็นพิเศษ (BOS, EOS) · ได้ผลลัพธ์เป็นรหัสโทเค็น</td></tr>
+            <tr><td><b>3. LLM</b></td><td>สถาปัตยกรรม Transformer · ชั้น Self-Attention · ทำนายโทเค็นถัดไปตามบริบท</td></tr>
+            <tr><td><b>4. Sampling</b></td><td>ควบคุมความสุ่มและความหลากหลาย · ปรับ Temperature เพื่อความสร้างสรรค์ · ทำซ้ำจนถึง EOS หรือความยาวสูงสุด</td></tr>
+            <tr><td><b>5. Generated Text</b></td><td>หยุดที่ EOS หรือความยาวสูงสุด · ผลลัพธ์เป็นภาษาของมนุษย์ · สตรีมโทเค็นทีละตัวได้</td></tr>
+          </table></div>
+        </div>
+        <div>
+          <h4>กลยุทธ์การสุ่มตัวอย่าง (Sampling Strategies)</h4>
+          <ul>
+            <li><b>Greedy</b> — เลือกโทเค็นที่มีค่าความน่าจะเป็นสูงสุดเสมอ (ผลลัพธ์ซ้ำเดิมทุกครั้ง)</li>
+            <li><b>Top-k</b> — พิจารณาเฉพาะ k โทเค็นที่คะแนนสูงสุด แล้วสุ่มจากกลุ่มนั้น</li>
+            <li><b>Top-p (nucleus)</b> — เลือกกลุ่มโทเค็นที่ความน่าจะเป็นสะสมถึง p แล้วสุ่มจากกลุ่มนั้น</li>
+            <li><b>Temperature</b> — ปรับความ "แหลม/แบน" ของการกระจาย: ต่ำ = อนุรักษ์นิยม, สูง = สร้างสรรค์/สุ่มมาก</li>
+          </ul>
+          <div class="note warn"><b>Common Settings ที่ต้องจำ:</b>
+            <code>max tokens</code> · <code>temperature</code> · <code>top-p</code> · <code>top-k</code> ·
+            <code>repetition penalty</code> · <code>stop sequences</code></div>
+        </div>
+      </div>
+
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 6</span>ห้องทดลอง Sampling — Temperature / Top-k / Top-p</div>
+        <p class="muted">สมมติโมเดลทำนายโทเค็นถัดไปจากประโยค “ChatGPT is amazing!” ลองปรับค่าดูว่าโทเค็นไหนถูกคัดออก
+          และความน่าจะเป็นเปลี่ยนไปอย่างไร</p>
+        <div class="ctrl">
+          <label>Temperature = <b id="tLbl">1.00</b>
+            <input type="range" id="tTemp" min="0.1" max="2" step="0.05" value="1" oninput="runSample()"></label>
+          <label>Top-k = <b id="kLbl">0 (ปิด)</b>
+            <input type="range" id="tK" min="0" max="6" step="1" value="0" oninput="runSample()"></label>
+          <label>Top-p = <b id="pLbl">1.00 (ปิด)</b>
+            <input type="range" id="tP" min="0.1" max="1" step="0.05" value="1" oninput="runSample()"></label>
+          <button class="btn sm" onclick="drawSample()">🎲 สุ่มโทเค็นถัดไป</button>
+        </div>
+        <div class="out"><div id="smpBars"></div><div id="smpPick" style="margin-top:10px;font-weight:800"></div></div>
+        <div class="calc" id="smpCalc"></div>
+      </div>
+    </div>
+
+    <!-- ===================== 13 ===================== -->
+    <h2 class="sec" id="s13"><span class="num">13</span>Applications of LLMs (8 ด้าน)</h2>
+    <div class="card">
+      <p class="lead">LLMs กำลังเปลี่ยนแปลงวิธีที่เรา ทำงาน เรียนรู้ และแก้ปัญหา ในหลากหลายอุตสาหกรรม</p>
+      <div class="grid g4">
+        <div class="tile"><div class="t-h"><span class="t-n">1</span>Chatbot</div>
+          <div class="muted">สนทนาภาษาธรรมชาติ ตอบคำถาม และให้ความช่วยเหลือผู้ใช้ได้ตลอด 24 ชั่วโมง</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">2</span>Programming</div>
+          <div class="muted">สร้าง อธิบาย แก้ไข และปรับปรุงโค้ดในภาษาการเขียนโปรแกรมต่าง ๆ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">3</span>Education</div>
+          <div class="muted">ช่วยสอนส่วนตัว สร้างเนื้อหา และสนับสนุนการเรียนรู้ของนักเรียนและครู</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">4</span>Healthcare</div>
+          <div class="muted">สนับสนุนการตัดสินใจทางการแพทย์ สรุปข้อมูลเอกสารทางการแพทย์ และให้ความรู้แก่ผู้ป่วย</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">5</span>Translation</div>
+          <div class="muted">แปลข้อความระหว่างภาษา พร้อมรักษาความหมายและบริบทเดิม</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">6</span>Document Analysis</div>
+          <div class="muted">ดึงข้อมูล สรุป และวิเคราะห์ข้อมูลสำคัญจากไฟล์ PDF รายงาน และเอกสารต่าง ๆ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">7</span>Research Assistant</div>
+          <div class="muted">ค้นหา สรุป และรวบรวมข้อมูลจากแหล่งต่าง ๆ ได้อย่างรวดเร็วและแม่นยำ</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">8</span>Robotics</div>
+          <div class="muted">ช่วยให้หุ่นยนต์เข้าใจคำสั่ง วางแผนงาน และโต้ตอบกับสภาพแวดล้อม</div></div>
+      </div>
+      <details class="acc"><summary>ดูตัวอย่างจากสไลด์ของแต่ละด้าน</summary><div>
+        <p><b>Chatbot:</b> ผู้ใช้ถาม “คอมพิวเตอร์ควอนตัมคืออะไร?” → บอทตอบ “คอมพิวเตอร์ควอนตัมใช้หลักควอนตัมบิต (qubit)
+          ในการประมวลผลข้อมูล ทำให้สามารถแก้ปัญหาบางอย่างได้เร็วขึ้นกว่าคอมพิวเตอร์ทั่วไปมาก”</p>
+        <p><b>Programming:</b></p>
+<pre><code>def fibonacci(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+print(fibonacci(10))  # 55</code></pre>
+        <p><b>Education:</b> ถาม “การสังเคราะห์ด้วยแสงคืออะไร?” → ตอบว่าคือกระบวนการที่พืชใช้พลังงานแสง
+          เปลี่ยนคาร์บอนไดออกไซด์และน้ำ ให้เป็นน้ำตาลกลูโคสและออกซิเจน เกิดขึ้นในคลอโรพลาสต์</p>
+        <p><b>Healthcare:</b> สรุปข้อมูลผู้ป่วย — เพศชาย อายุ 58 ปี / ประวัติ: ความดันโลหิตสูง เบาหวานชนิดที่ 2 /
+          อาการ: เจ็บหน้าอก หายใจลำบาก / ผลตรวจ: คอเลสเตอรอลสูง / คำแนะนำ: ปรับพฤติกรรม ปรับยา ติดตามอาการ</p>
+        <p><b>Translation:</b> “The weather is nice today.” → “วันนี้อากาศดีมาก”</p>
+        <p><b>Document Analysis:</b> รายงาน Q2 ปี 2024 → รายได้เพิ่มขึ้น 15% · กำไรสุทธิเพิ่มขึ้น 10% ·
+          การเติบโตเด่นในภูมิภาคเอเชีย · มุ่งพัฒนาการวิจัยและนวัตกรรม · แนวโน้มโดยรวมเป็นบวก</p>
+        <p><b>Research Assistant:</b> ค้น “ความก้าวหน้าล่าสุดในเทคโนโลยีพลังงานหมุนเวียน” →
+          แบตเตอรี่โซลิดสเตดโดดเด่น · ต้นทุนผลิตไฟฟ้าจากลมลดลงต่อเนื่อง · การขยายตัวของระบบกักเก็บพลังงานแบบกริด</p>
+        <p><b>Robotics:</b> “กรุณาหยิบกล่องสีแดง แล้ววางไว้บนโต๊ะ” → ✓ เข้าใจคำสั่ง ✓ วางแผนการทำงาน ✓ ลงมือปฏิบัติ ✓ รายงานผล</p>
+      </div></details>
+    </div>
+
+    <!-- ===================== 14 ===================== -->
+    <h2 class="sec" id="s14"><span class="num">14</span>Limitations of LLMs (8 ข้อ)</h2>
+    <div class="card">
+      <p class="lead">เครื่องมือที่ทรงพลัง แต่ยังมีข้อจำกัดที่ต้องเข้าใจและใช้อย่างระมัดระวัง — <b>หัวข้อนี้ออกสอบบ่อยมาก</b></p>
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>ข้อจำกัด</th><th>คำอธิบาย</th><th>ตัวอย่าง</th></tr>
+        <tr><td>1</td><td><b>สร้างข้อมูลผิดพลาด (Hallucination)</b></td>
+            <td>สร้างข้อมูลที่ฟังดูน่าเชื่อถือ แต่ไม่ถูกต้อง หรือแต่งขึ้นมาเองทั้งหมด</td>
+            <td>บอกว่าตึกที่สูงที่สุดในโลกคือ XYZ Tower สูง 2,500 เมตร ✗</td></tr>
+        <tr><td>2</td><td><b>อคติ (Bias)</b></td><td>สะท้อนและขยายอคติที่มีอยู่ในข้อมูลที่ใช้ฝึกฝน</td>
+            <td>ให้ผลลัพธ์ที่เหมารวม หรือไม่เป็นธรรมต่อบางกลุ่ม</td></tr>
+        <tr><td>3</td><td><b>ข้อมูลไม่ทันสมัย</b></td><td>ถูกฝึกด้วยข้อมูลที่มีวันตัดยอด (cutoff) อาจไม่รู้เหตุการณ์ล่าสุด</td>
+            <td>ไม่รู้ข่าวสารล่าสุด หรือการค้นพบใหม่ ๆ หลังวันที่ตัด</td></tr>
+        <tr><td>4</td><td><b>ต้องใช้ทรัพยากรคอมพิวเตอร์สูง</b></td><td>ต้องใช้พลังประมวลผล หน่วยความจำ และพลังงานจำนวนมาก</td>
+            <td>ค่าใช้จ่ายสูงในการพัฒนา ปรับใช้ และขยายระบบ</td></tr>
+        <tr><td>5</td><td><b>ความเป็นส่วนตัว</b></td><td>ข้อมูลของผู้ใช้อาจถูกจัดเก็บหรือใช้ในรูปแบบที่เสี่ยงต่อการเปิดเผยข้อมูลส่วนบุคคล</td>
+            <td>การรั่วไหลของข้อมูล หรือการเข้าถึงโดยไม่ได้รับอนุญาต</td></tr>
+        <tr><td>6</td><td><b>ความปลอดภัย</b></td><td>อาจถูกนำไปใช้ในทางที่ผิด เช่น สร้างเนื้อหาอันตราย หลอกลวง หรือโจมตีระบบ (prompt injection)</td>
+            <td>สร้างคำสั่งอันตราย หรือเจาะระบบ</td></tr>
+        <tr><td>7</td><td><b>อธิบายเหตุผลได้ยาก</b></td><td>เปรียบเสมือน “กล่องดำ” ยากต่อการเข้าใจว่าเหตุใดจึงให้คำตอบแบบนั้น</td>
+            <td>ตรวจสอบเหตุผลเชิงตรรกะภายในโมเดลได้ยาก</td></tr>
+        <tr><td>8</td><td><b>การใช้พลังงานสูง</b></td><td>การฝึกและใช้งาน LLMs ขนาดใหญ่ใช้พลังงานมาก และส่งผลต่อสิ่งแวดล้อม</td>
+            <td>ก่อให้เกิดการปล่อยคาร์บอน และผลกระทบต่อสิ่งแวดล้อม</td></tr>
+      </table></div>
+      <div class="note key"><b>Key Takeaway:</b> LLMs มีศักยภาพสูง แต่การตระหนักถึงข้อจำกัดเป็นสิ่งสำคัญ
+        เพื่อการใช้งานอย่างรับผิดชอบ ปลอดภัย และเกิดประโยชน์สูงสุด</div>
+      <div class="note"><b>เชื่อมโยงไปบทถัดไป:</b> ข้อจำกัดข้อ 1 (Hallucination) และข้อ 3 (ข้อมูลไม่ทันสมัย)
+        คือเหตุผลหลักที่ทำให้เกิด <a href="ch3.html">ระบบ RAG ในบทที่ 3</a></div>
+    </div>
+
+    <!-- ===================== 15 ===================== -->
+    <h2 class="sec" id="s15"><span class="num">15</span>สรุปบทที่ 1 &amp; แบบทดสอบ</h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>Key Takeaway</th><th>คำอธิบาย</th></tr>
+        <tr><td>1</td><td><b>LLM is based on Transformer</b></td><td>ใช้กลไก Self-Attention และโครงข่าย Feed Forward ประมวลผลลำดับข้อมูลพร้อมกัน และจับความสัมพันธ์ที่ซับซ้อน</td></tr>
+        <tr><td>2</td><td><b>Tokenization converts text into tokens</b></td><td>ขั้นตอนแรกที่เปลี่ยนข้อความดิบให้เป็นลำดับของโทเคนที่โมเดลเข้าใจได้</td></tr>
+        <tr><td>3</td><td><b>Self-Attention captures global relationships</b></td><td>ให้ความสำคัญกับทุกโทเคนในบริบทเดียวกัน จับความสัมพันธ์ระยะไกลได้แม่นยำ</td></tr>
+        <tr><td>4</td><td><b>Pretraining learns general language knowledge</b></td><td>ฝึกบนข้อมูลจำนวนมาก เรียนรู้ไวยากรณ์ ข้อเท็จจริง และรูปแบบของภาษาทั่วไป</td></tr>
+        <tr><td>5</td><td><b>Fine-tuning adapts models to specific domains</b></td><td>ปรับด้วยข้อมูลเฉพาะงานหรือคำสั่ง ทำงานได้ดีขึ้นในงานเฉพาะทาง</td></tr>
+        <tr><td>6</td><td><b>Inference generates text token by token</b></td><td>ทำนายโทเคนถัดไปทีละตัว เพื่อสร้างข้อความที่ต่อเนื่องและสอดคล้อง</td></tr>
+        <tr><td>7</td><td><b>LLM powers many modern AI applications</b></td><td>แชทบอท ผู้ช่วยเขียนโค้ด เครื่องมือค้นคว้า ผู้ช่วยแปลภาษา การสร้างเนื้อหา</td></tr>
+        <tr><td>8</td><td><b>Understanding LLM foundations is essential</b></td><td>จำเป็นก่อนต่อยอดสู่ Prompt Engineering, RAG, Fine-tuning, AI Agents และ Multimodal AI</td></tr>
+      </table></div>
+      <div class="flow" style="margin-top:16px">
+        <div class="node b"><div class="n-t">Prompt Engineering</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">RAG</div><div class="n-d">Retrieval-Augmented Generation</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">Fine-tuning</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">AI Agents</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">Multimodal AI</div></div>
+      </div>
+      <h3>LLM Challenge (คำถามท้ายบทจากสไลด์)</h3>
+      <ul>
+        <li>เราจะสร้าง LLM ที่มีขนาดเล็กกว่า เร็วกว่า และมีประสิทธิภาพ โดยไม่สูญเสียคุณภาพได้อย่างไร?</li>
+        <li>เราจะทำให้ LLMs มีความแม่นยำ เป็นธรรม และให้เหตุผลได้ดีขึ้นได้อย่างไร?</li>
+        <li>เราจะทำให้มั่นใจได้อย่างไรว่า LLMs มีความเป็นส่วนตัว ปลอดภัย และยุติธรรม?</li>
+        <li>เราสามารถสร้างแอปพลิเคชันและนวัตกรรมใหม่อะไรได้อีกบ้างด้วย LLMs?</li>
+      </ul>
+    </div>
+
+    <div class="quiz">
+      <h3 style="margin-top:0">📝 แบบทดสอบท้ายบทที่ 1 (12 ข้อ)</h3>
+      <div id="q1"></div>
+    </div>
+
+    <div class="pager">
+      <a href="index.html"><span class="lb">← ก่อนหน้า</span><span class="tt">หน้าแรก</span></a>
+      <a class="next" href="ch2.html"><span class="lb">บทถัดไป →</span><span class="tt">บทที่ 2 · Data Processing</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">บทที่ 1 · LLM Foundations — สรุปจากสไลด์ LLM-01.pdf ทั้ง 20 หน้าเนื้อหา</footer>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------- LAB 1: NLP timeline ---------- */
+var TL = [
+  {t:'1. NLP แบบอิงกฎ', e:'ทศวรรษ 1950s – 1970s', d:'ช่วงเริ่มต้นของ NLP ใช้กฎที่เขียนด้วยมือและความเชี่ยวชาญทางภาษาศาสตร์ในการประมวลผลภาษา — ยุคของระบบอิงกฎและภาษาศาสตร์เชิงสัญลักษณ์'},
+  {t:'2. NLP เชิงสถิติ', e:'ทศวรรษ 1980s – 1990s', d:'ใช้แบบจำลองทางสถิติและความน่าจะเป็นในการวิเคราะห์ข้อมูลและสร้างภาษา — การเติบโตของแนวทางเชิงสถิติใน NLP'},
+  {t:'3. การเรียนรู้ของเครื่อง', e:'ทศวรรษ 1990s – 2000s', d:'อัลกอริทึมการเรียนรู้ของเครื่องช่วยให้โมเดลเรียนรู้รูปแบบและความสัมพันธ์จากข้อมูล แทนการเขียนกฎเอง'},
+  {t:'4. การฝังคำ (Word Embedding)', e:'ทศวรรษ 2000s', d:'แทนคำด้วยเวกเตอร์ความหนาแน่นสูง เพื่อจับความหมายและความสัมพันธ์เชิงความหมาย — แนวคิดนี้คือรากของ Embedding ใน RAG ที่จะเจอในบทที่ 2–3'},
+  {t:'5. เครือข่ายประสาทวนซ้ำ (RNN)', e:'ทศวรรษ 2000s – 2010s', d:'จัดการข้อมูลลำดับ โดยคำนึงถึงบริบทและความสัมพันธ์ของข้อมูล แต่ประมวลผลทีละสเต็ป'},
+  {t:'6. LSTM', e:'ทศวรรษ 2010s', d:'พัฒนา RNN ให้สามารถจดจำข้อมูลในระยะยาวได้ดีขึ้น แก้ปัญหาการลืมข้อมูล'},
+  {t:'7. กลไกความสนใจ (Attention)', e:'ปี 2014', d:'ช่วยให้โมเดลสามารถโฟกัสไปยังส่วนสำคัญของข้อมูลอินพุตได้อย่างมีประสิทธิภาพ'},
+  {t:'8. Transformer', e:'ปี 2017', d:'สถาปัตยกรรม Transformer เปลี่ยนแปลงวงการ NLP — ทิ้งการประมวลผลแบบลำดับ หันมาใช้ Self-Attention ทั้งหมด'},
+  {t:'9. โมเดลภาษาขนาดใหญ่ (LLM)', e:'ปี 2018 – ปัจจุบัน', d:'ใช้สถาปัตยกรรม Transformer ร่วมกับข้อมูลจำนวนมหาศาลและพลังการประมวลผลที่สูง ทำให้เข้าใจภาษาได้ลึกซึ้งและสร้างข้อความได้อย่างน่าทึ่ง'}
+];
+(function(){
+  var h='';
+  TL.forEach(function(x,i){ h+='<button class="btn sm ghost" onclick="tlShow('+i+')" id="tlb'+i+'">'+x.t+'</button>'; });
+  document.getElementById('tlBtns').innerHTML=h; tlShow(8);
+})();
+function tlShow(i){
+  var x=TL[i];
+  document.getElementById('tlOut').innerHTML='<div style="font-weight:800;font-size:1.05rem">'+x.t+
+    ' <span class="tag b">'+x.e+'</span></div><div style="margin-top:6px">'+x.d+'</div>';
+  TL.forEach(function(_,j){ var b=document.getElementById('tlb'+j); b.className='btn sm '+(i===j?'':'ghost'); });
+}
+
+/* ---------- LAB 2: RNN vs Transformer ---------- */
+var WORDS=['แมว','ซึ่ง','หิว','มาก','วิ่ง','ไล่','จับ','หนู'];
+var pick=0;
+(function(){
+  document.getElementById('attnWords').innerHTML = WORDS.map(function(w,i){
+    return '<button class="btn sm ghost" id="aw'+i+'" onclick="setAttn('+i+')">'+w+'</button>';}).join('');
+  setAttn(7);
+})();
+function setAttn(i){
+  pick=i;
+  WORDS.forEach(function(_,j){ document.getElementById('aw'+j).className='btn sm '+(i===j?'':'ghost'); });
+  var X=function(k){return 32+k*62;}, y1=90, y2=34;
+  // RNN: chain only — information must hop step by step
+  var s='';
+  for(var k=0;k<WORDS.length;k++){
+    var on = (k<=pick);
+    s+='<rect x="'+(X(k)-26)+'" y="'+(y1-16)+'" width="52" height="30" rx="8" fill="'+(k===pick?'#fdeaea':(on?'#fff7f7':'#ffffff'))+
+       '" stroke="'+(k===pick?'#dc2626':'#f3b4b4')+'"/>'+
+       '<text x="'+X(k)+'" y="'+(y1+4)+'" text-anchor="middle" font-size="12" fill="#7f1d1d">'+WORDS[k]+'</text>';
+    if(k>0) s+='<line x1="'+(X(k-1)+27)+'" y1="'+y1+'" x2="'+(X(k)-28)+'" y2="'+y1+'" stroke="'+(k<=pick?'#dc2626':'#e2e8f0')+'" stroke-width="'+(k<=pick?2:1.2)+'"/>';
+  }
+  s+='<text x="260" y="20" text-anchor="middle" font-size="12" fill="#7f1d1d">ต้องส่งข้อมูลผ่านทีละสเต็ป — ยิ่งไกลยิ่งจาง (Gradient Vanishing)</text>';
+  document.getElementById('rnnSvg').innerHTML=s;
+  document.getElementById('rnnMsg').innerHTML='คำว่า <b>“'+WORDS[pick]+'”</b> ต้องรอข้อมูลเดินทางผ่าน <b>'+pick+' สเต็ป</b> จากคำแรก — ยิ่งประโยคยาว สัญญาณยิ่งอ่อน และประมวลผลขนานไม่ได้';
+
+  // Transformer: all-pairs from picked token
+  var t='';
+  for(var k=0;k<WORDS.length;k++){
+    if(k!==pick) t+='<path d="M'+X(pick)+' '+(y1-18)+' Q'+((X(pick)+X(k))/2)+' '+y2+' '+X(k)+' '+(y1-18)+'" fill="none" stroke="#0f9d58" stroke-width="1.4" opacity=".65"/>';
+  }
+  for(var k=0;k<WORDS.length;k++){
+    t+='<rect x="'+(X(k)-26)+'" y="'+(y1-16)+'" width="52" height="30" rx="8" fill="'+(k===pick?'#e6f6ec':'#ffffff')+'" stroke="'+(k===pick?'#0f9d58':'#b3e2c6')+'"/>'+
+       '<text x="'+X(k)+'" y="'+(y1+4)+'" text-anchor="middle" font-size="12" fill="#14532d">'+WORDS[k]+'</text>';
+  }
+  t+='<text x="260" y="18" text-anchor="middle" font-size="12" fill="#14532d">Self-Attention: ทุกคำเชื่อมถึงกันโดยตรงใน 1 ก้าว</text>';
+  document.getElementById('trfSvg').innerHTML=t;
+  document.getElementById('trfMsg').innerHTML='คำว่า <b>“'+WORDS[pick]+'”</b> เชื่อมถึงทุกคำในประโยค <b>ระยะทาง = 1 ก้าวเสมอ</b> ไม่ว่าจะอยู่ไกลแค่ไหน จึงจับความสัมพันธ์ระยะยาวได้ดีและประมวลผลขนานได้';
+}
+
+/* ---------- LAB 3: Transformer stepper ---------- */
+var TR=[
+ {t:'1. รับข้อความเข้า (Input)', d:'คำในประโยคถูกแปลงเป็นโทเค็นและป้อนเข้าโมเดล — ตัวอย่าง: ฉัน · ชอบ · เรียน · มาก · &lt;eos&gt;', hl:'inp'},
+ {t:'2. สร้างเวกเตอร์คำ (Embedding)', d:'แปลงโทเค็นเป็นเวกเตอร์ตัวเลขที่คอมพิวเตอร์เข้าใจ ทำให้คำที่ความหมายใกล้กันมีเวกเตอร์ใกล้กัน', hl:'emb'},
+ {t:'3. เพิ่มตำแหน่งของคำ (Positional Encoding)', d:'Self-Attention มองทุกคำพร้อมกัน จึง<b>ไม่รู้ลำดับ</b>เอง — ต้องบวกข้อมูลตำแหน่งเข้าไปในเวกเตอร์คำ (ถ้าไม่มีขั้นนี้ “สุนัขกัดคน” กับ “คนกัดสุนัข” จะเหมือนกัน)', hl:'pos'},
+ {t:'4. เข้ารหัส (Encoder)', d:'Multi-Head Self-Attention + Feed Forward + Add &amp; Norm ทำซ้ำ N ครั้ง เพื่อดึงบริบทจากข้อความเข้ามาเป็นตัวแทนเชิงลึก', hl:'enc'},
+ {t:'5. ถอดรหัส (Decoder)', d:'Masked Self-Attention (ห้ามเห็นคำอนาคต) → Cross-Attention (ดูข้อมูลจาก Encoder) → Feed Forward สร้างผลลัพธ์ทีละคำ', hl:'dec'},
+ {t:'6. ผลลัพธ์ (Output)', d:'Linear → Softmax ได้ความน่าจะเป็นของคำถัดไป แล้ววนสร้างคำต่อไปจนจบประโยค', hl:'out'}
+];
+var trI=0;
+function trBox(x,y,w,h,label,sub,id,cur){
+  var on=(cur===id);
+  return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="10" fill="'+(on?'#e8f0ff':'#ffffff')+
+    '" stroke="'+(on?'#2563eb':'#cbd5e1')+'" stroke-width="'+(on?2.4:1.3)+'"/>'+
+    '<text x="'+(x+w/2)+'" y="'+(y+(sub?h/2-2:h/2+4))+'" text-anchor="middle" font-size="12.5" font-weight="'+(on?700:500)+'" fill="'+(on?'#1d4ed8':'#334155')+'">'+label+'</text>'+
+    (sub?'<text x="'+(x+w/2)+'" y="'+(y+h/2+14)+'" text-anchor="middle" font-size="10.5" fill="#64748b">'+sub+'</text>':'');
+}
+function trRender(){
+  var c=TR[trI].hl, s='';
+  s+='<text x="230" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#1d4ed8">ENCODER STACK (× N)</text>';
+  s+='<text x="670" y="22" text-anchor="middle" font-size="13" font-weight="800" fill="#7c3aed">DECODER</text>';
+  s+=trBox(120,330,220,38,'โทเค็นนำเข้า','ฉัน ชอบ เรียน มาก &lt;eos&gt;','inp',c);
+  s+=trBox(120,282,220,34,'Embedding','','emb',c);
+  s+=trBox(120,234,220,34,'⊕ Positional Encoding','','pos',c);
+  s+=trBox(120,150,220,34,'Multi-Head Self-Attention','','enc',c);
+  s+=trBox(120,110,220,28,'Add &amp; Norm','','enc',c);
+  s+=trBox(120,66,220,34,'Feed Forward Network','','enc',c);
+  s+=trBox(120,32,220,26,'Add &amp; Norm','','enc',c);
+  s+=trBox(560,330,220,38,'โทเค็นผลลัพธ์','&lt;sos&gt; ฉัน ชอบ เรียน มาก','dec',c);
+  s+=trBox(560,282,220,34,'Embedding','','dec',c);
+  s+=trBox(560,234,220,34,'⊕ Positional Encoding','','pos',c);
+  s+=trBox(560,186,220,34,'Masked Multi-Head Self-Attn','','dec',c);
+  s+=trBox(560,140,220,34,'Multi-Head Cross-Attention','','dec',c);
+  s+=trBox(560,94,220,34,'Feed Forward + Add &amp; Norm','','dec',c);
+  s+=trBox(560,46,220,34,'Linear → Softmax','','out',c);
+  s+=trBox(810,46,80,34,'Output','','out',c);
+  ['#94a3b8'].forEach(function(){});
+  var ln=function(x1,y1,x2,y2){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#94a3b8" stroke-width="1.5"/>';};
+  s+=ln(230,330,230,316)+ln(230,282,230,268)+ln(230,234,230,184)+ln(230,150,230,138)+ln(230,110,230,100)+ln(230,66,230,58);
+  s+=ln(670,330,670,316)+ln(670,282,670,268)+ln(670,234,670,220)+ln(670,186,670,174)+ln(670,140,670,128)+ln(670,94,670,80);
+  s+='<path d="M340 45 L440 45 L440 157 L556 157" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-dasharray="5 4"/>';
+  s+='<text x="448" y="176" font-size="10.5" fill="#7c3aed">ข้อมูลจาก Encoder</text>';
+  s+=ln(782,63,806,63);
+  document.getElementById('trSvg').innerHTML=s;
+  document.getElementById('trOut').innerHTML='<div style="font-weight:800;color:var(--brand)">'+TR[trI].t+'</div><div style="margin-top:5px">'+TR[trI].d+'</div>'+
+    '<div class="muted" style="margin-top:8px">ขั้นที่ '+(trI+1)+' จาก '+TR.length+'</div>';
+}
+function trStep(d){ trI=(trI+d+TR.length)%TR.length; trRender(); }
+function trGo(i){ trI=i; trRender(); }
+trRender();
+
+/* ---------- LAB 4: tokenizer ---------- */
+function runTok(){
+  var text=document.getElementById('tkIn').value;
+  var toks=tokenize(text);
+  renderTokens(toks,'tkOut');
+  var price=parseFloat(document.getElementById('tkPrice').value)||0;
+  var ctx=parseInt(document.getElementById('tkCtx').value,10);
+  var cost=toks.length/1000*price;
+  var pct=Math.min(100,toks.length/ctx*100);
+  document.getElementById('tkStat').innerHTML=
+    '<div class="kv"><span>จำนวนตัวอักษร (รวมช่องว่าง)</span><b>'+text.length+'</b></div>'+
+    '<div class="kv"><span>จำนวน Token (ไม่นับช่องว่าง)</span><b>'+toks.length+'</b></div>'+
+    '<div class="kv"><span>อัตราส่วน ตัวอักษร : Token</span><b>'+(toks.length? (text.length/toks.length).toFixed(2):'0')+' : 1</b></div>'+
+    '<div class="kv"><span>ค่าใช้จ่ายโดยประมาณ</span><b>$'+cost.toFixed(6)+'</b></div>'+
+    '<div style="margin-top:8px" class="muted">ใช้ไปของ Context Window ('+ctx.toLocaleString()+' token): '+pct.toFixed(2)+'%</div>'+
+    '<div class="bar" style="margin-top:4px"><i style="width:'+pct+'%"></i></div>';
+  document.getElementById('tkCalc').innerHTML=
+    '<div class="step"><span class="lbl">วิธีคิดค่าใช้จ่ายทีละขั้น</span></div>'+
+    '<div class="step">ขั้นที่ 1 — นับโทเค็น: N = <b>'+toks.length+'</b> tokens</div>'+
+    '<div class="step">ขั้นที่ 2 — ราคาต่อ 1,000 tokens: P = <b>$'+price+'</b></div>'+
+    '<div class="step">ขั้นที่ 3 — แทนค่า:  Cost = (N / 1000) × P = ('+toks.length+' / 1000) × '+price+'</div>'+
+    '<div class="step">ขั้นที่ 4 — คำนวณ:  Cost = '+(toks.length/1000).toFixed(3)+' × '+price+' = <b>$'+cost.toFixed(6)+'</b></div>'+
+    '<div class="step"><span class="lbl">ข้อสังเกตสำหรับข้อสอบ</span>ภาษาไทยมักใช้ token ต่อ 1 ตัวอักษรมากกว่าอังกฤษ เพราะ tokenizer ส่วนใหญ่ถูกฝึกมาด้วยข้อความอังกฤษเป็นหลัก → ข้อความไทยความยาวเท่ากันจึงมักแพงกว่า</div>';
+}
+runTok();
+
+/* ---------- LAB 5: cross-entropy ---------- */
+var CE=[{tok:'ชอบ',p:0.62},{tok:'นอน',p:0.45},{tok:'บน',p:0.80},{tok:'พรม',p:0.30},{tok:'นุ่ม',p:0.55}];
+(function(){
+  document.getElementById('ceRows').innerHTML=CE.map(function(r,i){
+    return '<div class="ctrl" style="margin:6px 0"><label style="min-width:230px">โทเคนที่ถูกต้องตำแหน่งที่ '+(i+1)+
+      ' = <code>'+r.tok+'</code> · P = <b id="cev'+i+'">'+r.p.toFixed(2)+'</b>'+
+      '<input type="range" id="ce'+i+'" min="0.01" max="0.99" step="0.01" value="'+r.p+'" oninput="runCE()"></label></div>';
+  }).join('');
+  runCE();
+})();
+function runCE(){
+  var N=CE.length, sum=0, steps='';
+  for(var i=0;i<N;i++){
+    var p=parseFloat(document.getElementById('ce'+i).value);
+    document.getElementById('cev'+i).textContent=p.toFixed(2);
+    var lg=Math.log(p); sum+=lg;
+    steps+='<div class="step">ตำแหน่ง '+(i+1)+' ("'+CE[i].tok+'"): log('+p.toFixed(2)+') = '+lg.toFixed(4)+'</div>';
+  }
+  var loss=-sum/N;
+  var quality = loss<0.4?'<span class="tag g">Loss ต่ำมาก — โมเดลทำนายเก่ง</span>':
+                loss<0.9?'<span class="tag b">Loss ปานกลาง — พอใช้ได้</span>':
+                loss<1.8?'<span class="tag a">Loss สูง — ยังต้องฝึกอีก</span>':
+                         '<span class="tag r">Loss สูงมาก — เหมือนเดาสุ่ม</span>';
+  document.getElementById('ceCalc').innerHTML=
+    '<div class="step"><span class="lbl">สูตร</span>ℒ = − (1/N) × Σ log P( x<sub>i</sub><sup>(true)</sup> | x<sub>&lt;i</sub> )</div>'+
+    '<div class="step">ขั้นที่ 1 — หา log ของความน่าจะเป็นของโทเคนที่ถูกต้องในแต่ละตำแหน่ง (ln ฐานธรรมชาติ)</div>'+
+    steps+
+    '<div class="step">ขั้นที่ 2 — รวมทุกตำแหน่ง:  Σ = '+sum.toFixed(4)+'</div>'+
+    '<div class="step">ขั้นที่ 3 — หารด้วย N = '+N+' แล้วใส่เครื่องหมายลบ</div>'+
+    '<div class="step">ℒ = − ('+sum.toFixed(4)+' / '+N+') = <b style="font-size:1.1em">'+loss.toFixed(4)+'</b> &nbsp; '+quality+'</div>'+
+    '<div class="step"><span class="lbl">ตีความ</span>ถ้า P ของโทเคนที่ถูกต้อง → 1 แล้ว log P → 0 ทำให้ Loss → 0 (ทำนายถูกและมั่นใจ)<br>'+
+    'ถ้า P → 0 แล้ว log P → −∞ ทำให้ Loss พุ่งสูงมาก (ทำนายผิดแบบมั่นใจ = ถูกลงโทษหนัก) นี่คือเหตุผลที่ใช้ Cross-Entropy</div>';
+}
+
+/* ---------- LAB 6: sampling ---------- */
+var LOGITS=[{t:'Great',v:2.6},{t:'It',v:2.15},{t:'That',v:1.95},{t:'This',v:1.55},{t:'Really',v:1.35},{t:'Wow',v:0.9},{t:'Hmm',v:0.2}];
+function softmax(arr,T){
+  var m=Math.max.apply(null,arr), e=arr.map(function(v){return Math.exp((v-m)/T);}), s=e.reduce(function(a,b){return a+b;},0);
+  return e.map(function(v){return v/s;});
+}
+var lastProbs=[],lastKeep=[];
+function runSample(){
+  var T=parseFloat(document.getElementById('tTemp').value);
+  var K=parseInt(document.getElementById('tK').value,10);
+  var P=parseFloat(document.getElementById('tP').value);
+  document.getElementById('tLbl').textContent=T.toFixed(2);
+  document.getElementById('kLbl').textContent=K===0?'0 (ปิด)':K;
+  document.getElementById('pLbl').textContent=P>=1?'1.00 (ปิด)':P.toFixed(2);
+
+  var probs=softmax(LOGITS.map(function(x){return x.v;}),T);
+  var order=probs.map(function(p,i){return {i:i,p:p};}).sort(function(a,b){return b.p-a.p;});
+  var keep={}, cum=0, kept=[];
+  for(var r=0;r<order.length;r++){
+    if(K>0 && r>=K) break;
+    keep[order[r].i]=true; kept.push(order[r]); cum+=order[r].p;
+    if(P<1 && cum>=P) break;
+  }
+  var ksum=kept.reduce(function(a,b){return a+b.p;},0);
+  lastProbs=probs; lastKeep=kept.map(function(x){return x.i;});
+
+  var html='';
+  order.forEach(function(o,r){
+    var on=keep[o.i], renorm=on?(o.p/ksum):0;
+    html+='<div style="margin:7px 0;'+(on?'':'opacity:.34')+'">'+
+      '<div class="kv"><span>'+(on?'':'✂ ')+'<b>'+LOGITS[o.i].t+'</b> <span class="muted">(logit '+LOGITS[o.i].v+')</span></span>'+
+      '<b>'+(o.p*100).toFixed(1)+'%'+(on&&(K>0||P<1)?' → <span style="color:var(--brand)">'+(renorm*100).toFixed(1)+'%</span>':'')+'</b></div>'+
+      '<div class="bar"><i style="width:'+(o.p*100).toFixed(1)+'%"></i></div></div>';
+  });
+  document.getElementById('smpBars').innerHTML=html;
+
+  var top=order[0];
+  document.getElementById('smpCalc').innerHTML=
+    '<div class="step"><span class="lbl">ขั้นที่ 1 — Temperature ปรับ logit ก่อนเข้า softmax</span>'+
+      'P(t<sub>i</sub>) = exp(logit<sub>i</sub> / T) / Σ exp(logit<sub>j</sub> / T) &nbsp; โดย T = '+T.toFixed(2)+'</div>'+
+    '<div class="step">ตัวอย่าง "Great": exp('+LOGITS[0].v+' / '+T.toFixed(2)+') = exp('+(LOGITS[0].v/T).toFixed(3)+') → หลัง normalize = <b>'+(probs[0]*100).toFixed(1)+'%</b></div>'+
+    '<div class="step">T &lt; 1 → การกระจาย "แหลม" ขึ้น (มั่นใจ/ซ้ำเดิม) &nbsp;|&nbsp; T &gt; 1 → "แบน" ลง (สร้างสรรค์/สุ่มมาก)</div>'+
+    '<div class="step"><span class="lbl">ขั้นที่ 2 — Top-k / Top-p ตัดตัวเลือก</span>'+
+      'Top-k = '+(K===0?'ปิด (พิจารณาทุกตัว)':'เก็บเฉพาะ '+K+' อันดับแรก')+' · '+
+      'Top-p = '+(P>=1?'ปิด':'เก็บจนความน่าจะเป็นสะสมถึง '+P.toFixed(2))+'</div>'+
+    '<div class="step">เหลือผู้เข้าชิง <b>'+kept.length+'</b> ตัว รวมความน่าจะเป็น = '+(ksum*100).toFixed(1)+'% → normalize ใหม่ให้รวมเป็น 100%</div>'+
+    '<div class="step"><span class="lbl">ขั้นที่ 3 — สุ่มเลือก 1 โทเค็น</span>'+
+      'ถ้าใช้ <b>Greedy</b> จะได้ "'+LOGITS[top.i].t+'" ทุกครั้ง (ค่าสูงสุด '+(top.p*100).toFixed(1)+'%) แต่ถ้าสุ่มตามความน่าจะเป็นจะได้คำที่หลากหลายกว่า</div>';
+}
+function drawSample(){
+  if(!lastKeep.length) runSample();
+  var ksum=lastKeep.reduce(function(a,i){return a+lastProbs[i];},0);
+  var r=Math.random()*ksum, acc=0, picked=lastKeep[0];
+  for(var n=0;n<lastKeep.length;n++){ acc+=lastProbs[lastKeep[n]]; if(r<=acc){picked=lastKeep[n];break;} }
+  document.getElementById('smpPick').innerHTML='🎯 โทเค็นที่สุ่มได้: <span class="tok c1" style="font-size:1rem">'+LOGITS[picked].t+
+    '</span> <span class="muted">(กดซ้ำเพื่อดูว่าผลเปลี่ยนไปตามความน่าจะเป็น)</span><br>'+
+    '<span class="muted">ข้อความที่ได้: “ChatGPT is amazing! <b>'+LOGITS[picked].t+'</b>…” แล้วนำกลับเข้าโมเดลเพื่อทำนายโทเค็นถัดไป</span>';
+}
+runSample();
+
+/* ---------- Quiz ---------- */
+buildQuiz('q1',[
+ {q:'ข้อใดคือนิยามของ LLM ที่ถูกต้องที่สุดตามสไลด์?',
+  opts:['โมเดลที่ใช้กฎภาษาศาสตร์ที่เขียนด้วยมือในการประมวลผลภาษา',
+        'โมเดล AI ที่ฝึกจากข้อมูลข้อความจำนวนมหาศาล เพื่อเข้าใจและสร้างภาษาที่คล้ายมนุษย์',
+        'ฐานข้อมูลขนาดใหญ่ที่เก็บประโยคทุกประโยคในอินเทอร์เน็ต',
+        'อัลกอริทึมค้นหาที่จับคู่คำถามกับคำตอบที่บันทึกไว้'],
+  a:1, ex:'LLM สร้างด้วยเทคนิค Deep Learning ที่เรียกว่า Transformer ไม่ใช่การเก็บประโยคไว้แล้วดึงมาตอบ ตัวเลือก 1 คือ NLP แบบอิงกฎ (ยุค 1950s–1970s)'},
+ {q:'Positional Encoding มีหน้าที่อะไรใน Transformer?',
+  opts:['คำนวณความสัมพันธ์ระหว่างโทเค็นทุกคู่',
+        'เพิ่มข้อมูล<b>ตำแหน่งและลำดับ</b>ของคำให้กับเวกเตอร์คำ',
+        'แปลงข้อความให้เป็นตัวเลข ID',
+        'ลดขนาดของโมเดลให้เล็กลง'],
+  a:1, ex:'Self-Attention มองทุกคำพร้อมกันจึงไม่รู้ลำดับเอง ต้องบวก Positional Encoding เข้าไป — นี่คือเฉลยของโจทย์ที่ 2 ในบทที่ 5 ("สุนัขกัดคน" vs "คนกัดสุนัข"). ส่วนตัวเลือก 1 คือหน้าที่ของ Self-Attention'},
+ {q:'ข้อใด<b>ไม่ใช่</b>ปัญหาของ RNN ตามสไลด์ Why Transformer?',
+  opts:['ประมวลผลแบบลำดับ ทำงานพร้อมกันไม่ได้','ปัญหา Gradient Vanishing',
+        'ใช้พารามิเตอร์มากเกินไปจนฝึกไม่ได้','จดจำบริบทได้จำกัด'],
+  a:2, ex:'สไลด์ระบุปัญหา RNN 4 ข้อ: ประมวลผลแบบลำดับ, ช้าในการเรียนรู้, Gradient Vanishing, จดจำบริบทได้จำกัด — ไม่มีเรื่อง "พารามิเตอร์มากเกินไป" (ที่จริง Transformer มีพารามิเตอร์มากกว่า RNN ด้วยซ้ำ)'},
+ {q:'ในไทม์ไลน์ NLP สถาปัตยกรรม Transformer ถูกนำเสนอในปีใด?',
+  opts:['ปี 2014','ปี 2017','ปี 2018','ทศวรรษ 2010s'],
+  a:1, ex:'จำ 3 หมุด: 2014 = Attention ถูกนำเสนอ, 2017 = Transformer เปลี่ยนวงการ NLP, 2018–ปัจจุบัน = ยุคของ LLM'},
+ {q:'ลำดับใดถูกต้องตามแผนภาพ TOKEN IN → TOKEN OUT?',
+  opts:['Text → Embedding → Tokenization → Token IDs → LLM',
+        'Text → Tokenization → Token IDs → Embedding → LLM',
+        'Text → Token IDs → Tokenization → LLM → Embedding',
+        'Tokenization → Text → Embedding → LLM → Token IDs'],
+  a:1, ex:'ต้องแบ่งเป็นโทเค็นก่อน แล้วจึงแปลงเป็นตัวเลข ID แล้วจึงเป็นเวกเตอร์ Embedding ก่อนเข้าโมเดล'},
+ {q:'ค่าใดกำหนด "จำนวนโทเค็นสูงสุดที่โมเดลรับเข้าได้"?',
+  opts:['Vocab Size','Context Length','Cost per Token','Token ID'],
+  a:1, ex:'Context Length (เช่น 4K, 8K, 32K) — ส่วน Vocab Size คือขนาดคลังโทเค็น (เช่น 50K, 100K+) ซึ่งเป็นคนละเรื่องกัน'},
+ {q:'ฟังก์ชันสูญเสียที่ใช้ในขั้น Pretraining คือข้อใด และมีเป้าหมายอะไร?',
+  opts:['Mean Squared Error — เพื่อลดความคลาดเคลื่อนของตัวเลข',
+        'Cross Entropy Loss — เพื่อเพิ่มความน่าจะเป็นของโทเคนถัดไปที่ถูกต้อง',
+        'Cosine Similarity Loss — เพื่อให้เวกเตอร์ใกล้กัน',
+        'Hinge Loss — เพื่อแยกคลาสให้ห่างกัน'],
+  a:1, ex:'สไลด์ระบุ ℒ = −(1/N) Σ log P(x_i^(true) | x_&lt;i) ซึ่งคือ Cross Entropy Loss ยิ่งโมเดลให้ความน่าจะเป็นกับโทเคนที่ถูกต้องมาก Loss ยิ่งต่ำ'},
+ {q:'การปรับแต่งแบบ Instruction Tuning ใช้ข้อมูลรูปแบบใด?',
+  opts:['คอร์ปัสเฉพาะโดเมน','ข้อมูลติดป้าย (Labelled Data)','คู่คำสั่ง → คำตอบ','ข้อความดิบจากอินเทอร์เน็ต'],
+  a:2, ex:'Fine-tuning 3 แบบ: Instruction Tuning = คู่คำสั่ง→คำตอบ, Domain Tuning = คอร์ปัสเฉพาะโดเมน, Task Tuning = ข้อมูลติดป้าย'},
+ {q:'ถ้าตั้ง Temperature ให้ต่ำมาก (เช่น 0.1) ผลลัพธ์จะเป็นอย่างไร?',
+  opts:['การกระจายความน่าจะเป็นแบนลง ผลลัพธ์สร้างสรรค์และสุ่มมากขึ้น',
+        'การกระจายความน่าจะเป็นแหลมขึ้น ผลลัพธ์อนุรักษ์นิยมและซ้ำเดิม',
+        'โมเดลจะไม่ทำนายโทเค็นใด ๆ เลย',
+        'จำนวนโทเค็นที่ใช้จะลดลงครึ่งหนึ่ง'],
+  a:1, ex:'Temperature หารค่า logit ก่อนเข้า softmax — T ต่ำทำให้ความต่างระหว่าง logit ถูกขยาย การกระจายจึงแหลม (ใกล้ Greedy) ส่วน T สูงทำให้แบนและสุ่มมากขึ้น'},
+ {q:'ข้อใดอธิบาย Top-p (nucleus sampling) ได้ถูกต้อง?',
+  opts:['เลือกโทเค็นที่มีความน่าจะเป็นสูงสุดเสมอ',
+        'เลือกเฉพาะ p โทเค็นแรกตามอันดับ',
+        'เลือกกลุ่มโทเค็นที่ความน่าจะเป็น<b>สะสม</b>ถึงค่า p แล้วสุ่มจากกลุ่มนั้น',
+        'คูณความน่าจะเป็นทุกตัวด้วย p'],
+  a:2, ex:'Top-k ตัดด้วย "จำนวนอันดับ" ส่วน Top-p ตัดด้วย "ความน่าจะเป็นสะสม" จึงยืดหยุ่นกว่า — ถ้าโมเดลมั่นใจมาก กลุ่มที่เหลือจะเล็ก ถ้าไม่มั่นใจกลุ่มจะใหญ่ขึ้นเอง'},
+ {q:'ปัญหาที่ LLM "สร้างชื่อบทความและ DOI ที่ดูสมจริงแต่ไม่มีอยู่จริง" เรียกว่าอะไร?',
+  opts:['Bias','Overfitting','Hallucination','Gradient Vanishing'],
+  a:2, ex:'Hallucination — เป็นข้อจำกัดข้อที่ 1 ของ LLM และเป็นเฉลยของโจทย์ที่ 1 ในบทที่ 5 วิธีลดคือเพิ่มกลไกอ้างอิงหลักฐาน เช่น RAG'},
+ {q:'ข้อใดคือความแตกต่างหลักระหว่าง Traditional ML กับ LLM ตามวัตถุประสงค์การเรียนรู้ข้อ 6?',
+  opts:['Traditional ML ต้องออกแบบฟีเจอร์เอง ทำงานเฉพาะทาง ใช้ข้อมูลน้อยกว่า ส่วน LLM เรียนรู้ตัวแทนข้อมูลเองและรองรับหลายงาน',
+        'Traditional ML ใช้ข้อมูลมากกว่า LLM เสมอ',
+        'LLM ไม่ต้องใช้ข้อมูลฝึกเลย',
+        'ทั้งสองใช้สถาปัตยกรรม Transformer เหมือนกัน'],
+  a:0, ex:'สไลด์เปรียบเทียบชัดเจน: Traditional ML = ออกแบบฟีเจอร์เอง / งานเฉพาะเจาะจง / ต้องการข้อมูลน้อยกว่า, LLM = เรียนรู้ตัวแทนข้อมูลเอง / Multi-task / ใช้ข้อมูลปริมาณมหาศาล'}
+]);
+</script>
+</body>
+</html>

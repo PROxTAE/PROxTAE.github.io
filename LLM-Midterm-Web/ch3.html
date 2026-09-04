@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3 · RAG System</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html">หน้าแรก</a>
+    <a href="ch1.html">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html" class="active">บทที่ 3</a>
+    <a href="ch4.html">บทที่ 4</a>
+    <a href="ch5.html">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>บทที่ 3 · RAG System</h4>
+    <a href="#s1">1. RAG คืออะไร / ทำไมต้อง RAG</a>
+    <a href="#s2">2. RAG Pipeline 5 ขั้น</a>
+    <a href="#s3">3. RAG Workflow เต็มรูปแบบ</a>
+    <a href="#s4">4. จำลองการค้นคืนจริง</a>
+    <a href="#s5">5. โครงสร้างโปรเจกต์</a>
+    <a href="#s6">6. โฟลเดอร์ data/</a>
+    <a href="#s7">7. โฟลเดอร์ outputs/</a>
+    <a href="#s8">8. โฟลเดอร์ vector_db/</a>
+    <a href="#s9">9. โฟลเดอร์ labs/</a>
+    <a href="#s10">10. โฟลเดอร์ src/</a>
+    <a href="#s11">11. ไฟล์ Root &amp; ผลรัน main.py</a>
+    <a href="#s12">12. แบบทดสอบ</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>บทที่ 3 · Retrieval-Augmented Generation (RAG)</h1>
+      <p>คำตอบของคำถามที่ว่า “ถ้า LLM หลอนและไม่รู้ข้อมูลภายในองค์กร แล้วจะทำอย่างไร?”
+         บทนี้เน้นสองเรื่อง: <b>แนวคิด RAG</b> และ <b>โครงสร้างโปรเจกต์จริงที่ต้องจำให้ได้ว่าไฟล์ไหนอยู่ตรงไหน</b></p>
+      <div class="pills"><span>Retriever + Generator</span><span>FAISS Index</span><span>Lab01–Lab07</span><span>Top-k Retrieval</span></div>
+    </div>
+
+    <!-- 1 -->
+    <h2 class="sec" id="s1"><span class="num">1</span>RAG คืออะไร และทำไมต้องมี</h2>
+    <div class="card">
+      <div class="note key"><b>นิยาม:</b> RAG คือระบบที่ผสมผสาน <b>การค้นหาข้อมูล (Retrieval) จากแหล่งข้อมูลภายนอก</b>
+        เข้ากับ <b>ความสามารถในการสร้างคำตอบของ LLM (Generation)</b> เพื่อให้ได้คำตอบที่ถูกต้อง อัปเดต และอ้างอิงแหล่งที่มาได้</div>
+
+      <h3>ปัญหาของ LLM เดี่ยว ๆ 5 ข้อ <span class="tag r">ออกสอบ</span></h3>
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--red)"><div class="t-h"><span class="t-n">1</span>ความรู้ตายตัว</div>
+          <div class="muted">LLM มี Knowledge Cutoff ไม่รู้ข้อมูลใหม่หรือข้อมูลเฉพาะองค์กร</div></div>
+        <div class="tile" style="border-color:var(--red)"><div class="t-h"><span class="t-n">2</span>Hallucination</div>
+          <div class="muted">LLM อาจตอบผิด “มั่ว” โดยไม่มีแหล่งอ้างอิงรองรับ</div></div>
+        <div class="tile" style="border-color:var(--red)"><div class="t-h"><span class="t-n">3</span>ไม่รู้ข้อมูลภายใน</div>
+          <div class="muted">เอกสาร นโยบาย หรือข้อมูลเฉพาะบริษัท ไม่ได้อยู่ใน Training Data</div></div>
+        <div class="tile" style="border-color:var(--red)"><div class="t-h"><span class="t-n">4</span>อัปเดตข้อมูลยาก</div>
+          <div class="muted">การฝึกโมเดลใหม่ใช้เวลาและต้นทุนสูง ไม่เหมาะกับข้อมูลที่เปลี่ยนบ่อย</div></div>
+        <div class="tile" style="border-color:var(--red)"><div class="t-h"><span class="t-n">5</span>ขาดการอ้างอิง</div>
+          <div class="muted">คำตอบของ LLM มักไม่มีแหล่งที่มา ตรวจสอบไม่ได้</div></div>
+      </div>
+
+      <h3>ประโยชน์ของ RAG 5 ข้อ <span class="tag g">แก้ตรงกับปัญหาข้างบนทีละข้อ</span></h3>
+      <div class="table-wrap"><table>
+        <tr><th>ปัญหาของ LLM</th><th>RAG แก้อย่างไร</th></tr>
+        <tr><td>ความรู้ตายตัว / อัปเดตยาก</td><td><b>อัปเดตข้อมูลได้ง่าย โดยไม่ต้องฝึกโมเดลใหม่</b> — แค่เพิ่มเอกสารและสร้าง index ใหม่</td></tr>
+        <tr><td>Hallucination</td><td><b>ลดปัญหาการสร้างข้อมูลเท็จ</b> — บังคับให้ตอบจาก Context ที่ค้นมาได้</td></tr>
+        <tr><td>ไม่รู้ข้อมูลภายใน</td><td><b>รองรับข้อมูลเฉพาะทางขององค์กร</b></td></tr>
+        <tr><td>ขาดการอ้างอิง</td><td><b>อ้างอิงแหล่งที่มาได้ เพิ่มความน่าเชื่อถือ</b></td></tr>
+        <tr><td>ตรวจสอบไม่ได้</td><td><b>ได้คำตอบจากข้อมูลจริงที่ตรวจสอบได้</b></td></tr>
+      </table></div>
+      <div class="note ok"><b>สรุปท้ายสไลด์:</b> RAG ทำให้ LLM ตอบคำถามได้ดีขึ้น ด้วยข้อมูลล่าสุดและเฉพาะทาง
+        พร้อมแหล่งอ้างอิงที่ตรวจสอบได้ เหมาะสำหรับงานขององค์กร งานวิจัย และระบบที่ต้องความน่าเชื่อถือสูง</div>
+    </div>
+
+    <!-- 2 -->
+    <h2 class="sec" id="s2"><span class="num">2</span>RAG Pipeline โดยย่อ — 5 ขั้น</h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">1. เอกสาร (Document)</div><div class="n-d">PDF, DOCX, TXT, Web, Database</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">2. แบ่งข้อมูล (Chunking)</div><div class="n-d">แบ่งเอกสารเป็นส่วนเล็ก ๆ</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">3. สร้างเวกเตอร์ (Embedding)</div><div class="n-d">แปลงข้อความเป็นเวกเตอร์ตัวเลข</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">4. ค้นหา (Retrieval)</div><div class="n-d">ค้นหาข้อมูลที่เกี่ยวข้อง (Top-k)</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">5. สร้างคำตอบ (Generation)</div><div class="n-d">LLM สร้างคำตอบจากข้อมูลที่ค้นได้</div></div>
+      </div>
+      <div class="note ok" style="text-align:center"><b>ผลลัพธ์: คำตอบที่ถูกต้อง อ้างอิงแหล่งที่มาได้ ตรวจสอบได้</b></div>
+      <div class="note"><b>สังเกต:</b> ขั้นที่ 1–3 คือเนื้อหาทั้งหมดของ <a href="ch2.html">บทที่ 2 (Data Processing)</a>
+        ส่วนขั้นที่ 4–5 คือหัวใจของบทที่ 3–5</div>
+    </div>
+
+    <!-- 3 -->
+    <h2 class="sec" id="s3"><span class="num">3</span>RAG Workflow เต็มรูปแบบ (3 บล็อกใหญ่)</h2>
+    <div class="card">
+      <svg class="diagram" viewBox="0 0 1000 420" role="img" aria-label="RAG Workflow">
+        <defs><marker id="a3" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#64748b"/></marker></defs>
+        <rect x="12" y="12" width="300" height="120" rx="12" fill="#f0fdf4" stroke="#0f9d58" stroke-dasharray="5 4"/>
+        <text x="28" y="36" font-size="13" font-weight="800" fill="#0f7a45">① Data Preparation</text>
+        <rect x="30" y="50" width="120" height="62" rx="10" fill="#fff" stroke="#94a3b8"/>
+        <text x="90" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Documents</text>
+        <text x="90" y="94" text-anchor="middle" font-size="10.5" fill="#64748b">PDF / DOCX / TXT</text>
+        <rect x="184" y="50" width="112" height="62" rx="10" fill="#e6f6ec" stroke="#0f9d58"/>
+        <text x="240" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="#0f7a45">Document</text>
+        <text x="240" y="93" text-anchor="middle" font-size="12" font-weight="700" fill="#0f7a45">Chunks</text>
+        <line x1="152" y1="81" x2="180" y2="81" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+        <text x="166" y="72" text-anchor="middle" font-size="9.5" fill="#64748b">Split</text>
+
+        <rect x="340" y="12" width="648" height="190" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-dasharray="5 4"/>
+        <text x="358" y="36" font-size="13" font-weight="800" fill="#1d4ed8">② Retriever (Search)</text>
+        <rect x="358" y="50" width="146" height="62" rx="10" fill="#e8f0ff" stroke="#2563eb"/>
+        <text x="431" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">Query Embedding</text>
+        <text x="431" y="92" text-anchor="middle" font-size="10.5" fill="#475569">แปลงคำถามเป็น embedding</text>
+        <rect x="536" y="50" width="160" height="62" rx="10" fill="#f1e9fe" stroke="#7c3aed"/>
+        <text x="616" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">Vector Database</text>
+        <text x="616" y="87" text-anchor="middle" font-size="10.5" fill="#475569">เก็บ embeddings, chunks</text>
+        <text x="616" y="102" text-anchor="middle" font-size="10.5" fill="#475569">และ metadata</text>
+        <rect x="728" y="50" width="160" height="62" rx="10" fill="#fef3e2" stroke="#d97706"/>
+        <text x="808" y="70" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Top-k Relevant Chunks</text>
+        <text x="808" y="87" text-anchor="middle" font-size="10.5" fill="#475569">chunks ที่เกี่ยวข้องที่สุด</text>
+        <text x="808" y="102" text-anchor="middle" font-size="10.5" fill="#475569">(Semantic Search)</text>
+        <line x1="506" y1="81" x2="532" y2="81" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+        <line x1="698" y1="81" x2="724" y2="81" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+        <rect x="480" y="134" width="220" height="46" rx="10" fill="#fff" stroke="#94a3b8" stroke-dasharray="4 3"/>
+        <text x="590" y="153" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">Embedding Model</text>
+        <text x="590" y="169" text-anchor="middle" font-size="10" fill="#64748b">สร้าง embeddings ให้ทั้ง chunks และ query</text>
+        <path d="M240 114 L240 157 L476 157" fill="none" stroke="#0f9d58" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+        <line x1="590" y1="132" x2="590" y2="116" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a3)"/>
+        <line x1="431" y1="132" x2="431" y2="116" stroke="#94a3b8" stroke-width="1.4" marker-end="url(#a3)"/>
+
+        <rect x="340" y="216" width="648" height="120" rx="12" fill="#fdf4ff" stroke="#a855f7" stroke-dasharray="5 4"/>
+        <text x="358" y="240" font-size="13" font-weight="800" fill="#7e22ce">③ Generator (Answer)</text>
+        <rect x="358" y="254" width="190" height="62" rx="10" fill="#fef3e2" stroke="#d97706"/>
+        <text x="453" y="278" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Query + Top-k Chunks</text>
+        <text x="453" y="296" text-anchor="middle" font-size="10.5" fill="#475569">(Context)</text>
+        <rect x="588" y="254" width="180" height="62" rx="10" fill="#f1e9fe" stroke="#7c3aed"/>
+        <text x="678" y="278" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">LLM (Pre-trained)</text>
+        <text x="678" y="296" text-anchor="middle" font-size="10.5" fill="#475569">สร้างคำตอบจาก context</text>
+        <rect x="808" y="254" width="160" height="62" rx="10" fill="#e6f6ec" stroke="#0f9d58"/>
+        <text x="888" y="284" text-anchor="middle" font-size="12" font-weight="700" fill="#0f7a45">Answer</text>
+        <text x="888" y="300" text-anchor="middle" font-size="10.5" fill="#475569">Response to user</text>
+        <line x1="550" y1="285" x2="584" y2="285" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+        <line x1="770" y1="285" x2="804" y2="285" stroke="#64748b" stroke-width="1.6" marker-end="url(#a3)"/>
+        <path d="M808 114 L930 114 L930 200 L453 200 L453 250" fill="none" stroke="#d97706" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a3)"/>
+
+        <rect x="12" y="352" width="976" height="56" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+        <text x="120" y="376" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">User</text>
+        <text x="330" y="376" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Application (Chat UI / Web / API)</text>
+        <text x="560" y="376" text-anchor="middle" font-size="12" fill="#334155">— ส่ง Query เข้าระบบ —</text>
+        <text x="820" y="376" text-anchor="middle" font-size="12" fill="#334155">— รับ Response กลับผู้ใช้ —</text>
+        <line x1="170" y1="372" x2="230" y2="372" stroke="#64748b" stroke-width="1.5" marker-end="url(#a3)"/>
+        <text x="500" y="396" text-anchor="middle" font-size="10.5" fill="#64748b">Query → Retriever → Generator → Response</text>
+      </svg>
+
+      <div class="grid g3">
+        <div class="tile" style="border-color:var(--green)"><div class="t-h" style="color:var(--green)">① Data Preparation</div>
+          <div class="muted">Documents (PDF/DOCX/TXT) — <b>Split</b> → Document Chunks (Text chunks)</div></div>
+        <div class="tile" style="border-color:var(--brand)"><div class="t-h" style="color:var(--brand)">② Retriever (Search)</div>
+          <div class="muted">Query Embedding → Vector Database (เก็บ embeddings, text chunks และ metadata) →
+            Top-k Relevant Chunks (Semantic Search) โดยมี Embedding Model สร้าง embedding ให้ทั้ง chunks และ query
+            <b>ด้วยโมเดลเดียวกัน</b></div></div>
+        <div class="tile" style="border-color:var(--purple)"><div class="t-h" style="color:var(--purple)">③ Generator (Answer)</div>
+          <div class="muted">Query + Top-k Chunks (Context) → LLM (Pre-trained) → Answer (Response to user)</div></div>
+      </div>
+      <div class="note warn"><b>จุดที่คนพลาดบ่อย:</b> Embedding Model ที่ใช้กับ <b>chunks ตอน build</b> ต้องเป็นตัวเดียวกับที่ใช้กับ
+        <b>query ตอนค้นหา</b> ไม่งั้นเวกเตอร์จะอยู่คนละสเปซ ค้นหาไม่เจอเลย</div>
+    </div>
+
+    <!-- 4 -->
+    <h2 class="sec" id="s4"><span class="num">4</span>จำลองการค้นคืนจริง (Semantic Search Simulator)</h2>
+    <div class="card">
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 1</span>ลองเป็น Retriever ด้วยตัวเอง</div>
+        <p class="muted">พิมพ์คำถาม แล้วดูว่าระบบคำนวณ Cosine Similarity กับแต่ละ Chunk อย่างไร และเลือก Top-k มาได้อย่างไร
+          — นี่คือสิ่งที่ <code>lab06_similarity_search.py</code> ทำจริง ๆ</p>
+        <div class="ctrl">
+          <input type="text" id="rqQ" value="RAG คืออะไร" style="flex:1 1 320px">
+          <label>Top-k = <b id="rqKL">3</b><input type="range" id="rqK" min="1" max="6" value="3" oninput="runRetrieve()"></label>
+          <button class="btn" onclick="runRetrieve()">ค้นหา</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">
+          <button class="btn sm ghost" onclick="setQ('RAG คืออะไร')">RAG คืออะไร</button>
+          <button class="btn sm ghost" onclick="setQ('Vector Database เก็บอะไร')">Vector Database เก็บอะไร</button>
+          <button class="btn sm ghost" onclick="setQ('การประเมินผล Retrieval ทำอย่างไร')">การประเมินผล Retrieval</button>
+          <button class="btn sm ghost" onclick="setQ('Chunk Overlap คืออะไร')">Chunk Overlap คืออะไร</button>
+        </div>
+        <div class="out" id="rqOut"></div>
+        <div class="calc" id="rqCalc"></div>
+      </div>
+
+      <h3>สูตร Cosine Similarity ที่ต้องจำ</h3>
+      <div class="formula">cos(θ) = ( A · B ) / ( ‖A‖ × ‖B‖ )
+        &nbsp;=&nbsp; Σ(a<sub>i</sub>b<sub>i</sub>) / ( √Σa<sub>i</sub>² × √Σb<sub>i</sub>² )</div>
+      <div class="calc">
+        <div class="step"><span class="lbl">ตัวอย่างคำนวณด้วยมือ (ข้อสอบอาจให้เวกเตอร์ 3 มิติมาคำนวณ)</span></div>
+        <div class="step">กำหนด A = [1, 2, 2] (query) และ B = [2, 3, 1] (chunk)</div>
+        <div class="step">ขั้นที่ 1 — Dot product: A·B = (1×2) + (2×3) + (2×1) = 2 + 6 + 2 = <b>10</b></div>
+        <div class="step">ขั้นที่ 2 — ขนาดของ A: ‖A‖ = √(1² + 2² + 2²) = √(1+4+4) = √9 = <b>3</b></div>
+        <div class="step">ขั้นที่ 3 — ขนาดของ B: ‖B‖ = √(2² + 3² + 1²) = √(4+9+1) = √14 ≈ <b>3.7417</b></div>
+        <div class="step">ขั้นที่ 4 — แทนค่า: cos(θ) = 10 / (3 × 3.7417) = 10 / 11.2250 = <b>0.8909</b></div>
+        <div class="step"><span class="lbl">ตีความ</span>ค่าเข้าใกล้ 1 = ความหมายใกล้กันมาก · ใกล้ 0 = ไม่เกี่ยวข้อง ·
+          ติดลบ = ตรงข้ามกัน (ในทางปฏิบัติของ text embedding มักอยู่ระหว่าง 0 ถึง 1)</div>
+      </div>
+    </div>
+
+    <!-- 5 -->
+    <h2 class="sec" id="s5"><span class="num">5</span>RAG-Project Structure — โครงสร้างโปรเจกต์</h2>
+    <div class="card">
+      <p class="lead">ข้อสอบชอบถามว่า “ไฟล์นี้อยู่โฟลเดอร์ไหน” หรือ “Lab นี้สร้างไฟล์อะไร” — ให้จำภาพนี้ให้ได้</p>
+      <div class="lab">
+        <div class="lab-h"><span class="chip">LAB 2</span>สำรวจโครงสร้างโปรเจกต์</div>
+        <p class="muted">คลิกที่ไฟล์หรือโฟลเดอร์ เพื่อดูว่าทำหน้าที่อะไร และเกี่ยวข้องกับ Lab ไหน</p>
+        <div class="grid g2">
+          <div><pre id="treeBox" style="margin:0"></pre></div>
+          <div class="out" id="treeOut" style="margin-top:0"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 -->
+    <h2 class="sec" id="s6"><span class="num">6</span>โฟลเดอร์ <code>data/</code> — เก็บเอกสารต้นฉบับ</h2>
+    <div class="card">
+      <p class="lead">เก็บเอกสารต้นฉบับที่ใช้สร้างฐานความรู้ (Knowledge Base) และทดสอบระบบ RAG</p>
+      <div class="table-wrap"><table>
+        <tr><th>ไฟล์</th><th>หน้าที่</th><th>รายละเอียด</th></tr>
+        <tr><td><code>main_document1.pdf</code></td><td>เอกสารหลักสำหรับสร้างฐานความรู้</td>
+            <td>เป็นเอกสารหลักที่ใช้สร้าง Embeddings และ Vector DB · มักเป็นเอกสารขนาดใหญ่ ครอบคลุมเนื้อหาหลักของโดเมน</td></tr>
+        <tr><td><code>document2-end.pdf</code></td><td>เอกสารเพิ่มเติม (Add-PDF Document)</td>
+            <td>เอกสารเสริมเพื่อขยายฐานความรู้ · เพิ่มได้หลายไฟล์ (document3.pdf, document4.pdf, …)</td></tr>
+        <tr><td><code>sample_questions.txt</code></td><td>คำถามตัวอย่างสำหรับทดสอบระบบ</td>
+            <td>ใช้ทดสอบการค้นหา (Retrieval) · ใช้ตรวจสอบคุณภาพของผลลัพธ์ (Top-k) · <b>แต่ละบรรทัดคือ 1 คำถาม</b></td></tr>
+      </table></div>
+
+      <h3>ตัวอย่างเนื้อหา <code>sample_questions.txt</code></h3>
+<pre><code>1. RAG คืออะไร?
+2. หลักการทำงานของ RAG เป็นอย่างไร?
+3. ความแตกต่างระหว่าง RAG และ Fine-tuning คืออะไร?
+4. Vector Database คืออะไร?
+5. การประเมินผล Retrieval ทำอย่างไร?</code></pre>
+
+      <h3>Data Flow ของโฟลเดอร์นี้</h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">1. เอกสารต้นฉบับ</div><div class="n-d">PDF และคำถามตัวอย่าง</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">2. ดึงข้อความ &amp; แบ่งเป็นชิ้น</div><div class="n-d">Extract text จาก PDF แล้วแบ่งเป็น Chunks</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">3. สร้าง Embeddings</div><div class="n-d">แปลงแต่ละ Chunk เป็นเวกเตอร์</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">4. สร้าง Vector DB</div><div class="n-d">จัดเก็บเวกเตอร์ใน FAISS / Vector Index</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">5. ค้นหา &amp; ดึงข้อมูล</div><div class="n-d">รับคำถาม → สร้าง Embedding → ค้นหา Top-k Chunks</div></div>
+      </div>
+      <div class="note ok"><b>ประโยชน์ของโฟลเดอร์ data/:</b> จัดเก็บเอกสารต้นฉบับอย่างเป็นระเบียบ · รองรับการเพิ่มเอกสารใหม่ได้ง่าย ·
+        ใช้คำถามตัวอย่างในการทดสอบและประเมินผล · เป็นจุดเริ่มต้นของกระบวนการ RAG Pipeline</div>
+    </div>
+
+    <!-- 7 -->
+    <h2 class="sec" id="s7"><span class="num">7</span>โฟลเดอร์ <code>outputs/</code> — ผลลัพธ์จากแต่ละ Lab</h2>
+    <div class="card">
+      <div class="flow">
+        <div class="node b"><div class="n-t">1. Extract Text</div><div class="n-d">Lab01</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">2. Chunking</div><div class="n-d">Lab02</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">3. Create Embeddings</div><div class="n-d">Lab03</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">4. Create Vector DB</div><div class="n-d">Lab04</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">5. Query &amp; Retrieve</div><div class="n-d">Lab05–Lab07</div></div>
+      </div>
+
+      <div class="table-wrap"><table>
+        <tr><th>ไฟล์</th><th>เนื้อหา</th><th>มาจาก</th></tr>
+        <tr><td><code>extracted_text.json</code></td><td>ข้อความจาก PDF พร้อมหมายเลขหน้า</td><td>Lab01</td></tr>
+        <tr><td><code>chunks.json</code></td><td>Chunks พร้อม Metadata</td><td>Lab02</td></tr>
+        <tr><td><code>embeddings.npy</code></td><td>เวกเตอร์ของแต่ละ Chunk</td><td>Lab03</td></tr>
+        <tr><td><code>retrieval_results.json</code></td><td>ผลการค้นหา Top-k</td><td>Lab06–Lab07</td></tr>
+      </table></div>
+
+      <h3>ตัวอย่างเนื้อหาไฟล์ (ข้อสอบอาจให้ดู JSON แล้วถามว่าเป็นไฟล์อะไร)</h3>
+      <details class="acc" open><summary><code>extracted_text.json</code> — ผลลัพธ์จาก Lab01</summary><div>
+<pre><code>[
+  {"page": 1, "text": "RAG (Retrieval-Augmented Generation) คือเทคนิคที่ช่วยให้ LLM ..."},
+  {"page": 2, "text": "การทำงานของ RAG ประกอบด้วย 2 ส่วนหลัก ..."}
+]</code></pre>
+        <div class="muted">จุดสังเกต: มี <code>page</code> แต่<b>ยังไม่มี chunk</b></div></div></details>
+      <details class="acc"><summary><code>chunks.json</code> — ผลลัพธ์จาก Lab02</summary><div>
+<pre><code>{
+  "id": 0,
+  "text": "RAG (Retrieval-Augmented Generation) คือเทคนิคที่ช่วยให้ LLM ...",
+  "metadata": {"source": "doc1.pdf", "page": 1, "chunk_index": 0}
+}</code></pre>
+        <div class="muted">จุดสังเกต: มี <code>id</code> + <code>metadata</code> (source, page, chunk_index)</div></div></details>
+      <details class="acc"><summary><code>embeddings.npy</code> — ผลลัพธ์จาก Lab03</summary><div>
+<pre><code>[[ 0.21, -0.11,  0.67, ... -0.22],
+ [ 0.15, -0.28,  0.54, ...  0.31],
+ [ 0.32, -0.09,  0.44, ... -0.14]]
+
+Shape: (num_chunks, embedding_dim)
+Dtype: float32</code></pre>
+        <div class="muted">จุดสังเกต: เป็นไฟล์ NumPy ไม่ใช่ JSON — <code>shape = (จำนวน chunk, มิติของเวกเตอร์)</code></div></div></details>
+      <details class="acc"><summary><code>retrieval_results.json</code> — ผลลัพธ์จาก Lab06–Lab07</summary><div>
+<pre><code>{
+  "query": "RAG คืออะไร?",
+  "top_k": 3,
+  "results": [
+    {"rank": 1, "chunk_id": 12, "score": 0.8921, "text": "...",
+     "metadata": {"source": "doc1.pdf", "page": 1}},
+    {"rank": 2, "chunk_id": 4,  "score": 0.8723, "text": "...", "metadata": {...}},
+    {"rank": 3, "chunk_id": 27, "score": 0.8124, "text": "...", "metadata": {...}}
+  ]
+}</code></pre>
+        <div class="muted">จุดสังเกต: มี <code>rank</code> + <code>score</code> เรียงจากมากไปน้อย</div></div></details>
+
+      <div class="note"><b>Data Flow ของ outputs/:</b>
+        PDF Document → <code>extracted_text.json</code> → <code>chunks.json</code> → <code>embeddings.npy</code>
+        → Vector DB (ใน <code>vector_db/</code>) → <code>retrieval_results.json</code></div>
+    </div>
+
+    <!-- 8 -->
+    <h2 class="sec" id="s8"><span class="num">8</span>โฟลเดอร์ <code>vector_db/</code> — ฐานข้อมูลเวกเตอร์</h2>
+    <div class="card">
+      <p class="lead">ใช้สำหรับเก็บ Vector Database ที่สร้างแล้ว เพื่อใช้ในการค้นหา (Similarity Search)</p>
+      <div class="grid g2">
+        <div class="tile" style="border-color:var(--purple)">
+          <div class="t-h" style="color:var(--purple)">1. <code>document.index</code> — FAISS Vector Index</div>
+          <p class="muted">เก็บ<b>เวกเตอร์ (Embedding)</b> ของทุก Chunk ในรูปแบบที่เหมาะกับการค้นหาแบบความใกล้เคียง (Similarity Search)</p>
+          <div class="note tight">Query Vector <code>[0.12, -0.28, 0.54, …]</code> — <b>Similarity Search</b> →
+            คืนค่า Chunk ที่ใกล้เคียงที่สุด (Top-k)</div>
+        </div>
+        <div class="tile" style="border-color:var(--brand)">
+          <div class="t-h" style="color:var(--brand)">2. <code>chunk_store.json</code> — Chunks and Metadata</div>
+          <p class="muted">เก็บ<b>ข้อความ</b>ของแต่ละ Chunk และ<b>ข้อมูลอ้างอิง (Metadata)</b> เพื่อให้อ่านและแสดงผลได้เมื่อค้นเจอ</p>
+          <table style="font-size:.83rem">
+            <tr><th>id</th><th>text (chunk)</th><th>metadata</th></tr>
+            <tr><td>0</td><td>RAG (Retrieval-Augmented Generation) คือเทคนิคที่…</td><td><code>{"source":"doc1.pdf","page":1}</code></td></tr>
+            <tr><td>1</td><td>การทำงานของ RAG ประกอบด้วย 2 ส่วนหลัก…</td><td><code>{"source":"doc1.pdf","page":1}</code></td></tr>
+            <tr><td>2</td><td>LLM จะใช้ข้อมูลที่ค้นได้มาประกอบการตอบคำถาม…</td><td><code>{"source":"doc2.pdf","page":5}</code></td></tr>
+          </table>
+        </div>
+      </div>
+
+      <h3>ทั้งสองไฟล์ทำงานร่วมกันอย่างไร <span class="tag r">คำถามยอดฮิต</span></h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">รับ Query</div></div><div class="arrow">→</div>
+        <div class="node b"><div class="n-t">สร้าง Query Embedding</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">ค้นใน document.index</div><div class="n-d">Similarity Search</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">ได้ id ของ Top-k Chunks</div><div class="n-d">เป็นแค่ตัวเลข ยังอ่านไม่ได้</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">ดึงจาก chunk_store.json</div><div class="n-d">ได้ข้อความ + Metadata</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">ส่งให้ LLM</div></div>
+      </div>
+      <div class="note key"><b>สรุปสั้น:</b> <code>document.index</code> ตอบว่า <b>“ชิ้นไหนใกล้ที่สุด”</b> (ได้ id)
+        ส่วน <code>chunk_store.json</code> ตอบว่า <b>“ชิ้นนั้นเขียนว่าอะไร มาจากไหน”</b> (ได้ text + metadata)
+        — ทั้งสองไฟล์ต้องเรียงลำดับตรงกัน (aligned) เสมอ</div>
+    </div>
+
+    <!-- 9 -->
+    <h2 class="sec" id="s9"><span class="num">9</span>โฟลเดอร์ <code>labs/</code> — Lab01 ถึง Lab07</h2>
+    <div class="card">
+      <p class="lead"><b>ตารางนี้ออกสอบแน่นอน</b> — จำให้ได้ว่าแต่ละ Lab รับอะไรเข้าและให้อะไรออก</p>
+      <div class="table-wrap"><table>
+        <tr><th>Lab</th><th>หน้าที่</th><th>Input</th><th>Output</th></tr>
+        <tr><td><code>lab01_extract_text.py</code></td><td>ดึงข้อความจาก PDF</td><td>PDF files (จาก <code>data/</code>)</td><td><code>outputs/extracted_text.json</code></td></tr>
+        <tr><td><code>lab02_chunking.py</code></td><td>แบ่งข้อความเป็นส่วนย่อย</td><td><code>outputs/extracted_text.json</code></td><td><code>outputs/chunks.json</code></td></tr>
+        <tr><td><code>lab03_create_embeddings.py</code></td><td>สร้าง Embeddings</td><td><code>outputs/chunks.json</code></td><td><code>outputs/embeddings.npy</code></td></tr>
+        <tr><td><code>lab04_create_vector_db.py</code></td><td>สร้าง Vector Database (FAISS)</td><td><code>embeddings.npy</code> + <code>chunks.json</code></td><td><code>vector_db/document.index</code> + <code>vector_db/chunk_store.json</code></td></tr>
+        <tr><td><code>lab05_query_embedding.py</code></td><td>สร้าง Query Embedding</td><td>คำถาม (Query) จากผู้ใช้หรือไฟล์คำถาม</td><td><code>outputs/query_embedding.npy</code></td></tr>
+        <tr><td><code>lab06_similarity_search.py</code></td><td>ค้นหา Top-k Chunks ที่เกี่ยวข้อง</td><td><code>query_embedding.npy</code> + <code>document.index</code></td><td><code>outputs/retrieval_results.json</code></td></tr>
+        <tr><td><code>lab07_complete_retrieval.py</code></td><td>รัน Retrieval Pipeline ครบขั้นตอน</td><td>คำถาม + <code>vector_db/</code> + <code>outputs/</code></td><td><code>outputs/retrieval_results.json</code> (ผลลัพธ์ + Metadata)</td></tr>
+      </table></div>
+
+      <h3>ภาพรวม Pipeline ของ Lab</h3>
+      <div class="flow">
+        <div class="node"><div class="n-t">PDF Documents</div><div class="n-d">data/</div></div><div class="arrow">→</div>
+        <div class="node b"><div class="n-t">Extract Text</div><div class="n-d">lab01</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">Chunks</div><div class="n-d">lab02</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">Embeddings</div><div class="n-d">lab03</div></div><div class="arrow">→</div>
+        <div class="node p"><div class="n-t">Vector DB</div><div class="n-d">lab04</div></div>
+      </div>
+      <div class="flow">
+        <div class="node b"><div class="n-t">Query Embedding</div><div class="n-d">lab05</div></div><div class="arrow">→</div>
+        <div class="node g"><div class="n-t">Similarity Search</div><div class="n-d">lab06</div></div><div class="arrow">→</div>
+        <div class="node a"><div class="n-t">Complete Retrieval</div><div class="n-d">lab07</div></div><div class="arrow">→</div>
+        <div class="node t"><div class="n-t">Top-k Results</div><div class="n-d">outputs/</div></div>
+      </div>
+      <div class="note"><b>ตัวอย่างผลลัพธ์ Top-k จาก lab06:</b>
+        อันดับ 1 Chunk #12 (Score: 0.89) · อันดับ 2 Chunk #4 (Score: 0.87) · อันดับ 3 Chunk #27 (Score: 0.81)</div>
+      <div class="note warn"><b>เส้นแบ่งสำคัญ:</b> Lab01–Lab04 = ฝั่ง <b>Offline / Ingestion</b> (ทำครั้งเดียว)
+        · Lab05–Lab07 = ฝั่ง <b>Online / Query</b> (ทำทุกครั้งที่ผู้ใช้ถาม)</div>
+    </div>
+
+    <!-- 10 -->
+    <h2 class="sec" id="s10"><span class="num">10</span>โฟลเดอร์ <code>src/</code> — โมดูลหลักที่นำกลับมาใช้ซ้ำได้</h2>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <tr><th>#</th><th>ไฟล์</th><th>หน้าที่</th><th>ใช้ใน Lab</th></tr>
+        <tr><td>0</td><td><code>__init__.py</code></td><td>กำหนดให้ <code>src</code> เป็น Python package, จัดการ exports ของโมดูลหลัก</td><td>ใช้ทุกขั้นตอน</td></tr>
+        <tr><td>1</td><td><code>document_loader.py</code></td><td>โหลดไฟล์ PDF, ดึงข้อความออกมาเป็นข้อความต่อหน้า, ส่งออกเป็นโครงสร้างข้อมูล</td><td>Lab01</td></tr>
+        <tr><td>2</td><td><code>text_splitter.py</code></td><td>แบ่งข้อความเป็นส่วนย่อย (Chunks), กำหนดขนาด chunk/overlap, แนบ metadata (page, id)</td><td>Lab02</td></tr>
+        <tr><td>3</td><td><code>embedding_model.py</code></td><td>โหลดโมเดลสำหรับสร้าง Embedding, แปลงข้อความเป็นเวกเตอร์, รองรับการตั้งค่าโมเดล/พารามิเตอร์</td><td>Lab03, Lab05</td></tr>
+        <tr><td>4</td><td><code>vector_store.py</code></td><td>สร้าง/โหลด FAISS Index, เพิ่ม (Add) เวกเตอร์และ metadata, บันทึก/โหลด Index</td><td>Lab04</td></tr>
+        <tr><td>5</td><td><code>retriever.py</code></td><td>สร้าง query embedding, ค้นหา Top-k ที่ใกล้เคียง, ส่งคืน chunks และ metadata</td><td>Lab06, Lab07</td></tr>
+      </table></div>
+      <div class="note ok"><b>ประโยชน์ของโครงสร้าง src/:</b> โมดูลแยกหน้าที่ชัดเจน · นำกลับมาใช้ซ้ำได้ · ทดสอบง่าย · ดูแลและขยายระบบง่าย</div>
+      <div class="note warn"><b>ข้อสังเกตที่ออกสอบได้:</b> <code>embedding_model.py</code> ถูกใช้ทั้ง <b>Lab03 (ฝั่งเอกสาร)</b>
+        และ <b>Lab05 (ฝั่งคำถาม)</b> — ยืนยันหลักการว่าต้องใช้โมเดล Embedding เดียวกันทั้งสองฝั่ง</div>
+    </div>
+
+    <!-- 11 -->
+    <h2 class="sec" id="s11"><span class="num">11</span>ไฟล์ระดับ Root และผลการรัน <code>main.py</code></h2>
+    <div class="card">
+      <div class="grid g3">
+        <div class="tile"><div class="t-h">1. <code>config.py</code></div>
+          <div class="muted">กำหนดพาธของโฟลเดอร์หลัก · ค่าโมเดลสำหรับสร้าง Embeddings · ค่า Vector Database (FAISS) ·
+            ค่า Chunking และ Retrieval (Top-k, Threshold) · <b>ใช้ร่วมกันในทุกโมดูล</b></div></div>
+        <div class="tile"><div class="t-h">2. <code>requirements.txt</code></div>
+          <div class="muted">ระบุไลบรารีและเวอร์ชันที่ใช้ · ช่วยให้ติดตั้งสภาพแวดล้อมได้เหมือนกันทุกเครื่อง ·
+            ติดตั้งด้วย <code>pip install -r requirements.txt</code></div></div>
+        <div class="tile"><div class="t-h">3. <code>main.py</code></div>
+          <div class="muted">โหลดค่า config · เรียกใช้ Pipeline ครบวงจร · รับคำถาม (Query) และแสดงผลลัพธ์ Top-k</div></div>
+      </div>
+
+      <h3>ผลการรัน <code>main.py</code> ใน Terminal <span class="tag r">ตัวเลขในนี้ออกสอบได้</span></h3>
+<pre><code>(rag-env) user@machine:~/rag-project$ python main.py
+
+RAG RETRIEVAL SYSTEM
+
+Loading configuration from config.py ... [OK]
+Checking packages ... [OK]
+Loading documents from data/ ...
+  - main_document1.pdf   [OK]
+  - document2-end.pdf    [OK]
+Extracting text ... [OK]  (Total pages: 128)
+Splitting text into chunks ... [OK]  (Total chunks: 1,248)
+Creating embeddings ... [OK]  (Model: sentence-transformers/all-MiniLM-L6-v2)
+Building FAISS vector database ... [OK]  (Vector dim: 384, Total vectors: 1,248)
+
+Ready to retrieve!
+Enter your query (or 'exit' to quit):
+&gt; RAG คืออะไร?
+
+Retrieving top 5 relevant chunks ...
+
+Rank | Score | Page | Source              | Preview
+1    | 0.92  | 12   | main_document1.pdf  | RAG (Retrieval-Augmented Generation) คือ...
+2    | 0.87  | 35   | document2-end.pdf   | หลักการทำงานของ RAG คือ การดึงข้อมูล...
+3    | 0.81  | 18   | main_document1.pdf  | องค์ประกอบของ RAG ประกอบด้วย Retriever...
+4    | 0.78  | 47   | document2-end.pdf   | การสร้าง Embedding ช่วยให้สามารถค้นหา...
+5    | 0.73  | 22   | main_document1.pdf  | การประเมินผล Retrieval ทำได้หลายวิธี...
+
+Done! Results saved to outputs/retrieval_results.json
+Total time: 00:00:06.42</code></pre>
+
+      <h3>ตัวเลขสำคัญจาก Terminal นี้</h3>
+      <div class="table-wrap"><table>
+        <tr><th>ค่า</th><th>ตัวเลข</th><th>ความหมาย</th></tr>
+        <tr><td>Total pages</td><td><b>128</b></td><td>จำนวนหน้ารวมของทุก PDF ที่โหลดเข้ามา</td></tr>
+        <tr><td>Total chunks</td><td><b>1,248</b></td><td>จำนวน Chunk หลังแบ่งข้อความ (≈ 9.75 chunk ต่อ 1 หน้า)</td></tr>
+        <tr><td>Embedding Model</td><td><code>sentence-transformers/all-MiniLM-L6-v2</code></td><td>โมเดลที่ใช้แปลงข้อความเป็นเวกเตอร์</td></tr>
+        <tr><td>Vector dim</td><td><b>384</b></td><td>มิติของเวกเตอร์ — มาจากโมเดล all-MiniLM-L6-v2</td></tr>
+        <tr><td>Total vectors</td><td><b>1,248</b></td><td><b>เท่ากับจำนวน chunk เสมอ</b> (1 chunk = 1 เวกเตอร์)</td></tr>
+        <tr><td>Top-k</td><td><b>5</b></td><td>จำนวน Chunk ที่ดึงมาให้ LLM ใช้</td></tr>
+        <tr><td>Total time</td><td><b>00:00:06.42</b></td><td>เวลารวมทั้งกระบวนการ</td></tr>
+      </table></div>
+      <div class="calc">
+        <div class="step"><span class="lbl">คำนวณขนาดของ Embedding Matrix (ข้อสอบเคยถามแนวนี้)</span></div>
+        <div class="step">ขั้นที่ 1 — shape ของ <code>embeddings.npy</code> = (จำนวน chunk, มิติเวกเตอร์) = <b>(1248, 384)</b></div>
+        <div class="step">ขั้นที่ 2 — จำนวนตัวเลขทั้งหมด = 1248 × 384 = <b>479,232</b> ค่า</div>
+        <div class="step">ขั้นที่ 3 — dtype = float32 = 4 ไบต์ต่อค่า → ขนาด ≈ 479,232 × 4 = <b>1,916,928 ไบต์ ≈ 1.83 MB</b></div>
+      </div>
+    </div>
+
+    <!-- 12 -->
+    <div class="quiz">
+      <h3 style="margin-top:0" id="s12">📝 แบบทดสอบท้ายบทที่ 3 (12 ข้อ)</h3>
+      <div id="q3"></div>
+    </div>
+
+    <div class="pager">
+      <a href="ch2.html"><span class="lb">← ก่อนหน้า</span><span class="tt">บทที่ 2 · Data Processing</span></a>
+      <a class="next" href="ch4.html"><span class="lb">บทถัดไป →</span><span class="tt">บทที่ 4 · RAG Development I</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">บทที่ 3 · RAG System — สรุปจากสไลด์ LLM-03.pdf</footer>
+
+<script src="assets/app.js"></script>
+<script>
+/* ---------- LAB 1: retrieval simulator ---------- */
+var CORPUS=[
+ {id:12, src:'main_document1.pdf', page:1,
+  t:'RAG (Retrieval-Augmented Generation) คือ เทคนิคที่ผสมผสานการค้นหาข้อมูลจากแหล่งความรู้ภายนอก เข้ากับการสร้างคำตอบโดยโมเดลภาษา'},
+ {id:4, src:'main_document1.pdf', page:2,
+  t:'หลักการทำงานของ RAG คือ การดึงข้อมูลที่เกี่ยวข้องมาก่อน แล้วจึงส่งให้ LLM ใช้เป็นบริบทในการสร้างคำตอบ'},
+ {id:27, src:'document2-end.pdf', page:5,
+  t:'Vector Database ใช้จัดเก็บ embedding พร้อม metadata เพื่อรองรับการค้นคืนข้อมูลที่รวดเร็วและแม่นยำ เช่น FAISS'},
+ {id:33, src:'document2-end.pdf', page:9,
+  t:'การประเมินผล Retrieval ทำได้ด้วยตัวชี้วัด เช่น Hit@k, Recall@k, MRR และ nDCG โดยใช้ชุดคำถามมาตรฐาน'},
+ {id:41, src:'main_document1.pdf', page:14,
+  t:'Chunk Overlap คือการซ้อนทับข้อความบางส่วนระหว่าง chunk เพื่อรักษาบริบทให้ต่อเนื่อง ลดปัญหา Boundary Problem'},
+ {id:58, src:'document2-end.pdf', page:20,
+  t:'Fine-tuning คือการปรับพารามิเตอร์ของโมเดลด้วยข้อมูลเฉพาะทาง ต่างจาก RAG ที่ไม่ต้องฝึกโมเดลใหม่'}
+];
+function words(s){
+  return s.toLowerCase().replace(/[.,()?!]/g,' ').split(/\s+/).filter(function(w){return w.length>1;});
+}
+function vecOf(ws,vocab){
+  var v=vocab.map(function(t){ return ws.filter(function(w){return w===t;}).length; });
+  return v;
+}
+function setQ(q){ document.getElementById('rqQ').value=q; runRetrieve(); }
+function runRetrieve(){
+  var q=document.getElementById('rqQ').value;
+  var k=parseInt(document.getElementById('rqK').value,10);
+  document.getElementById('rqKL').textContent=k;
+  var qw=words(q);
+  var vocab=[]; qw.concat(CORPUS.reduce(function(a,c){return a.concat(words(c.t));},[])).forEach(function(w){ if(vocab.indexOf(w)<0)vocab.push(w); });
+  var qv=vecOf(qw,vocab);
+  var scored=CORPUS.map(function(c){
+    var cv=vecOf(words(c.t),vocab);
+    return {c:c, s:cosine(qv,cv), hits:qw.filter(function(w){return words(c.t).indexOf(w)>=0;})};
+  }).sort(function(a,b){return b.s-a.s;});
+  var top=scored.slice(0,k);
+  var html='<div style="font-weight:800;margin-bottom:8px">ผลการค้นคืน Top-'+k+' สำหรับ “'+escapeHtml(q)+'”</div>'+
+    '<div class="table-wrap"><table><tr><th>Rank</th><th>Chunk ID</th><th>Score</th><th>Source</th><th>Page</th><th>Preview</th></tr>'+
+    top.map(function(r,i){
+      return '<tr><td><b>'+(i+1)+'</b></td><td>#'+r.c.id+'</td><td><b>'+r.s.toFixed(4)+'</b></td><td>'+r.c.src+'</td><td>'+r.c.page+'</td><td>'+escapeHtml(r.c.t.slice(0,60))+'…</td></tr>';
+    }).join('')+'</table></div>';
+  html+='<div style="margin-top:10px" class="muted">Chunk ที่ถูกตัดออก (ไม่ติด Top-'+k+'): '+
+    scored.slice(k).map(function(r){return '#'+r.c.id+' ('+r.s.toFixed(3)+')';}).join(' · ')+'</div>';
+  html+='<div class="note ok" style="margin-top:10px"><b>Context ที่จะส่งให้ LLM:</b><br>'+
+    top.map(function(r,i){return '['+(i+1)+'] '+escapeHtml(r.c.t)+' <span class="muted">('+r.c.src+' หน้า '+r.c.page+')</span>';}).join('<br>')+
+    '</div>';
+  document.getElementById('rqOut').innerHTML=html;
+
+  var best=scored[0];
+  document.getElementById('rqCalc').innerHTML=
+    '<div class="step"><span class="lbl">วิธีคิดของ Retriever ทีละขั้น</span></div>'+
+    '<div class="step">ขั้นที่ 1 — แปลง Query เป็นเวกเตอร์ (Query Embedding) — ที่นี่ใช้ bag-of-words อย่างง่ายเพื่อให้เห็นภาพ ของจริงใช้โมเดล เช่น all-MiniLM-L6-v2 ได้เวกเตอร์ 384 มิติ</div>'+
+    '<div class="step">ขั้นที่ 2 — คำนวณ Cosine Similarity กับทุก Chunk ในดัชนี: cos(θ) = (A·B) / (‖A‖ × ‖B‖)</div>'+
+    '<div class="step">ขั้นที่ 3 — เรียงคะแนนจากมากไปน้อย แล้วตัดเอา Top-k = '+k+'</div>'+
+    '<div class="step">ขั้นที่ 4 — ใช้ chunk id ที่ได้ไปดึงข้อความและ metadata จาก <code>chunk_store.json</code></div>'+
+    '<div class="step"><span class="lbl">ทำไม Chunk #'+best.c.id+' ถึงได้อันดับ 1 (score '+best.s.toFixed(4)+')</span>'+
+      'เพราะมีคำที่ตรงกับคำถาม: '+(best.hits.length?best.hits.map(function(w){return '<b>'+escapeHtml(w)+'</b>';}).join(', '):'<i>ไม่มีคำตรงเลย — คะแนนจึงต่ำ</i>')+
+      '<br><span class="muted">หมายเหตุ: ระบบจริงใช้ embedding เชิงความหมาย จึงจับคำพ้องความหมายได้ด้วย ไม่ใช่แค่คำที่สะกดตรงกัน</span></div>';
+}
+runRetrieve();
+
+/* ---------- LAB 2: project tree ---------- */
+var TREE=[
+ {k:'root', l:'RAG-Project/', ind:0, d:'โฟลเดอร์หลักของโปรเจกต์ RAG'},
+ {k:'dir', l:'├── data/', ind:0, d:'<b>Stores the original documents</b><br>เก็บเอกสารต้นฉบับที่ใช้สร้างฐานความรู้ (Knowledge Base) และไฟล์คำถามสำหรับทดสอบ'},
+ {k:'f', l:'│   ├── main_document1.pdf', ind:1, d:'เอกสารหลักสำหรับสร้างฐานความรู้ — ใช้สร้าง Embeddings และ Vector DB มักเป็นเอกสารขนาดใหญ่ครอบคลุมเนื้อหาหลักของโดเมน'},
+ {k:'f', l:'│   ├── document2-end.pdf', ind:1, d:'เอกสารเพิ่มเติม (Add-PDF Document) — เพิ่มได้หลายไฟล์ เช่น document3.pdf, document4.pdf'},
+ {k:'f', l:'│   └── sample_questions.txt', ind:1, d:'คำถามตัวอย่างสำหรับทดสอบระบบ — <b>แต่ละบรรทัดคือ 1 คำถาม</b> ใช้ทดสอบ Retrieval และตรวจสอบคุณภาพ Top-k'},
+ {k:'dir', l:'├── outputs/', ind:0, d:'<b>Stores outputs generated by each lab</b><br>เก็บผลลัพธ์จากแต่ละ Lab เพื่อตรวจสอบและใช้ต่อในขั้นถัดไป'},
+ {k:'f', l:'│   ├── extracted_text.json', ind:1, d:'ข้อความจาก PDF พร้อมหมายเลขหน้า — <b>ผลลัพธ์จาก Lab01</b>'},
+ {k:'f', l:'│   ├── chunks.json', ind:1, d:'Chunks พร้อม Metadata (source, page, chunk_index) — <b>ผลลัพธ์จาก Lab02</b>'},
+ {k:'f', l:'│   ├── embeddings.npy', ind:1, d:'เวกเตอร์ของแต่ละ Chunk · shape = (num_chunks, embedding_dim) · dtype = float32 — <b>ผลลัพธ์จาก Lab03</b>'},
+ {k:'f', l:'│   └── retrieval_results.json', ind:1, d:'ผลการค้นหา Top-k พร้อม rank และ score — <b>ผลลัพธ์จาก Lab06–Lab07</b>'},
+ {k:'dir', l:'├── vector_db/', ind:0, d:'<b>Stores the vector database</b><br>เก็บฐานข้อมูลเวกเตอร์ที่สร้างแล้ว เพื่อใช้ค้นหาแบบ Similarity Search'},
+ {k:'f', l:'│   ├── document.index', ind:1, d:'FAISS Vector Index — เก็บเวกเตอร์ของทุก Chunk ในรูปแบบที่ค้นหาความใกล้เคียงได้เร็ว <b>ตอบว่า “ชิ้นไหนใกล้ที่สุด” (คืนเป็น id)</b>'},
+ {k:'f', l:'│   └── chunk_store.json', ind:1, d:'Chunks + Metadata — <b>ตอบว่า “ชิ้นนั้นเขียนว่าอะไร มาจากไหน” (คืนเป็น text + metadata)</b> ต้องเรียงตรงกับลำดับใน FAISS index'},
+ {k:'dir', l:'├── labs/', ind:0, d:'<b>Step-by-step lab scripts</b><br>สคริปต์ทดลองทีละขั้น Lab01 ถึง Lab07'},
+ {k:'f', l:'│   ├── lab01_extract_text.py', ind:1, d:'ดึงข้อความจาก PDF · Input: PDF ใน data/ · Output: outputs/extracted_text.json'},
+ {k:'f', l:'│   ├── lab02_chunking.py', ind:1, d:'แบ่งข้อความเป็นส่วนย่อย · Input: extracted_text.json · Output: chunks.json'},
+ {k:'f', l:'│   ├── lab03_create_embeddings.py', ind:1, d:'สร้าง Embeddings · Input: chunks.json · Output: embeddings.npy'},
+ {k:'f', l:'│   ├── lab04_create_vector_db.py', ind:1, d:'สร้าง FAISS Vector DB · Input: embeddings.npy + chunks.json · Output: document.index + chunk_store.json'},
+ {k:'f', l:'│   ├── lab05_query_embedding.py', ind:1, d:'สร้าง Query Embedding · Input: คำถามจากผู้ใช้ · Output: outputs/query_embedding.npy'},
+ {k:'f', l:'│   ├── lab06_similarity_search.py', ind:1, d:'ค้นหา Top-k Chunks · Input: query_embedding.npy + document.index · Output: retrieval_results.json'},
+ {k:'f', l:'│   └── lab07_complete_retrieval.py', ind:1, d:'รัน Retrieval Pipeline ครบขั้นตอน · Input: คำถาม + vector_db/ + outputs/ · Output: retrieval_results.json พร้อม Metadata'},
+ {k:'dir', l:'├── src/', ind:0, d:'<b>Reusable core modules</b><br>โมดูลหลักที่นำกลับมาใช้ซ้ำได้ แยกหน้าที่ชัดเจน ทดสอบง่าย ขยายง่าย'},
+ {k:'f', l:'│   ├── __init__.py', ind:1, d:'กำหนดให้ src เป็น Python package และจัดการ exports — ใช้ทุกขั้นตอน'},
+ {k:'f', l:'│   ├── document_loader.py', ind:1, d:'โหลด PDF และดึงข้อความต่อหน้า — ใช้ใน Lab01'},
+ {k:'f', l:'│   ├── text_splitter.py', ind:1, d:'แบ่งข้อความเป็น Chunks กำหนด chunk size / overlap แนบ metadata — ใช้ใน Lab02'},
+ {k:'f', l:'│   ├── embedding_model.py', ind:1, d:'โหลดโมเดล Embedding และแปลงข้อความเป็นเวกเตอร์ — <b>ใช้ทั้ง Lab03 (เอกสาร) และ Lab05 (คำถาม)</b>'},
+ {k:'f', l:'│   ├── vector_store.py', ind:1, d:'สร้าง/โหลด FAISS Index, เพิ่มเวกเตอร์และ metadata, บันทึก/โหลด — ใช้ใน Lab04'},
+ {k:'f', l:'│   └── retriever.py', ind:1, d:'สร้าง query embedding, ค้นหา Top-k, ส่งคืน chunks + metadata — ใช้ใน Lab06, Lab07'},
+ {k:'f', l:'├── config.py', ind:0, d:'Project configuration — พาธโฟลเดอร์, โมเดล Embedding, ค่า FAISS, ค่า Chunking และ Retrieval (Top-k, Threshold) <b>ใช้ร่วมกันทุกโมดูล</b>'},
+ {k:'f', l:'├── requirements.txt', ind:0, d:'ไลบรารีและเวอร์ชันที่ใช้ · ติดตั้งด้วย <code>pip install -r requirements.txt</code>'},
+ {k:'f', l:'└── main.py', ind:0, d:'Run the retrieval system — โหลด config, เรียก Pipeline ครบวงจร, รับ Query และแสดง Top-k'}
+];
+(function(){
+  document.getElementById('treeBox').innerHTML=TREE.map(function(n,i){
+    var col=n.k==='dir'?'var(--brand)':(n.k==='root'?'var(--purple)':'inherit');
+    return '<span id="tn'+i+'" onclick="treeShow('+i+')" style="cursor:pointer;display:block;padding:1px 4px;border-radius:5px;color:'+col+';font-weight:'+(n.k==='f'?400:700)+'">'+n.l+'</span>';
+  }).join('');
+  treeShow(11);
+})();
+function treeShow(i){
+  TREE.forEach(function(_,j){ var e=document.getElementById('tn'+j); e.style.background='none'; });
+  document.getElementById('tn'+i).style.background='var(--brand-soft)';
+  document.getElementById('treeOut').innerHTML='<div style="font-weight:800;color:var(--brand);font-family:var(--mono)">'+
+    TREE[i].l.replace(/[│├└─]/g,'').trim()+'</div><div style="margin-top:8px">'+TREE[i].d+'</div>';
+}
+
+/* ---------- Quiz ---------- */
+buildQuiz('q3',[
+ {q:'RAG ย่อมาจากอะไร และประกอบด้วยสองส่วนหลักใด?',
+  opts:['Rapid Answer Generation — Ranking + Answering',
+        'Retrieval-Augmented Generation — Retrieval (ค้นหา) + Generation (สร้างคำตอบ)',
+        'Recursive Attention Gateway — Recursion + Attention',
+        'Reranked Adaptive Grounding — Reranking + Grounding'],
+  a:1, ex:'RAG = Retrieval-Augmented Generation ผสมการค้นหาข้อมูลจากแหล่งภายนอกเข้ากับความสามารถในการสร้างคำตอบของ LLM'},
+ {q:'ข้อใด<b>ไม่ใช่</b>ปัญหาของ LLM เดี่ยว ๆ 5 ข้อที่ RAG เข้ามาแก้?',
+  opts:['ความรู้ตายตัว (Knowledge Cutoff)','Hallucination','ขาดการอ้างอิงแหล่งที่มา','ไม่สามารถประมวลผลภาษาไทยได้'],
+  a:3, ex:'5 ปัญหาคือ ความรู้ตายตัว, Hallucination, ไม่รู้ข้อมูลภายใน, อัปเดตข้อมูลยาก, ขาดการอ้างอิง — ไม่มีเรื่องภาษาไทย'},
+ {q:'ใน RAG Workflow ส่วน Retriever ประกอบด้วยองค์ประกอบใดตามลำดับ?',
+  opts:['Query Embedding → Vector Database → Top-k Relevant Chunks',
+        'Vector Database → Query Embedding → LLM',
+        'Chunking → Embedding → LLM',
+        'Top-k Chunks → Query Embedding → Vector Database'],
+  a:0, ex:'แปลงคำถามเป็น embedding ก่อน แล้วจึงค้นใน Vector Database เพื่อได้ Top-k Chunks ที่เกี่ยวข้องที่สุด'},
+ {q:'ไฟล์ <code>chunks.json</code> เป็นผลลัพธ์จาก Lab ใด และมีอะไรอยู่ข้างใน?',
+  opts:['Lab01 — ข้อความจาก PDF พร้อมหมายเลขหน้า',
+        'Lab02 — Chunks พร้อม Metadata (source, page, chunk_index)',
+        'Lab03 — เวกเตอร์ของแต่ละ Chunk',
+        'Lab06 — ผลการค้นหา Top-k'],
+  a:1, ex:'Lab01 → extracted_text.json, Lab02 → chunks.json, Lab03 → embeddings.npy, Lab06 → retrieval_results.json'},
+ {q:'<code>lab04_create_vector_db.py</code> รับ Input อะไร และให้ Output อะไร?',
+  opts:['Input: PDF · Output: extracted_text.json',
+        'Input: chunks.json · Output: embeddings.npy',
+        'Input: embeddings.npy + chunks.json · Output: document.index + chunk_store.json',
+        'Input: query_embedding.npy · Output: retrieval_results.json'],
+  a:2, ex:'Lab04 นำเวกเตอร์ (embeddings.npy) มาสร้าง FAISS index และเก็บข้อความ+metadata ไว้ใน chunk_store.json ให้เรียงตรงกัน'},
+ {q:'<code>document.index</code> กับ <code>chunk_store.json</code> ต่างกันอย่างไร?',
+  opts:['document.index เก็บข้อความ ส่วน chunk_store.json เก็บเวกเตอร์',
+        'document.index เก็บเวกเตอร์เพื่อค้นหาความใกล้เคียง (คืน id) ส่วน chunk_store.json เก็บข้อความและ metadata',
+        'ทั้งสองไฟล์เก็บข้อมูลเหมือนกันทุกประการ เพื่อสำรองข้อมูล',
+        'document.index ใช้ตอน build ส่วน chunk_store.json ใช้ตอนฝึกโมเดล'],
+  a:1, ex:'FAISS index ตอบว่า "ชิ้นไหนใกล้ที่สุด" ได้มาเป็น id เท่านั้น ต้องไปดึงข้อความและ metadata จาก chunk_store.json ต่อ — ทั้งสองต้องเรียงลำดับตรงกัน'},
+ {q:'โมดูล <code>embedding_model.py</code> ถูกใช้ใน Lab ใดบ้าง?',
+  opts:['Lab01 และ Lab02','Lab03 และ Lab05','Lab04 เท่านั้น','Lab06 และ Lab07'],
+  a:1, ex:'Lab03 สร้าง embedding ให้ chunks และ Lab05 สร้าง embedding ให้ query — ต้องใช้โมเดลเดียวกันทั้งสองฝั่ง ไม่งั้นเวกเตอร์อยู่คนละสเปซ'},
+ {q:'จากผลรัน main.py: Vector dim = 384 หมายความว่าอะไร?',
+  opts:['มีเอกสาร 384 ไฟล์','แต่ละ Chunk ถูกแทนด้วยเวกเตอร์ 384 มิติ ตามโมเดล all-MiniLM-L6-v2',
+        'ค้นหาได้สูงสุด 384 ผลลัพธ์','แบ่ง chunk ละ 384 token'],
+  a:1, ex:'Vector dim คือจำนวนมิติของเวกเตอร์ที่โมเดล Embedding ผลิตออกมา — all-MiniLM-L6-v2 ให้ 384 มิติ ส่วน Total vectors = 1,248 คือจำนวน chunk'},
+ {q:'จาก Terminal: Total chunks = 1,248 และ Total vectors = 1,248 บอกอะไรเรา?',
+  opts:['ระบบสร้างเวกเตอร์ซ้ำสองรอบ','1 Chunk ถูกแปลงเป็น 1 เวกเตอร์เสมอ',
+        'มีเอกสาร 1,248 ไฟล์','Top-k ถูกตั้งไว้ที่ 1,248'],
+  a:1, ex:'ความสัมพันธ์ 1:1 ระหว่าง chunk กับเวกเตอร์ ทำให้ shape ของ embeddings.npy = (1248, 384)'},
+ {q:'ไฟล์ใดทำหน้าที่กำหนดค่า Top-k และ Chunk Size ของทั้งระบบ?',
+  opts:['main.py','config.py','requirements.txt','retriever.py'],
+  a:1, ex:'config.py เก็บพาธโฟลเดอร์, ค่าโมเดล Embedding, ค่า FAISS และค่า Chunking/Retrieval (Top-k, Threshold) ใช้ร่วมกันทุกโมดูล'},
+ {q:'ถ้าต้องการเพิ่มเอกสารใหม่เข้าฐานความรู้ ควรวางไฟล์ไว้ที่ไหน?',
+  opts:['vector_db/','outputs/','data/','src/'],
+  a:2, ex:'data/ คือที่เก็บเอกสารต้นฉบับ เพิ่มเป็น document3.pdf, document4.pdf ได้ แล้วจึงรัน pipeline ใหม่เพื่อสร้าง index'},
+ {q:'ถ้า query embedding มีเวกเตอร์ A = [1, 2, 2] และ chunk มี B = [2, 3, 1] ค่า Cosine Similarity เท่ากับเท่าใด?',
+  opts:['0.7143','0.8909','0.9524','1.0000'],
+  a:1, ex:'A·B = 2+6+2 = 10 · ‖A‖ = √9 = 3 · ‖B‖ = √14 ≈ 3.7417 · cos = 10 / (3 × 3.7417) ≈ 0.8909'}
+]);
+</script>
+</body>
+</html>

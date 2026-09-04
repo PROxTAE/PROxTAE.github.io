@@ -686,7 +686,86 @@
       color: #ffffff;
     }
 
-    /* COLUMN 02 & 05: Clean Minimal Blocks */
+    /* COLUMN 05: Advance ML & LLM (Emerald AI Gradient Block) */
+    .column-box-emerald {
+      background: linear-gradient(145deg, #059669 0%, #0d9488 60%, #0f766e 100%);
+      color: #ffffff;
+      border-radius: var(--radius-md);
+      padding: 30px 22px;
+      box-shadow: 0 16px 36px rgba(5, 150, 105, 0.28);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      text-decoration: none;
+      transition: var(--transition);
+    }
+    .column-box-emerald:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(5, 150, 105, 0.45);
+    }
+    .column-box-emerald .big-num {
+      font-family: var(--font-display);
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-bottom: 16px;
+      color: #ffffff;
+      letter-spacing: -0.05em;
+    }
+    .column-box-emerald .item-title {
+      font-family: var(--font-thai);
+      font-size: 1.28rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+    .column-box-emerald .item-sub-en {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 500;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+    .column-box-emerald .item-list {
+      list-style: none;
+      font-size: 0.88rem;
+      line-height: 1.75;
+      opacity: 0.95;
+      margin-bottom: 24px;
+      flex-grow: 1;
+      font-weight: 400;
+    }
+    .column-box-emerald .item-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .column-box-emerald .item-action-link {
+      font-family: var(--font-thai);
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+      transition: var(--transition);
+    }
+    .column-box-emerald:hover .item-action-link {
+      background: #ffffff;
+      color: #059669;
+    }
+    .column-box-emerald .btn-copy-chip {
+      border-color: rgba(255, 255, 255, 0.3);
+      color: #ffffff;
+    }
+
+    /* COLUMN 02 & 06: Clean Minimal Blocks */
     .column-box-clean {
       background: var(--bg-card);
       border: 1px solid var(--line-subtle);
@@ -932,6 +1011,31 @@
       box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
     }
 
+    .art-canvas-6 {
+      background: radial-gradient(circle at 40% 40%, #34d399 0%, #059669 60%, #064e3b 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .inner-ai-sparkle {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(5, 150, 105, 0.4);
+      transition: var(--transition);
+    }
+    .gallery-card-item:hover .inner-ai-sparkle {
+      transform: scale(1.1);
+    }
+
     .art-canvas-3 {
       background: linear-gradient(135deg, #059669 0%, #0f766e 50%, #6366f1 100%);
       position: relative;
@@ -1147,7 +1251,7 @@
           </div>
           <div>
             <span class="meta-field-label">STATUS</span>
-            <span class="meta-field-val" style="color: var(--accent-blue);">5 วิชา &amp; เครื่องมือพร้อมอ่าน</span>
+            <span class="meta-field-val" style="color: var(--accent-blue);">6 วิชา &amp; เครื่องมือพร้อมอ่าน</span>
           </div>
         </div>
       </div>
@@ -1164,7 +1268,7 @@
           type="text" 
           id="searchInput" 
           class="minimal-search-input" 
-          placeholder="ค้นหาวิชาที่ต้องการติว เช่น Image Processing, Flutter, OS, TCP/IP, ตารางสอบ..."
+          placeholder="ค้นหาวิชาที่ต้องการติว เช่น Advance ML, LLM, Image Processing, Flutter, OS, TCP/IP, ตารางสอบ..."
           autocomplete="off"
         >
         <span class="search-shortcut-badge">Ctrl K</span>
@@ -1179,7 +1283,7 @@
     </section>
 
     <!-- ==========================================================================
-         PANEL 3: CONTENTS / สารบัญวิชาติว (5-Column Layout)
+         PANEL 3: CONTENTS / สารบัญวิชาติว (6-Column Layout)
          ========================================================================== -->
     <section class="contents-sheet">
       
@@ -1195,7 +1299,7 @@
 
       <div class="timeline-divider"></div>
 
-      <!-- 5 Columns: 01 (OS), 02 (Flutter), 03 (DIP), 04 (TCP/IP), 05 (ExamSync) -->
+      <!-- 6 Columns: 01 (OS), 02 (Flutter), 03 (DIP), 04 (TCP/IP), 05 (Advance ML & LLM), 06 (ExamSync) -->
       <div class="columns-row" id="columnsRow">
 
         <!-- COLUMN 01: OS (Electric Cobalt Blue Solid Block) -->
@@ -1302,13 +1406,48 @@
           </div>
         </article>
 
-        <!-- COLUMN 05: ExamSync & Study Planner (Clean Minimal Block) -->
+        <!-- COLUMN 05: Advance ML & LLM (Emerald AI Gradient Block) -->
+        <article class="column-box-emerald" data-category="summary exam" data-tags="advanced topics computer software advance ml llm rag ai artificial intelligence token transformer prompt embeddings vector data processing chunking midterm exam สรุป ติวสอบ ข้อสอบ แมชชีนเลิร์นนิง เอไอ ปัญญาประดิษฐ์">
+          <button class="btn-copy-chip" onclick="copySubjectLink(event, 'LLM-Midterm-Web/index.html')" title="คัดลอกลิงก์">
+            <i class="fa-regular fa-copy"></i>
+          </button>
+
+          <div class="big-num">05</div>
+          <h3 class="item-title">Advance ML &amp; LLM</h3>
+          <div class="item-sub-en">/ Advanced Topics · LLM &amp; RAG (CH1–CH5)</div>
+
+          <ul class="item-list">
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> สรุปเข้ม 5 บท (Foundations, Data, RAG I &amp; II)</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> Interactive Labs, Tokenizer &amp; Simulators</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> คลังข้อสอบรวม + เฉลยละเอียด &amp; โจทย์ 9 ข้อ</li>
+            <li><i class="fa-solid fa-circle" style="font-size: 4px;"></i> Cheat Sheet สรุปสูตรและแนวคิดสำคัญในหน้าเดียว</li>
+          </ul>
+
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <a href="LLM-Midterm-Web/index.html" class="item-action-link">
+              <span>เปิดคู่มือติว LLM &amp; RAG</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </a>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <a href="LLM-Midterm-Web/quiz.html" class="item-action-link" style="background: rgba(0,0,0,0.22); font-size: 0.76rem; padding: 6px 10px; opacity: 0.95;">
+                <span><i class="fa-solid fa-pen-to-square" style="margin-right: 4px;"></i> ข้อสอบรวม</span>
+                <i class="fa-solid fa-arrow-right" style="font-size: 0.72rem;"></i>
+              </a>
+              <a href="LLM-Midterm-Web/cheatsheet.html" class="item-action-link" style="background: rgba(0,0,0,0.18); font-size: 0.76rem; padding: 6px 10px; opacity: 0.9;">
+                <span><i class="fa-solid fa-file-lines" style="margin-right: 4px;"></i> สรุป/สูตร</span>
+                <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.72rem;"></i>
+              </a>
+            </div>
+          </div>
+        </article>
+
+        <!-- COLUMN 06: ExamSync & Study Planner (Clean Minimal Block) -->
         <article class="column-box-clean" data-category="tools" data-tags="schedule planner exam sync time calendar วางแผน ตารางสอบ ปฏิทิน">
           <button class="btn-copy-chip" onclick="copySubjectLink(event, 'Schedule.html')" title="คัดลอกลิงก์">
             <i class="fa-regular fa-copy"></i>
           </button>
 
-          <div class="big-num">05</div>
+          <div class="big-num">06</div>
           <h3 class="item-title">ExamSync Planner</h3>
           <div class="item-sub-en">/ ระบบจัดตารางสอบ &amp; แผนติว</div>
 
@@ -1379,9 +1518,19 @@
           </div>
         </a>
 
-        <!-- Thumbnail 5: Schedule -->
+        <!-- Thumbnail 5: Advance ML & LLM -->
+        <a href="LLM-Midterm-Web/index.html" class="gallery-card-item">
+          <div class="gallery-meta-tag">· 05 <span>คู่มือติว LLM &amp; RAG</span></div>
+          <div class="gallery-art-frame art-canvas-6">
+            <div class="inner-ai-sparkle">
+              <i class="fa-solid fa-brain" style="color: #ffffff; font-size: 1.5rem;"></i>
+            </div>
+          </div>
+        </a>
+
+        <!-- Thumbnail 6: Schedule -->
         <a href="Schedule.html" class="gallery-card-item">
-          <div class="gallery-meta-tag">· 05 <span>ระบบจัดการเวลาสอบ</span></div>
+          <div class="gallery-meta-tag">· 06 <span>ระบบจัดการเวลาสอบ</span></div>
           <div class="gallery-art-frame art-canvas-3">
             <div class="inner-tech-wave"></div>
           </div>

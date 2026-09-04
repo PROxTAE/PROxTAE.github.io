@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือเตรียมสอบกลางภาค — LLM &amp; RAG</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="index.html"><span class="brand-badge">LLM</span> คู่มือเตรียมสอบกลางภาค</a>
+  <nav class="topnav">
+    <a href="../index.html" style="opacity:0.85;margin-right:4px;">← Study Hub</a>
+    <a href="index.html" class="active">หน้าแรก</a>
+    <a href="ch1.html">บทที่ 1</a>
+    <a href="ch2.html">บทที่ 2</a>
+    <a href="ch3.html">บทที่ 3</a>
+    <a href="ch4.html">บทที่ 4</a>
+    <a href="ch5.html">บทที่ 5</a>
+    <a href="cheatsheet.html">สรุป/สูตร</a>
+    <a href="quiz.html">ข้อสอบรวม</a>
+  </nav>
+  <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="สลับโหมดสว่าง/มืด">☾</button>
+</div></div>
+
+<div class="shell">
+  <aside class="sidebar"><div class="sidebar-inner">
+    <h4>เมนูหน้านี้</h4>
+    <a href="#overview">ภาพรวมวิชา</a>
+    <a href="#map">แผนที่ความรู้</a>
+    <a href="#chapters">เนื้อหาแต่ละบท</a>
+    <a href="#bigpic">ภาพใหญ่: LLM → RAG</a>
+    <a href="#howto">วิธีใช้เว็บนี้</a>
+    <a href="#checklist">เช็กลิสต์ก่อนสอบ</a>
+  </div></aside>
+
+  <main>
+    <div class="hero">
+      <h1>Advanced Topics in Computer Software<br>คู่มืออ่านสอบกลางภาค: LLM &amp; RAG</h1>
+      <p>สรุปเนื้อหาจากสไลด์บทที่ 1–5 แบบครบทุกหน้า พร้อมแผนภาพอธิบายการทำงาน แล็บทดลองแบบกดเล่นได้จริง
+         ตัวอย่างการคำนวณทีละขั้นตอน และแบบทดสอบท้ายบท — อ่านไล่ทีละบทได้เลย</p>
+      <div class="pills">
+        <span>บทที่ 1 · LLM Foundations</span>
+        <span>บทที่ 2 · Data Processing</span>
+        <span>บทที่ 3 · RAG System</span>
+        <span>บทที่ 4 · RAG Development I</span>
+        <span>บทที่ 5 · RAG Development II (โจทย์ 9 ข้อ)</span>
+      </div>
+    </div>
+
+    <h2 class="sec" id="overview"><span class="num">01</span>ภาพรวมวิชา &amp; สัดส่วนคะแนน</h2>
+    <div class="card">
+      <p class="lead">รายวิชานี้ปูพื้นฐานความรู้และการประยุกต์ใช้ <b>ปัญญาประดิษฐ์ (AI)</b> และ <b>แบบจำลองภาษาขนาดใหญ่ (LLMs)</b></p>
+      <div class="grid g4">
+        <div class="tile"><div class="t-h"><span class="t-n">10%</span>การมีส่วนร่วมในชั้นเรียน</div>
+          <div class="muted">การเข้าเรียน การมีส่วนร่วมในกิจกรรม และการแสดงความคิดเห็น</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">30%</span>โครงงานปฏิบัติการ</div>
+          <div class="muted">ลงมือปฏิบัติจริงกับ LLMs และเครื่องมือ AI เขียนโปรแกรมและมินิโปรเจกต์</div></div>
+        <div class="tile" style="border-color:var(--brand);background:var(--brand-soft)">
+          <div class="t-h"><span class="t-n">30%</span>สอบกลางภาค</div>
+          <div class="muted"><b>ประเมินความเข้าใจในแนวคิดสำคัญ</b> รวมถึง LLMs เทคนิค AI และการประยุกต์ใช้งาน</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">30%</span>สอบปลายภาค</div>
+          <div class="muted">ประเมินผลการเรียนรู้โดยรวม และความสามารถในการนำความรู้ไปแก้ปัญหา</div></div>
+      </div>
+      <div class="note ok" style="margin-top:16px"><b>ผลลัพธ์การเรียนรู้:</b>
+        ผู้เรียนจะสามารถเข้าใจแนวคิดพื้นฐานของ AI และ LLMs, ประยุกต์ใช้เทคนิคเบื้องต้น และพัฒนาวิธีแก้ปัญหาอย่างเป็นรูปธรรมด้วยเครื่องมือที่ทันสมัย</div>
+      <h3>เครื่องมือที่ใช้ใน Lab</h3>
+      <div class="flow">
+        <div class="node b"><div class="n-t">Python</div><div class="n-d">ภาษาอเนกประสงค์ มีไลบรารีสำหรับ Data Science / AI / ML</div></div>
+        <div class="node a"><div class="n-t">TensorFlow</div><div class="n-d">แพลตฟอร์มโอเพนซอร์สสำหรับสร้างและ deploy โมเดล ML</div></div>
+        <div class="node r"><div class="n-t">PyTorch</div><div class="n-d">เฟรมเวิร์ก Deep Learning ที่ยืดหยุ่น มี dynamic computation graph</div></div>
+        <div class="node p"><div class="n-t">VS Code</div><div class="n-d">Editor เบาแต่ทรงพลัง มี extension และเครื่องมือครบ</div></div>
+      </div>
+    </div>
+
+    <h2 class="sec" id="map"><span class="num">02</span>แผนที่ความรู้ — 5 บทเชื่อมกันอย่างไร</h2>
+    <div class="card">
+      <p class="lead">ทั้ง 5 บท คือ "เส้นทางเดียวกัน" ตั้งแต่ทำความเข้าใจว่า LLM ทำงานอย่างไร → เตรียมข้อมูลให้มัน → ต่อระบบ RAG → สร้างจริง → วิเคราะห์ปัญหา</p>
+      <svg class="diagram" viewBox="0 0 1000 300" role="img" aria-label="แผนที่ความรู้ 5 บท">
+        <defs>
+          <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+            <path d="M0,0 L9,4.5 L0,9 z" fill="#94a3b8"/></marker>
+        </defs>
+        <g font-size="13">
+          <rect x="20" y="60" width="170" height="92" rx="12" fill="#e8f0ff" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="105" y="88" text-anchor="middle" font-weight="800" fill="#1d4ed8" font-size="14">บทที่ 1</text>
+          <text x="105" y="110" text-anchor="middle" fill="#1e3a8a">LLM Foundations</text>
+          <text x="105" y="130" text-anchor="middle" fill="#475569" font-size="11.5">Token · Transformer</text>
+          <text x="105" y="146" text-anchor="middle" fill="#475569" font-size="11.5">Training · Inference</text>
+
+          <rect x="215" y="60" width="170" height="92" rx="12" fill="#e6f6ec" stroke="#0f9d58" stroke-width="1.6"/>
+          <text x="300" y="88" text-anchor="middle" font-weight="800" fill="#0f7a45" font-size="14">บทที่ 2</text>
+          <text x="300" y="110" text-anchor="middle" fill="#14532d">Data Processing</text>
+          <text x="300" y="130" text-anchor="middle" fill="#475569" font-size="11.5">Clean · Normalize</text>
+          <text x="300" y="146" text-anchor="middle" fill="#475569" font-size="11.5">Chunk · Metadata</text>
+
+          <rect x="410" y="60" width="170" height="92" rx="12" fill="#fef3e2" stroke="#d97706" stroke-width="1.6"/>
+          <text x="495" y="88" text-anchor="middle" font-weight="800" fill="#b45309" font-size="14">บทที่ 3</text>
+          <text x="495" y="110" text-anchor="middle" fill="#78350f">RAG System</text>
+          <text x="495" y="130" text-anchor="middle" fill="#475569" font-size="11.5">Retriever + Generator</text>
+          <text x="495" y="146" text-anchor="middle" fill="#475569" font-size="11.5">โครงสร้างโปรเจกต์ + Lab</text>
+
+          <rect x="605" y="60" width="170" height="92" rx="12" fill="#f1e9fe" stroke="#7c3aed" stroke-width="1.6"/>
+          <text x="690" y="88" text-anchor="middle" font-weight="800" fill="#6d28d9" font-size="14">บทที่ 4</text>
+          <text x="690" y="110" text-anchor="middle" fill="#4c1d95">RAG Development I</text>
+          <text x="690" y="130" text-anchor="middle" fill="#475569" font-size="11.5">Build · Query · Eval</text>
+          <text x="690" y="146" text-anchor="middle" fill="#475569" font-size="11.5">Hybrid · Rerank · Memory</text>
+
+          <rect x="800" y="60" width="170" height="92" rx="12" fill="#fdeaea" stroke="#dc2626" stroke-width="1.6"/>
+          <text x="885" y="88" text-anchor="middle" font-weight="800" fill="#b91c1c" font-size="14">บทที่ 5</text>
+          <text x="885" y="110" text-anchor="middle" fill="#7f1d1d">RAG Development II</text>
+          <text x="885" y="130" text-anchor="middle" fill="#475569" font-size="11.5">โจทย์ 9 ข้อ</text>
+          <text x="885" y="146" text-anchor="middle" fill="#475569" font-size="11.5">"ปัญหาเจอในช่วงไหน?"</text>
+
+          <line x1="192" y1="106" x2="211" y2="106" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="387" y1="106" x2="406" y2="106" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="582" y1="106" x2="601" y2="106" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+          <line x1="777" y1="106" x2="796" y2="106" stroke="#94a3b8" stroke-width="2" marker-end="url(#ar)"/>
+
+          <text x="500" y="30" text-anchor="middle" font-size="14" font-weight="800" fill="#334155">เส้นทางการเรียนรู้ตลอดครึ่งเทอมแรก</text>
+          <rect x="20" y="200" width="950" height="60" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+          <text x="495" y="224" text-anchor="middle" font-size="12.5" fill="#334155" font-weight="700">แกนกลางที่ทุกบทวนกลับมาหา</text>
+          <text x="495" y="246" text-anchor="middle" font-size="12" fill="#475569">ข้อมูลดี → Embedding ดี → ค้นคืนแม่นยำ → LLM ตอบถูกและอ้างอิงได้  ·  “Better Data → Better LLM Response”</text>
+        </g>
+      </svg>
+    </div>
+
+    <h2 class="sec" id="chapters"><span class="num">03</span>เนื้อหาแต่ละบท</h2>
+    <div class="grid g2">
+      <a class="tile" href="ch1.html" style="color:inherit">
+        <div class="t-h"><span class="t-n">1</span>LLM Foundations</div>
+        <div class="muted">LLM คืออะไร · วิวัฒนาการ NLP 9 ยุค · Language Model · Neural LM · ทำไมต้อง Transformer ·
+          สถาปัตยกรรม Transformer · Token In → Token Out · Training Pipeline (Cross-Entropy Loss) ·
+          Inference Pipeline (Temperature / Top-k / Top-p) · การใช้งาน 8 ด้าน · ข้อจำกัด 8 ข้อ</div>
+        <div style="margin-top:8px"><span class="tag b">6 แล็บทดลอง</span> <span class="tag g">แบบทดสอบ 12 ข้อ</span></div>
+      </a>
+      <a class="tile" href="ch2.html" style="color:inherit">
+        <div class="t-h"><span class="t-n">2</span>Data Processing</div>
+        <div class="muted">LLM Data Pipeline 8 ขั้น · ประเภทข้อมูล 3 แบบ · แหล่งข้อมูล 8 แหล่ง ·
+          ปัญหาคุณภาพข้อมูล 8 ข้อ · Text Normalization · Duplicate Removal · Tokenization ·
+          Why Tokens Matter · Text Splitting · Chunking · Chunk Size &amp; Overlap · Metadata · Best Practices</div>
+        <div style="margin-top:8px"><span class="tag b">6 แล็บทดลอง</span> <span class="tag g">แบบทดสอบ 14 ข้อ</span></div>
+      </a>
+      <a class="tile" href="ch3.html" style="color:inherit">
+        <div class="t-h"><span class="t-n">3</span>RAG System</div>
+        <div class="muted">ทำไมต้อง RAG · RAG Workflow (Retriever + Generator) · โครงสร้างโปรเจกต์
+          (data / outputs / vector_db / labs / src) · หน้าที่ของทุกไฟล์ · Lab01–Lab07 · ผลการรัน main.py</div>
+        <div style="margin-top:8px"><span class="tag b">2 แล็บทดลอง</span> <span class="tag g">แบบทดสอบ 12 ข้อ</span></div>
+      </a>
+      <a class="tile" href="ch4.html" style="color:inherit">
+        <div class="t-h"><span class="t-n">4</span>RAG System Development I</div>
+        <div class="muted">แผนภาพ RAG เชิงวิชาการ (Ingestion / Retrieval &amp; Generation) ·
+          สถาปัตยกรรม 3 เฟส BUILD → QUERY → EVALUATION · Hybrid (BM25+Dense+RRF) · Re-ranking ·
+          Memory · Golden Set · Hit@k / MRR / nDCG</div>
+        <div style="margin-top:8px"><span class="tag b">4 แล็บทดลอง</span> <span class="tag g">แบบทดสอบ 12 ข้อ</span></div>
+      </a>
+      <a class="tile" href="ch5.html" style="color:inherit;grid-column:span 2">
+        <div class="t-h"><span class="t-n">5</span>RAG System Development II — โจทย์วิเคราะห์ 9 ข้อ</div>
+        <div class="muted">โจทย์แนวข้อสอบจริง 9 สถานการณ์ พร้อมเฉลยและ "ป้ายบอกช่วง" ว่าปัญหาเกิดขึ้นตรงไหนของ Pipeline:
+          Hallucination · Position Encoding · Data Quality · Chunking · Metadata Filtering · Re-ranking ·
+          Grounded Generation · อ่าน Config ทำนายพฤติกรรม · Chunk Config &amp; Evaluation</div>
+        <div style="margin-top:8px"><span class="tag r">แนวข้อสอบตรงที่สุด</span> <span class="tag b">เกมจับคู่ช่วง Pipeline</span></div>
+      </a>
+    </div>
+
+    <h2 class="sec" id="bigpic"><span class="num">04</span>ภาพใหญ่: จาก LLM เดี่ยว ๆ สู่ระบบ RAG</h2>
+    <div class="card">
+      <p class="lead">ถ้าจำได้แค่ภาพเดียวก่อนเข้าห้องสอบ ให้จำภาพนี้ — มันคือแกนกลางของบทที่ 3, 4 และ 5</p>
+      <svg class="diagram" viewBox="0 0 1020 430" role="img" aria-label="ภาพรวมระบบ RAG">
+        <defs><marker id="ar2" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 z" fill="#64748b"/></marker></defs>
+
+        <rect x="14" y="14" width="992" height="160" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+        <text x="34" y="40" font-size="13.5" font-weight="800" fill="#475569">① INGESTION (Offline) — ทำครั้งเดียวตอนสร้างฐานความรู้</text>
+        <g font-size="12.5">
+          <rect x="40" y="58" width="150" height="86" rx="11" fill="#fff" stroke="#94a3b8"/>
+          <text x="115" y="88" text-anchor="middle" font-weight="700" fill="#0f172a">Raw Documents</text>
+          <text x="115" y="108" text-anchor="middle" fill="#64748b" font-size="11.5">PDF · DOCX · Web</text>
+          <text x="115" y="126" text-anchor="middle" fill="#64748b" font-size="11.5">Database · TXT</text>
+
+          <rect x="230" y="58" width="150" height="86" rx="11" fill="#e6f6ec" stroke="#0f9d58"/>
+          <text x="305" y="88" text-anchor="middle" font-weight="700" fill="#0f7a45">Chunking</text>
+          <text x="305" y="108" text-anchor="middle" fill="#475569" font-size="11.5">แบ่งเป็นชิ้นพอดี</text>
+          <text x="305" y="126" text-anchor="middle" fill="#475569" font-size="11.5">+ Overlap รักษาบริบท</text>
+
+          <rect x="420" y="58" width="170" height="86" rx="11" fill="#fef3e2" stroke="#d97706"/>
+          <text x="505" y="84" text-anchor="middle" font-weight="700" fill="#b45309">Document Embeddings</text>
+          <text x="505" y="106" text-anchor="middle" fill="#475569" font-size="11" font-family="monospace">[0.21, -0.31, …]</text>
+          <text x="505" y="124" text-anchor="middle" fill="#475569" font-size="11" font-family="monospace">[-0.11, 0.73, …]</text>
+
+          <rect x="630" y="58" width="160" height="86" rx="11" fill="#f1e9fe" stroke="#7c3aed"/>
+          <text x="710" y="88" text-anchor="middle" font-weight="700" fill="#6d28d9">Vector Database</text>
+          <text x="710" y="110" text-anchor="middle" fill="#475569" font-size="11.5">FAISS Index</text>
+          <text x="710" y="128" text-anchor="middle" fill="#475569" font-size="11.5">+ chunk_store.json</text>
+
+          <line x1="192" y1="101" x2="226" y2="101" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="382" y1="101" x2="416" y2="101" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="592" y1="101" x2="626" y2="101" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <text x="895" y="96" text-anchor="middle" font-size="11.5" fill="#475569">เก็บไว้ใช้ซ้ำ</text>
+          <text x="895" y="114" text-anchor="middle" font-size="11.5" fill="#475569">ไม่ต้องสร้างใหม่ทุกครั้ง</text>
+          <line x1="792" y1="101" x2="826" y2="101" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+        </g>
+
+        <rect x="14" y="190" width="992" height="226" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+        <text x="34" y="216" font-size="13.5" font-weight="800" fill="#475569">② RETRIEVAL &amp; GENERATION (Online) — ทำทุกครั้งที่ผู้ใช้ถาม</text>
+        <g font-size="12">
+          <rect x="34" y="236" width="126" height="76" rx="11" fill="#e8f0ff" stroke="#2563eb"/>
+          <text x="97" y="264" text-anchor="middle" font-weight="700" fill="#1d4ed8">User Query (x)</text>
+          <text x="97" y="286" text-anchor="middle" fill="#475569" font-size="11">"RAG คืออะไร?"</text>
+
+          <rect x="180" y="236" width="140" height="76" rx="11" fill="#e8f0ff" stroke="#2563eb"/>
+          <text x="250" y="260" text-anchor="middle" font-weight="700" fill="#1d4ed8">Query Embedding</text>
+          <text x="250" y="278" text-anchor="middle" fill="#475569" font-size="11">(Normalized) q</text>
+          <text x="250" y="296" text-anchor="middle" fill="#475569" font-size="10.5" font-family="monospace">[0.12, -0.37, …]</text>
+
+          <rect x="340" y="236" width="140" height="76" rx="11" fill="#fff" stroke="#94a3b8" stroke-dasharray="5 3"/>
+          <text x="410" y="260" text-anchor="middle" font-weight="700" fill="#475569">Metadata Filtering</text>
+          <text x="410" y="278" text-anchor="middle" fill="#64748b" font-size="11">(Optional)</text>
+          <text x="410" y="296" text-anchor="middle" fill="#64748b" font-size="10.5">source · date · category</text>
+
+          <rect x="500" y="236" width="150" height="76" rx="11" fill="#e6f6ec" stroke="#0f9d58"/>
+          <text x="575" y="260" text-anchor="middle" font-weight="700" fill="#0f7a45">Similarity Search</text>
+          <text x="575" y="278" text-anchor="middle" fill="#475569" font-size="11">Nearest Neighbor</text>
+          <text x="575" y="296" text-anchor="middle" fill="#475569" font-size="10.5">ค้นในดัชนีเวกเตอร์</text>
+
+          <rect x="670" y="236" width="150" height="76" rx="11" fill="#fef3e2" stroke="#d97706"/>
+          <text x="745" y="260" text-anchor="middle" font-weight="700" fill="#b45309">Top-k Documents</text>
+          <text x="745" y="280" text-anchor="middle" fill="#475569" font-size="11">d₁, d₂, …, d_k</text>
+          <text x="745" y="298" text-anchor="middle" fill="#475569" font-size="10.5">เรียงตามคะแนนคล้าย</text>
+
+          <rect x="840" y="236" width="140" height="76" rx="11" fill="#fff" stroke="#94a3b8" stroke-dasharray="5 3"/>
+          <text x="910" y="264" text-anchor="middle" font-weight="700" fill="#475569">Re-ranking</text>
+          <text x="910" y="284" text-anchor="middle" fill="#64748b" font-size="11">(Optional)</text>
+          <text x="910" y="302" text-anchor="middle" fill="#64748b" font-size="10.5">ตัด noise จัดอันดับใหม่</text>
+
+          <line x1="162" y1="274" x2="176" y2="274" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="322" y1="274" x2="336" y2="274" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="482" y1="274" x2="496" y2="274" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="652" y1="274" x2="666" y2="274" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <line x1="822" y1="274" x2="836" y2="274" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+          <path d="M910 316 L910 340 L520 340 L520 352" fill="none" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+          <rect x="330" y="354" width="380" height="50" rx="11" fill="#f1e9fe" stroke="#7c3aed"/>
+          <text x="520" y="374" text-anchor="middle" font-weight="700" fill="#6d28d9">LLM with Augmented Context</text>
+          <text x="520" y="392" text-anchor="middle" fill="#475569" font-size="11">Prompt = คำถาม + Context ที่ค้นมาได้ → ห้ามตอบนอกเหนือจาก Context</text>
+
+          <rect x="740" y="354" width="240" height="50" rx="11" fill="#e6f6ec" stroke="#0f9d58"/>
+          <text x="860" y="374" text-anchor="middle" font-weight="700" fill="#0f7a45">Generated Answer (y)</text>
+          <text x="860" y="392" text-anchor="middle" fill="#475569" font-size="11">พร้อม citation [1] [2] ตรวจสอบได้</text>
+          <line x1="712" y1="379" x2="736" y2="379" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar2)"/>
+
+          <path d="M710 128 L920 128 L920 160 L575 160 L575 232" fill="none" stroke="#7c3aed" stroke-width="1.6"
+                stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        </g>
+      </svg>
+      <div class="note key"><b>สัญลักษณ์ที่ต้องจำ:</b>
+        <code>x</code> = user query · <code>q</code> = query embedding · <code>d₁…d_k</code> = top-k retrieved documents · <code>y</code> = generated answer</div>
+    </div>
+
+    <h2 class="sec" id="howto"><span class="num">05</span>วิธีใช้เว็บนี้ให้ได้ผลที่สุด</h2>
+    <div class="card">
+      <div class="grid g3">
+        <div class="tile"><div class="t-h"><span class="t-n">1</span>อ่านไล่ทีละบท</div>
+          <div class="muted">แต่ละบทเรียงตามลำดับสไลด์จริง ใช้แถบเมนูด้านซ้ายกระโดดไปหัวข้อที่ต้องการได้</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">2</span>เล่นแล็บทุกอัน</div>
+          <div class="muted">กล่องเส้นประสีน้ำเงินคือ <b>แล็บทดลอง</b> — ลากสไลเดอร์/พิมพ์ข้อความแล้วดูผลทันที เข้าใจเร็วกว่าอ่านอย่างเดียวมาก</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">3</span>ดูวิธีคำนวณ</div>
+          <div class="muted">กล่องม่วง <b>“วิธีคิดทีละขั้น”</b> คือจุดที่ข้อสอบชอบออก เช่น Cosine Similarity, Step Size, Recall@k, MRR</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">4</span>ทำแบบทดสอบท้ายบท</div>
+          <div class="muted">ตอบเสร็จกด "ตรวจคำตอบ" จะเห็นเฉลย + คำอธิบายว่าทำไมข้ออื่นถึงผิด</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">5</span>ปิดท้ายที่บทที่ 5</div>
+          <div class="muted">โจทย์ 9 ข้อในบทที่ 5 คือแนวข้อสอบตรงที่สุด — ฝึกระบุ "ปัญหาเกิดในช่วงไหนของ Pipeline"</div></div>
+        <div class="tile"><div class="t-h"><span class="t-n">6</span>ทวนด้วยหน้าสรุป</div>
+          <div class="muted">หน้า <a href="cheatsheet.html">สรุป/สูตร</a> รวมตัวเลขและสูตรที่ต้องจำทั้งหมดไว้หน้าเดียว อ่านก่อนเข้าห้องสอบ</div></div>
+      </div>
+    </div>
+
+    <h2 class="sec" id="checklist"><span class="num">06</span>เช็กลิสต์ก่อนเข้าห้องสอบ</h2>
+    <div class="card">
+      <p class="lead">ถ้าตอบคำถามเหล่านี้ได้โดยไม่ต้องเปิดสไลด์ = พร้อมสอบ</p>
+      <div class="grid g2">
+        <div>
+          <h4>บทที่ 1</h4>
+          <ul>
+            <li>อธิบายลำดับ Token In → Token Out ทั้ง 9 ขั้นได้</li>
+            <li>บอกได้ว่า Self-Attention กับ Positional Encoding ต่างกันอย่างไร</li>
+            <li>แก้ปัญหาอะไรของ RNN ได้บ้างด้วย Transformer (4 ปัญหา)</li>
+            <li>Pretraining vs Fine-tuning ต่างกันตรงไหน (+ Fine-tuning 3 แบบ)</li>
+            <li>Temperature / Top-k / Top-p ทำอะไรในขั้น Sampling</li>
+            <li>ข้อจำกัดของ LLM 8 ข้อ</li>
+          </ul>
+          <h4>บทที่ 2</h4>
+          <ul>
+            <li>ไล่ Pipeline 8 ขั้นได้ (Raw Data → Vector Database)</li>
+            <li>ปัญหาคุณภาพข้อมูล 8 ข้อ + ตัวอย่างของแต่ละข้อ</li>
+            <li>Exact vs Near Duplicate ต่างกันอย่างไร</li>
+            <li>Chunk Size 256 / 512 / 1024 แลกอะไรกับอะไร</li>
+            <li>คำนวณ Step Size = Size − Overlap ได้</li>
+            <li>Metadata 6 ฟิลด์ และใช้กรองอย่างไร</li>
+          </ul>
+        </div>
+        <div>
+          <h4>บทที่ 3</h4>
+          <ul>
+            <li>ปัญหาของ LLM เดี่ยว ๆ 5 ข้อ ที่ RAG มาแก้</li>
+            <li>บอกได้ว่าไฟล์ไหนอยู่โฟลเดอร์ไหน และ Lab ไหนสร้างไฟล์อะไร</li>
+            <li>document.index กับ chunk_store.json ทำงานร่วมกันอย่างไร</li>
+          </ul>
+          <h4>บทที่ 4</h4>
+          <ul>
+            <li>3 เฟส BUILD / QUERY / EVALUATION ทำอะไรบ้าง</li>
+            <li>Hybrid Retrieval = BM25 + Dense รวมด้วย RRF</li>
+            <li>Flag ใน config.py มีอะไรบ้าง และเปิด/ปิดแล้วเกิดอะไร</li>
+            <li>Golden Set คืออะไร ใช้วัดอะไร</li>
+          </ul>
+          <h4>บทที่ 5</h4>
+          <ul>
+            <li>ให้สถานการณ์มา → ระบุได้ว่าปัญหาอยู่ช่วงไหนของ Pipeline</li>
+            <li>แยกได้ว่าเป็นปัญหา Retrieval, Ranking หรือ Generation</li>
+            <li>อ่าน Config แล้วทำนายพฤติกรรมของระบบได้</li>
+          </ul>
+        </div>
+      </div>
+      <div class="note warn"><b>เคล็ดลับ:</b> ข้อสอบชุดนี้ชอบถามแบบ “ให้สถานการณ์ปัญหา แล้วให้ระบุว่าเกิดที่ขั้นตอนไหน”
+        ดังนั้นให้ท่อง Pipeline ให้ขึ้นใจ แล้วซ้อมแมปอาการ → ขั้นตอน ในบทที่ 5</div>
+    </div>
+
+    <div class="pager">
+      <span></span>
+      <a class="next" href="ch1.html"><span class="lb">บทถัดไป →</span><span class="tt">บทที่ 1 · LLM Foundations</span></a>
+    </div>
+  </main>
+</div>
+
+<footer class="site">สรุปจากสไลด์ Advanced Topics in Computer Software (LLM-01 ถึง LLM-05) และ notebook <code>LLM_data_processing.ipynb</code> · จัดทำเพื่อใช้ทบทวนก่อนสอบกลางภาค ·
+  <a href="index-alt.html">ดูหน้าแรกอีกเวอร์ชัน (index-alt.html)</a></footer>
+<script src="assets/app.js"></script>
+</body>
+</html>
